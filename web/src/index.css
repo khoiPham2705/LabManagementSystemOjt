@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+#root,
+body,
+html {
+  height: 100%;
+  padding: 0px;
+  margin: 0px;
+
+  color: #ffffff;
+  font-size: 16px;
+
+  --font-sans: "Default Font", "JetBrains Mono";
+
+  background-color: #131313;
+  overflow: hidden;
+}
+
+.app-wrapper {
+  width: 100%;
+  height: 100%;
+
+  @apply sliding-bg;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+@utility sliding-bg {
+  background-color: #131313;
+
+  --s: #ffffff13;
+
+  background-image: linear-gradient(0deg, #0000, #0000),
+    linear-gradient(to left, var(--s), var(--s) 1px, #0000 1px, #0000 2px),
+    linear-gradient(to bottom, var(--s), var(--s) 1px, #0000 1px, #0000 2px),
+    linear-gradient(320deg, #131313 50%, #05122b);
+
+  background-size: auto, 94px 94px, 94px 94px, auto;
+  animation: slide-bg-down 100s infinite;
+}

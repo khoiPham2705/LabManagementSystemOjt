@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@utility content-wrapper {
+  width: 100%;
+  height: 100%;
+}
+
+@utility aictr {
+  align-items: center;
+}
+
+@utility aiend {
+  align-items: flex-end;
+}
+
+@utility aiart {
+  align-items: flex-start;
+}
+
+@utility jcart {
+  align-items: flex-start;
+}
+
+@utility jcctr {
+  justify-content: center;
+}
+
+@utility jcend {
+  justify-content: flex-end;
+}
+
+@utility spard {
+  justify-content: space-around;
+}
+
+@utility spbtw {
+  justify-content: space-between;
+}
+
+@utility spevl {
+  justify-content: space-evenly;
+}
+
+@utility coll {
+  flex-direction: column;
+}
