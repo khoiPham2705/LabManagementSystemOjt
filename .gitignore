@@ -1,0 +1,6 @@
+# Thư mục chung
+node_modules
+dist
+
+# Môi trường
+.env
