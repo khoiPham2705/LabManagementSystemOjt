@@ -1,0 +1,81 @@
+@import url("https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@300..700&display=swap");
+
+@import "tailwindcss";
+@plugin "daisyui";
+
+#root,
+body,
+html {
+  height: 100%;
+  padding: 0px;
+  margin: 0px;
+
+  color: #ffffff;
+
+  font-size: var(--font-size);
+  font-family: "Inter";
+  text-rendering: geometricPrecision;
+
+  background-color: #181818;
+  overflow: hidden;
+
+  user-select: none;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+/*! Exceptions cause Tailwind is hard */
+
+.side-panel {
+  @apply rounded-2xl overflow-hidden;
+
+  width: 340px;
+  background-color: #1c1c1c;
+  outline: 2px solid #666666;
+
+  .side-text {
+    flex: 1;
+    text-align: left;
+  }
+
+  .dft-icon {
+    font-size: 1.6rem !important;
+  }
+}
+
+.side-panel.mini {
+  @apply w-18 px-1 outline-0 bg-base-300;
+
+  .side-text {
+    display: none;
+  }
+
+  button {
+    @apply border-0;
+    aspect-ratio: 1;
+  }
+
+  button:not(.btn-active):not(:hover) {
+    background-color: #0000;
+  }
+
+  .big-logo {
+    display: none;
+  }
+
+  .user-actions {
+    @apply bg-none! p-0! m-0! mb-1! border-2 border-base-300;
+
+    > .info {
+      display: none;
+    }
+  }
+}
+
+.side-panel:not(.mini) {
+  .small-logo {
+    display: none;
+  }
+}

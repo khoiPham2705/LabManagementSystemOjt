@@ -1,0 +1,305 @@
+import { createContext, useContext, useRef } from "react";
+
+import { Icon } from "@components/icons/google";
+
+import useSelectedIndexes from "@hooks/useSelectableIndex";
+import useKeyboardSignals from "@hooks/useKeyboard";
+
+type T_ColumnProps<T> = {
+  render(item: T, index: number): React.ReactNode;
+  header: React.ReactNode;
+  width?: string | number;
+} & React.ComponentProps<"div">;
+
+type T_TableProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
+  columns: T_ColumnProps<T>[];
+  renderArr: T[];
+
+  rowClassName?: string;
+  headerClassName?: string;
+  columnClassName?: string;
+  footerClassName?: string;
+
+  onRowClick?: (e: T_ExpandEvents<React.MouseEvent>) => void;
+  onRowDoubleClick?: (e: T_ExpandEvents<React.MouseEvent>) => void;
+  onRowContextMenu?: (e: T_ExpandEvents<React.UIEvent>) => void;
+
+  columnGap?: number;
+};
+
+const merge = (c: string, ...q: (string | undefined)[]) =>
+  [c, ...q.filter((e) => !!e)].join(" ");
+
+function getWidthAndMergeWithDefaults(
+  width: string | number | undefined,
+  def: Partial<{ className: string; style: React.CSSProperties }>
+) {
+  const merged = {
+    className: def.className ?? "",
+    style: { ...(def?.style ?? {}), width },
+  };
+
+  if (!width || typeof width === "number") {
+    return merged;
+  }
+
+  width = width.trim();
+
+  if (width.startsWith("w-")) {
+    merged.className += " " + width;
+  }
+
+  if (width === "auto") {
+    merged.className += " flex-1";
+  }
+
+  return merged;
+}
+
+function getListRadius(indexes: number[]) {
+  const list: Record<number, string | undefined> = {};
+
+  if (indexes.length === 0) {
+    return list;
+  }
+
+  const arr = [...indexes.sort((a, b) => a - b), -1];
+  let start = arr[0],
+    end = arr[0];
+
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] === arr[i - 1] + 1 && arr[i] !== -1) {
+      end = arr[i];
+      continue;
+    }
+
+    if (start === end) {
+      list[start] = "rounded-lg";
+    } else {
+      list[start] = "rounded-t-lg";
+      list[end] = "rounded-b-lg";
+    }
+
+    start = end = arr[i];
+  }
+
+  return list;
+}
+
+/**
+ * ? Table global className definition
+ * * t:       Table
+ *
+ * * hr:      Header
+ * * hrc:     Header column
+ *
+ * * r:       Row
+ * * rc:      Row column
+ * * rccw:    Row column's content wrapper
+ */
+
+const CLSS = {
+  t: "my-table select-none text-sm rounded-lg overflow-hidden h-full flex coll",
+
+  hr: "p-2 flex font-semibold border-b-1 border-base-content/10",
+  hrc: "h-full border-r-1 border-base-content/10",
+
+  r: "flex hover:bg-base-content/20 p-2 rounded-group",
+  rc: "min-w-0 whitespace-nowrap line-ellipsis overflow-hidden",
+  rccw: "w-full h-full overflow-hidden text-ellipsis cursor-auto",
+
+  fr: "p-4 tactr",
+};
+
+type T_TableCtx = {
+  activeIndexes: ReturnType<typeof useSelectedIndexes>;
+};
+
+type T_ExpandEvents<T> = T & {
+  activeIndexes: ReturnType<typeof useSelectedIndexes>;
+};
+
+const TableContext = createContext<T_TableCtx | null>(null);
+
+export function useTableData() {
+  const data = useContext(TableContext);
+
+  if (data === null) {
+    throw new Error("useTableData requires provided context!");
+  }
+
+  return data;
+}
+
+export function MyTable<T>(props: T_TableProps<T>) {
+  const {
+    renderArr: arr = [],
+    columns = [],
+    className,
+
+    rowClassName,
+    headerClassName,
+    columnClassName,
+    footerClassName,
+
+    onRowClick,
+    onRowDoubleClick,
+    onRowContextMenu,
+  } = props;
+
+  const selfRef = useRef<HTMLDivElement>(null);
+
+  const AIs = useSelectedIndexes();
+  const keyboard = useKeyboardSignals(
+    {
+      "ctrl+a": () => AIs.selectRange(0, arr.length),
+      escape: () => AIs.clear(),
+      arrowup: () => {
+        AIs.set(Math.max(0, AIs.lastIndex - 1));
+      },
+      arrowdown: () => {
+        AIs.set(Math.min(arr.length - 1, AIs.lastIndex + 1));
+      },
+      pageup: () => {
+        AIs.set(0);
+      },
+      pagedown: () => {
+        AIs.set(arr.length - 1);
+      },
+      "shift+arrowup": () => {
+        AIs.add(Math.max(0, Math.min(...AIs.list) - 1));
+      },
+      "shift+arrowdown": () => {
+        AIs.add(Math.min(arr.length - 1, Math.max(...AIs.list) + 1));
+      },
+      "shift+pageup": () => {
+        AIs.selectRange(0, AIs.lastIndex);
+      },
+      "shift+pagedown": () => {
+        AIs.selectRange(AIs.lastIndex, arr.length - 1);
+      },
+    },
+    selfRef.current
+  );
+
+  const headers = columns.map(({ header, render: _, style, width, ...rest }) => ({
+    ...getWidthAndMergeWithDefaults(width, { style }),
+    children: header,
+    ...rest,
+  }));
+
+  const rowRadius = getListRadius(AIs.list);
+
+  function bindDataToE<T = unknown>(e: T, rowIndex: number): T_ExpandEvents<T> {
+    return {
+      ...e,
+
+      activeIndexes: AIs,
+      rowIndex,
+    };
+  }
+
+  function handleActiveIndexes(ri: number) {
+    const isActive = AIs.isActive(ri);
+    const ctrl = keyboard.ctrlKey();
+    const shift = keyboard.shiftKey();
+
+    if (ctrl && isActive) {
+      AIs.remove(ri);
+      return;
+    }
+
+    if (ctrl && !isActive) {
+      AIs.add(ri);
+      return;
+    }
+
+    if (shift) {
+      AIs.selectRange(ri, AIs.lastIndex);
+      return;
+    }
+
+    AIs.set(ri);
+  }
+
+  function handleRowClick(e: React.MouseEvent, index: number) {
+    handleActiveIndexes(index);
+
+    const customE = bindDataToE(e, index);
+    if (!onRowClick) return;
+
+    onRowClick(customE);
+  }
+
+  function handleRowDoubleClick(e: React.MouseEvent, index: number) {
+    const customE = bindDataToE(e, index);
+    if (!onRowDoubleClick) return;
+
+    onRowDoubleClick(customE);
+  }
+
+  function handleRowContextMenu(e: React.UIEvent, index: number) {
+    if (!AIs.isActive(index)) {
+      AIs.set(index);
+    }
+
+    const customE = bindDataToE(e, index);
+
+    if (!onRowContextMenu) return;
+
+    onRowContextMenu(customE);
+  }
+
+  return (
+    <TableContext.Provider value={{ activeIndexes: AIs }}>
+      <div className={merge(CLSS.t, className)} ref={selfRef}>
+        <div className={merge(CLSS.hr, headerClassName)}>
+          {headers.map(({ children, className, ...rest }) => (
+            <div {...rest} className={merge(CLSS.hrc, className, columnClassName)}>
+              {children}
+            </div>
+          ))}
+        </div>
+        <div className="section-body flex-1">
+          {arr.map((item, rowIndex) => {
+            const classModifier = [];
+
+            if (rowIndex % 2 === 1) {
+              classModifier.push("bg-base-content/3");
+            }
+
+            if (AIs.isActive(rowIndex)) {
+              classModifier.push("bg-primary!");
+            }
+
+            classModifier.push(rowRadius[rowIndex] ?? "");
+
+            return (
+              <div
+                className={merge(CLSS.r, rowClassName, ...classModifier)}
+                onClick={(e) => handleRowClick(e, rowIndex)}
+                onDoubleClickCapture={(e) => handleRowDoubleClick(e, rowIndex)}
+                onContextMenu={(e) => handleRowContextMenu(e, rowIndex)}
+              >
+                {columns.map(({ className, render, style, width, ...rest }) => (
+                  <div
+                    {...getWidthAndMergeWithDefaults(width, {
+                      className: merge(CLSS.rc, className, columnClassName),
+                      style,
+                    })}
+                    {...rest}
+                  >
+                    <div className={merge(CLSS.rccw, "")}>{render(item, rowIndex)}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+        <div className={merge(CLSS.fr, footerClassName)}>
+          <i>~ Showing {arr.length} items ~</i>
+        </div>
+      </div>
+    </TableContext.Provider>
+  );
+}

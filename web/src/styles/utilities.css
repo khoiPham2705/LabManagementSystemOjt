@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@plugin "daisyui";
+
+/** Quick */
+
+@utility content-wrapper {
+  width: 100%;
+  height: 100%;
+}
+
+@utility center {
+  @reference content-wrapper;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@utility flex-1 {
+  min-width: 0;
+}
+
+@utility aictr {
+  align-items: center;
+}
+
+@utility aiend {
+  align-items: flex-end;
+}
+
+@utility aiart {
+  align-items: flex-start;
+}
+
+@utility jcart {
+  align-items: flex-start;
+}
+
+@utility jcctr {
+  justify-content: center;
+}
+
+@utility jcend {
+  justify-content: flex-end;
+}
+
+@utility spard {
+  justify-content: space-around;
+}
+
+@utility spbtw {
+  justify-content: space-between;
+}
+
+@utility spevl {
+  justify-content: space-evenly;
+}
+
+@utility coll {
+  flex-direction: column;
+}
+
+@utility tactr {
+  text-align: center;
+}
+
+/* ? Testing utilites */
+
+@utility sliding-bg {
+  background-color: #131313;
+
+  --s: #ffffff13;
+
+  background-image: linear-gradient(0deg, #0000, #0000),
+    linear-gradient(to left, var(--s), var(--s) 1px, #0000 1px, #0000 2px),
+    linear-gradient(to bottom, var(--s), var(--s) 1px, #0000 1px, #0000 2px),
+    linear-gradient(320deg, #131313 50%, #05122b);
+
+  background-size: auto, 94px 94px, 94px 94px, auto;
+  animation: slide-bg-down 100s infinite;
+}
+
+@utility rounded-box-border {
+  /* TODO: Allow for custom radius, border width & color */
+
+  @apply border-2 border-base-300 overflow-hidden;
+
+  --r: calc(infinity * 1px);
+  border-radius: var(--r);
+}
+
+/* ? Defined components */
+
+/** Switch */
+
+@utility switch {
+  @apply min-w-12 bg-base-100 h-6 transition-all border-2 border-base-100 outline-4 outline-base-300;
+
+  --bg: var(--color-primary);
+  --color: var(--color-primary-content);
+
+  border-radius: 1e3px;
+  overflow: hidden;
+  cursor: pointer;
+
+  > .ball {
+    @apply rounded-full transition-all bg-base-content min-w-4;
+
+    width: 60%;
+    height: 100%;
+  }
+
+  transition: all 0.1s;
+}
+
+@utility switch-* {
+  --bg: --value(--color- *);
+  --color: --value(--color- * -content);
+}
+
+.switch.checked {
+  background-color: var(--bg);
+  border-color: var(--bg);
+  outline: none;
+
+  > .ball {
+    margin-left: 100%;
+    background-color: var(--color);
+    transform: translateX(-100%);
+  }
+}
+
+.switch:disabled {
+  @apply brightness-60 grayscale-100 pointer-events-none;
+}

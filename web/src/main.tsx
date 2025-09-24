@@ -1,15 +1,21 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import App from "./App.tsx";
+import App from "./app/index";
 
-import "./index.css";
-import "./main.css";
-import "./fonts.css";
-import "./keyframes.css";
+import "./styles/index.css";
+import "./styles/theme.css";
+
+import "./styles/fonts.css";
+import "./styles/utilities.css";
+import "./styles/keyframes.css";
+
+import AppProviderWrapper from "app/providers.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <AppProviderWrapper>
+      <App />
+    </AppProviderWrapper>
   </StrictMode>
 );
