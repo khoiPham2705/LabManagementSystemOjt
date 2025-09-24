@@ -12,7 +12,7 @@ export const login = async ({ email, password }) => {
     throw err;
   }
 
-  if (user.status !== 'active') {
+  if (user.isActive !== true) {
     // <-- thêm
     const err = new Error('Tài khoản bị khóa');
     err.status = 403;
