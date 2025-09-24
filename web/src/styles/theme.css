@@ -1,0 +1,50 @@
+@import "tailwindcss";
+@plugin "daisyui";
+
+@plugin "daisyui/theme" {
+  name: "sunset";
+  default: true;
+
+  color-scheme: "dark";
+  --color-base-100: #131313;
+  --color-base-200: #1c1c1c;
+  --color-base-300: #363636;
+  --color-base-content: #ffffff;
+
+  --color-primary: #1a53c7;
+  --color-primary-content: #ffffff;
+
+  --color-secondary: #1a53c7;
+  --color-secondary-content: #ffffff;
+
+  --color-accent: #bb6e3a;
+  --color-accent-content: #ffffff;
+
+  --color-neutral: #131313;
+  --color-neutral-content: #ffffff;
+
+  --color-info: oklch(70% 0.165 254.624);
+  --color-info-content: oklch(28% 0.091 267.935);
+
+  --color-success: #27c93f;
+  --color-success-content: #ffffff;
+
+  --color-warning: #ffbd2e;
+  --color-warning-content: #131313;
+
+  --color-error: #ff553b;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.25rem;
+
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+
+  --border: 2px;
+  --depth: 0;
+  --noise: 0;
+
+  --font-size: 15px;
+}

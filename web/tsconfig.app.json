@@ -30,6 +30,7 @@
       "@hooks/*": ["hooks/*"],
       "@context/*": ["context/*"],
       "@layouts/*": ["layouts/*"],
+      "@routes/*": ["routes/*"],
       "@services/*": ["services/*"],
       "@utils/*": ["utils/*"],
       "@pages/*": ["pages/*"],
