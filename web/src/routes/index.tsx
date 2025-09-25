@@ -1,5 +1,11 @@
-import { Routes } from "react-router";
+import { Route, Routes } from "react-router";
+
+import AccountsRouteItem from "./accounts";
 
 export default function ApplicationRoutes() {
-  return <Routes></Routes>;
+  return (
+    <Routes>
+      <Route element={<AccountsRouteItem />} path="/accounts" />
+    </Routes>
+  );
 }

@@ -68,7 +68,7 @@ export default function useKeyboardSignals(
   useEffect(() => {
     // console.log("Target list or keybind list is modified, refreshing!");
 
-    const list: any[] = [document, window];
+    const list: any[] = [];
     if (target) list.push(target);
 
     const events = [
