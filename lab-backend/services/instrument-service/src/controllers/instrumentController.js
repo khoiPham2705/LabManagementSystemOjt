@@ -1,0 +1,78 @@
+
+import * as instrumentService from "../services/instrument.service.js";
+
+/**
+ * Create new instrument
+ */
+export const createInstrument = async (req, res) => {
+  try {
+    const instrument = await instrumentService.createInstrument(req.body);
+    res.status(201).json(instrument);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+/**
+ * Get all instruments
+ */
+export const getInstruments = async (req, res) => {
+  try {
+    const instruments = await instrumentService.getInstruments();
+    res.json(instruments);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+/**
+ * Change mode
+ */
+export const changeMode = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { mode, reason, userId } = req.body;
+    const updated = await instrumentService.changeInstrumentMode(id, mode, reason, userId);
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+/**
+ * Update reagents
+ */
+export const updateReagents = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updated = await instrumentService.updateReagents(id, req.body.reagents);
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+/**
+ * Update configurations
+ */
+export const updateConfigurations = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const updated = await instrumentService.updateConfigurations(id, req.body.configurations);
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+/**
+ * Delete instrument
+ */
+export const deleteInstrument = async (req, res) => {
+  try {
+    await instrumentService.deleteInstrument(req.params.id);
+    res.json({ message: "Instrument deleted" });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
