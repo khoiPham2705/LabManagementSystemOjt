@@ -149,6 +149,15 @@ export function MyTable<T>(props: T_TableProps<T>) {
 
   const selfRef = useRef<HTMLDivElement>(null);
 
+  // const [page, setPage] = useState(0);
+  // function nextPage() {
+  //   setPage((i) => Math.max(i + 1));
+  // }
+
+  // function prevPage() {
+  //   setPage((i) => Math.max(0, i - 1));
+  // }
+
   const AIs = useSelectedIndexes();
   const keyboard = useKeyboardSignals(
     {
@@ -252,7 +261,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
 
   return (
     <TableContext.Provider value={{ activeIndexes: AIs }}>
-      <div className={merge(CLSS.t, className)} ref={selfRef}>
+      <div className={merge(CLSS.t, className)} ref={selfRef} tabIndex={0}>
         <div className={merge(CLSS.hr, headerClassName)}>
           {headers.map(({ children, className, ...rest }) => (
             <div {...rest} className={merge(CLSS.hrc, className, columnClassName)}>
@@ -260,7 +269,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
             </div>
           ))}
         </div>
-        <div className="section-body flex-1">
+        <div className="section-body overflow-y-scroll flex-1">
           {arr.map((item, rowIndex) => {
             const classModifier = [];
 
@@ -297,7 +306,27 @@ export function MyTable<T>(props: T_TableProps<T>) {
           })}
         </div>
         <div className={merge(CLSS.fr, footerClassName)}>
-          <i>~ Showing {arr.length} items ~</i>
+          {/* <div className="flex aictr jcctr gap-4 *:w-10 *:h-10 *:rounded-full">
+            <Button onClick={prevPage}>
+              <Icon name="chevron_left" />
+            </Button>
+
+            {Array(10)
+              .fill(0)
+              .map((_, page) => {
+                return <Button>{page + 1}</Button>;
+              })}
+
+            <Button onClick={nextPage}>
+              <Icon name="chevron_right" />
+            </Button>
+          </div>
+          <div className="h-4"></div> */}
+          <div>
+            <i className="text-sm">
+              Showing {arr.length} out of {arr.length} entries
+            </i>
+          </div>
         </div>
       </div>
     </TableContext.Provider>

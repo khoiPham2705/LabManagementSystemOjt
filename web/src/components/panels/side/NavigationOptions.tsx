@@ -25,7 +25,7 @@ export default function NavigationOptions({ options: items }: { options: T_NavIt
   }
 
   return (
-    <div className="content flex coll *:flex-1 *:gap-4 *:py-3">
+    <div className="content flex coll *:flex-1 *:gap-4 *:py-2.5 gap-1">
       {items.map(({ path, icon, name, exact }) => {
         const cur = isCurrent(path, exact);
         const func = cur ? undefined : nav(path);
