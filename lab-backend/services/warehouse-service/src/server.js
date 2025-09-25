@@ -1,24 +1,13 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const bodyParser = require('body-parser');
-const warehouseRoutes = require('./routes/warehouseRoutes');
-require('dotenv').config(); // Load environment variables
+import dotenv from "dotenv";
+dotenv.config();
+import { connectDB } from "./config/db.js";
+import { createApp } from "./app.js";
 
-const app = express();
-const port = process.env.PORT || 3001; // Use port from .env or default
-
-// Middleware
-app.use(bodyParser.json());
-
-// MongoDB connection
-mongoose.connect(process.env.MONGO_URL, { useNewUrlParser: true, useUnifiedTopology: true })
-    .then(() => console.log('MongoDB connected for Warehouse Service'))
-    .catch(err => console.error(err));
-
-// Use routes
-app.use('/api/warehouse', warehouseRoutes);
-
-// Start the server
-app.listen(port, () => {
-    console.log(`Warehouse Service listening on port ${port}`);
-});
+const start = async () => {
+  await connectDB(process.env.MONGODB_URI, process.env.DB_NAME);
+  const app = createApp(process.env.CLIENT_URL);
+  app.listen(process.env.PORT, () => {
+    console.log(`API http://localhost:${process.env.PORT}`);
+  });
+};
+start();
