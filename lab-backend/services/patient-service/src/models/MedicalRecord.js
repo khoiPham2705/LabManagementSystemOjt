@@ -38,6 +38,15 @@ const MedicalRecordSchema = new mongoose.Schema(
       },
     ],
 
+    accessLog: [
+  {
+    accessedBy: { type: String },   
+    accessedAt: { type: Date, default: Date.now },
+    action: { type: String, default: "view" } 
+  }
+  ] ,
+
+
     // Soft delete
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date },
