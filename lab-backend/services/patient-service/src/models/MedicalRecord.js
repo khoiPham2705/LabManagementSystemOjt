@@ -27,7 +27,6 @@ const MedicalRecordSchema = new mongoose.Schema(
 
     clinicalNotes: { type: String },
     
-
     // Audit log
     updatedBy: { type: String }, 
     updateHistory: [
