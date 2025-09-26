@@ -4,7 +4,8 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import instrumentRoutes from './routes/instrument.routes.js'
 import helmet from 'helmet';
-
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./config/swagger.js";
 
 
 export const createApp = (clientUrl) => {
@@ -30,5 +31,6 @@ export const createApp = (clientUrl) => {
 
   app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date() }));
   app.use('/api/instrument', instrumentRoutes );
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   return app;
 };

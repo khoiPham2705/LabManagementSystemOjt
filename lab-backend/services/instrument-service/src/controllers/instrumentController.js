@@ -14,6 +14,22 @@ export const createInstrument = async (req, res) => {
 };
 
 /**
+ * Get instrument by ID
+ */
+export const getInstrumentById = async (req, res) => {
+  try {
+    const instrument = await instrumentService.getInstrumentById(req.params.id);
+    if (!instrument) {
+      return res.status(404).json({ message: "Instrument not found" });
+    }
+    res.json(instrument);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+
+/**
  * Get all instruments
  */
 export const getInstruments = async (req, res) => {
