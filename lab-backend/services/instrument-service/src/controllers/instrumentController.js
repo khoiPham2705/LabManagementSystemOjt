@@ -63,17 +63,7 @@ export const changeMode = async (req, res) => {
   }
 };
 
-/**
- * Link reagents
- */
-export const linkReagentsController = async (req, res) => {
-  try {
-    const updated = await instrumentService.linkReagents(req.params.id, req.body.reagentIds);
-    res.json(updated);
-  } catch (err) {
-    res.status(400).json({ message: err.message });
-  }
-};
+
 
 /**
  * Link configurations

@@ -11,8 +11,14 @@ const instrumentSchema = new Schema(
       enum: ["Ready", "Maintenance", "Inactive"],
       default: "Ready",
     },
+    
+reagents: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Reagent", // reference to Reagent model
+      },
+    ],
 
-   reagents: [{ type: mongoose.Schema.Types.ObjectId, ref: "Reagent" }],
 
 
         // Configurations: references from warehouse-service

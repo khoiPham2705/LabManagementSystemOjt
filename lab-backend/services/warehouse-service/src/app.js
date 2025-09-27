@@ -4,7 +4,6 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 
-import reagentRoutes from "./routes/reagent.routes.js";
 import configRoutes from "./routes/config.routes.js";
 
 import swaggerUi from "swagger-ui-express";
@@ -23,7 +22,7 @@ export const createApp = (clientUrl) => {
     res.json({ ok: true, service: "Warehouse" })
   );
 
-  app.use("/api/reagent", reagentRoutes);
+ 
   app.use("/api/config", configRoutes);
 
   // Swagger

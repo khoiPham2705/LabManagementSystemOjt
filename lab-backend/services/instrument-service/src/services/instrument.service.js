@@ -1,19 +1,5 @@
 import Instrument from "../models/InstrumentData.js";
-import { getReagentsByIds, getConfigsByIds } from "../clients/warehouseClient.js";
-
-/**
- * Link reagents to an instrument (store references only)
- */
-export const linkReagents = async (id, reagentIds) => {
-  const instrument = await Instrument.findById(id);
-  if (!instrument) throw new Error("Instrument not found");
-
-  const reagents = await getReagentsByIds(reagentIds);
-  if (!reagents || reagents.length === 0) throw new Error("No valid reagents found");
-
-  instrument.reagents = reagentIds; 
-  return await instrument.save();
-};
+import { getConfigsByIds } from "../clients/warehouseClient.js";
 
 /**
  * Link configurations to an instrument (store references only)
@@ -25,7 +11,7 @@ export const linkConfigurations = async (id, configIds) => {
   const configs = await getConfigsByIds(configIds);
   if (!configs || configs.length === 0) throw new Error("No valid configs found");
 
-  instrument.configurations = configIds; 
+  instrument.configurations = configIds;
   return await instrument.save();
 };
 
@@ -38,12 +24,15 @@ export const createInstrument = async (instrumentData) => {
 
   const instrument = new Instrument({
     name: instrumentData.name,
-    status: "Ready",
-    reagents: [],
-    configurations: [],
+    status: instrumentData.status || "Ready",
+    reagents: instrumentData.reagentIds || [],       // must be array of ObjectIds
+    configurations: instrumentData.configIds || [],  // must be array of ObjectIds
   });
 
-  return await instrument.save();
+ await instrument.save();
+   return await Instrument.findById(instrument._id)
+    .populate("reagents")
+    .populate("configurations");
 };
 
 /**
@@ -66,10 +55,16 @@ export const getInstrumentById = async (id) => {
 };
 
 /**
- * Update instrument fields (name, status)
+ * Update instrument fields (name, status, reagents, configs)
  */
 export const updateInstrument = async (id, updateData) => {
-  return await Instrument.findByIdAndUpdate(id, updateData, { new: true });
+  const updated = await Instrument.findByIdAndUpdate(id, updateData, { new: true });
+  if (!updated) return null;
+
+
+  return await Instrument.findById(updated._id)
+    .populate("reagents")
+    .populate("configurations");
 };
 
 /**
@@ -84,13 +79,13 @@ export const changeInstrumentMode = async (id, mode, reason, userId) => {
 
   const prevStatus = instrument.status;
   instrument.status = mode;
-  instrument.modeChanges.push({
+  instrument.lastModeChange = {
     previous: prevStatus,
     new: mode,
     reason,
     user: userId,
     time: new Date(),
-  });
+  };
 
   return await instrument.save();
 };
@@ -109,7 +104,7 @@ export const analyzeSample = async (instrumentId, testOrderId, barcode) => {
   const instrument = await Instrument.findById(instrumentId).populate("reagents");
   if (!instrument) throw new Error("Instrument not found");
 
-  // TODO: call warehouse-service to check reagent stock levels
+  // Check reagents exist
   if (!instrument.reagents || instrument.reagents.length === 0) {
     throw new Error("No reagents linked. Cannot run analysis.");
   }

@@ -6,7 +6,6 @@ import {
   changeMode,
   updateInstrument,
   deleteInstrument,
-  linkReagentsController,
   linkConfigurationsController
 } from "../controllers/instrumentController.js";
 import mongoose from "mongoose";
@@ -30,17 +29,7 @@ const validateObjectId = (req, res, next) => {
  *   description: Instrument management
  */
 
-/**
- * @swagger
- * /instrument/test:
- *   get:
- *     summary: Test Swagger
- *     tags: [Instruments]
- *     responses:
- *       200:
- *         description: Swagger is working
- */
-router.get("/test", (req, res) => res.json({ message: "swagger works!" }));
+
 
 /**
  * @swagger
@@ -59,6 +48,17 @@ router.get("/test", (req, res) => res.json({ message: "swagger works!" }));
  *                 type: string
  *               status:
  *                 type: string
+ *                 enum: [Ready, Maintenance, Inactive]
+ *               reagentIds:             
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   example: 651234abcd1234abcd5678ef
+ *               configIds:              
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   example: 651234abcd1234abcd5678ef
  *     responses:
  *       201:
  *         description: Instrument created successfully
@@ -178,34 +178,7 @@ router.patch("/:id", validateObjectId, updateInstrument);
  */
 router.delete("/:id", validateObjectId, deleteInstrument);
 
-/**
- * @swagger
- * /instrument/{id}/reagents/link:
- *   post:
- *     summary: Link reagents from warehouse-service to an instrument
- *     tags: [Instruments]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               reagentIds:
- *                 type: array
- *                 items:
- *                   type: string
- *     responses:
- *       200:
- *         description: Reagents linked successfully
- */
-router.post("/:id/reagents/link", validateObjectId, linkReagentsController);
+
 
 /**
  * @swagger
