@@ -1,12 +1,11 @@
-import ConfigData from "../models/Config.js";
+import * as configService from "../services/config.service.js";
 
 /**
- * Create config
+ * Create a new config
  */
 export const createConfig = async (req, res) => {
   try {
-    const config = new ConfigData(req.body);
-    const saved = await config.save();
+    const saved = await configService.createConfig(req.body);
     res.status(201).json(saved);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -18,7 +17,7 @@ export const createConfig = async (req, res) => {
  */
 export const getConfigs = async (req, res) => {
   try {
-    const configs = await ConfigData.find();
+    const configs = await configService.getConfigs();
     res.json(configs);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -30,7 +29,7 @@ export const getConfigs = async (req, res) => {
  */
 export const getConfigById = async (req, res) => {
   try {
-    const config = await ConfigData.findById(req.params.id);
+    const config = await configService.getConfigById(req.params.id);
     if (!config) return res.status(404).json({ message: "Config not found" });
     res.json(config);
   } catch (err) {
@@ -43,9 +42,7 @@ export const getConfigById = async (req, res) => {
  */
 export const updateConfig = async (req, res) => {
   try {
-    const updated = await ConfigData.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-    });
+    const updated = await configService.updateConfig(req.params.id, req.body);
     if (!updated) return res.status(404).json({ message: "Config not found" });
     res.json(updated);
   } catch (err) {
@@ -58,10 +55,27 @@ export const updateConfig = async (req, res) => {
  */
 export const deleteConfig = async (req, res) => {
   try {
-    const deleted = await ConfigData.findByIdAndDelete(req.params.id);
+    const deleted = await configService.deleteConfig(req.params.id);
     if (!deleted) return res.status(404).json({ message: "Config not found" });
     res.json({ message: "Config deleted" });
   } catch (err) {
     res.status(400).json({ message: err.message });
+  }
+};
+
+/**
+ * Get multiple configs by IDs
+ */
+export const getConfigsByIdsController = async (req, res) => {
+  try {
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ message: "ids array is required" });
+    }
+    const configs = await configService.getConfigsByIds(ids);
+    res.json(configs);
+  } catch (err) {
+    console.error("getConfigsByIds error:", err);
+    res.status(500).json({ message: err.message });
   }
 };

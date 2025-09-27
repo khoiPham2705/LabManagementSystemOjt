@@ -4,11 +4,11 @@ import {
   getInstruments,
   getInstrumentById,
   changeMode,
-  updateReagents,
-  updateConfigurations,
+  updateInstrument,
   deleteInstrument,
+  linkReagentsController,
+  linkConfigurationsController
 } from "../controllers/instrumentController.js";
-
 import mongoose from "mongoose";
 
 const router = Router();
@@ -29,6 +29,18 @@ const validateObjectId = (req, res, next) => {
  *   name: Instruments
  *   description: Instrument management
  */
+
+/**
+ * @swagger
+ * /instrument/test:
+ *   get:
+ *     summary: Test Swagger
+ *     tags: [Instruments]
+ *     responses:
+ *       200:
+ *         description: Swagger is working
+ */
+router.get("/test", (req, res) => res.json({ message: "swagger works!" }));
 
 /**
  * @swagger
@@ -77,12 +89,9 @@ router.get("/", getInstruments);
  *         required: true
  *         schema:
  *           type: string
- *           example: 652fcab12e8e7a9f2c9d334b
  *     responses:
  *       200:
  *         description: Instrument details
- *       400:
- *         description: Invalid ID format
  *       404:
  *         description: Instrument not found
  */
@@ -121,9 +130,9 @@ router.patch("/:id/mode", validateObjectId, changeMode);
 
 /**
  * @swagger
- * /instrument/{id}/reagents:
+ * /instrument/{id}:
  *   patch:
- *     summary: Update instrument reagents
+ *     summary: Update instrument (general fields like name or status)
  *     tags: [Instruments]
  *     parameters:
  *       - in: path
@@ -138,56 +147,18 @@ router.patch("/:id/mode", validateObjectId, changeMode);
  *           schema:
  *             type: object
  *             properties:
- *               reagents:
- *                 type: array
- *                 items:
- *                   type: string
+ *               name:
+ *                 type: string
+ *               status:
+ *                 type: string
+ *                 enum: [Ready, Maintenance, Inactive]
  *     responses:
  *       200:
- *         description: Reagents updated successfully
+ *         description: Instrument updated
+ *       404:
+ *         description: Instrument not found
  */
-router.patch("/:id/reagents", validateObjectId, updateReagents);
-
-/**
- * @swagger
- * /instrument/{id}/configurations:
- *   patch:
- *     summary: Update instrument configurations
- *     tags: [Instruments]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               configurations:
- *                 type: object
- *     responses:
- *       200:
- *         description: Configurations updated successfully
- */
-router.patch("/:id/configurations", validateObjectId, updateConfigurations);
-
-/**
- * @swagger
- * /instrument/test:
- *   get:
- *     summary: Test Swagger
- *     tags: [Instruments]
- *     responses:
- *       200:
- *         description: Swagger is working
- */
-router.get("/test", (req, res) => res.json({ message: "swagger works!" }));
-
-
+router.patch("/:id", validateObjectId, updateInstrument);
 
 /**
  * @swagger
@@ -204,11 +175,65 @@ router.get("/test", (req, res) => res.json({ message: "swagger works!" }));
  *     responses:
  *       200:
  *         description: Instrument deleted
- *       400:
- *         description: Invalid ID format
- *       404:
- *         description: Instrument not found
  */
 router.delete("/:id", validateObjectId, deleteInstrument);
+
+/**
+ * @swagger
+ * /instrument/{id}/reagents/link:
+ *   post:
+ *     summary: Link reagents from warehouse-service to an instrument
+ *     tags: [Instruments]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               reagentIds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       200:
+ *         description: Reagents linked successfully
+ */
+router.post("/:id/reagents/link", validateObjectId, linkReagentsController);
+
+/**
+ * @swagger
+ * /instrument/{id}/configurations/link:
+ *   post:
+ *     summary: Link configurations from warehouse-service to an instrument
+ *     tags: [Instruments]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               configIds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       200:
+ *         description: Configurations linked successfully
+ */
+router.post("/:id/configurations/link", validateObjectId, linkConfigurationsController);
 
 export default router;

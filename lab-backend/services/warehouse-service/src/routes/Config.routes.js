@@ -5,6 +5,7 @@ import {
   getConfigById,
   updateConfig,
   deleteConfig,
+   getConfigsByIdsController
 } from "../controllers/configController.js";
 
 const router = Router();
@@ -117,5 +118,8 @@ router.patch("/:id", updateConfig);
  *         description: Config not found
  */
 router.delete("/:id", deleteConfig);
+
+
+router.post("/byIds", getConfigsByIdsController);
 
 export default router;
