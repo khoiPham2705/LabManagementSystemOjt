@@ -1,5 +1,5 @@
 import * as auth from '../services/auth.service.js';
-
+import User from '../models/User.js';
 export const COOKIE_NAME = 'token';
 const ONE_DAY = 1000 * 60 * 60 * 24;
 const SEVEN_DAYS = ONE_DAY * 7;
@@ -26,7 +26,7 @@ function setAuthCookie(res, token, maxAge) {
 // LOGIN
 export const postLogin = async (req, res, next) => {
   try {
-    const { email, password, remember } = req.body;
+    const { email, password, remember } = req.body ?? {};
     const { token, user } = await auth.login({ email, password });
     setAuthCookie(res, token, remember ? THIRTY_DAYS : SEVEN_DAYS);
     res.json({ user });
@@ -45,4 +45,26 @@ export const postLogout = async (req, res) => {
 // ME (đã có requireAuth ở routes nên dùng req.user)
 export const getMe = async (req, res) => {
   return res.json({ user: req.user });
+};
+
+//CRUD
+export const postCreateUser = async (req, res, next) => {
+  try {
+    const { fullName, email, password, identifyNumber, phoneNumber, gender, role, dateOfBirth, address } = req.body ?? {};
+    const message= await auth.createUser({ fullName, email, password, identifyNumber, phoneNumber, gender, role, dateOfBirth, address}) 
+    res.json({message});
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+//Get all users
+export const getAllUser = async (req, res, next) => {
+  try {
+    const data = await auth.listUsers(req.query);
+    return res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
 };
