@@ -64,19 +64,6 @@ export const changeMode = async (req, res) => {
 };
 
 
-
-/**
- * Link configurations
- */
-export const linkConfigurationsController = async (req, res) => {
-  try {
-    const updated = await instrumentService.linkConfigurations(req.params.id, req.body.configIds);
-    res.json(updated);
-  } catch (err) {
-    res.status(400).json({ message: err.message });
-  }
-};
-
 /**
  * Delete instrument
  */

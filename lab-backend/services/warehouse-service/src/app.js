@@ -3,7 +3,7 @@ import cors from "cors";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
-
+import instrumentRoutes from './routes/instrument.routes.js';
 import configRoutes from "./routes/config.routes.js";
 
 import swaggerUi from "swagger-ui-express";
@@ -24,7 +24,7 @@ export const createApp = (clientUrl) => {
 
  
   app.use("/api/config", configRoutes);
-
+  app.use('/api/instrument', instrumentRoutes );
   // Swagger
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 

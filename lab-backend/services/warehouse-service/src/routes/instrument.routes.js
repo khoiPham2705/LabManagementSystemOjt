@@ -6,7 +6,6 @@ import {
   changeMode,
   updateInstrument,
   deleteInstrument,
-  linkConfigurationsController
 } from "../controllers/instrumentController.js";
 import mongoose from "mongoose";
 
@@ -180,33 +179,5 @@ router.delete("/:id", validateObjectId, deleteInstrument);
 
 
 
-/**
- * @swagger
- * /instrument/{id}/configurations/link:
- *   post:
- *     summary: Link configurations from warehouse-service to an instrument
- *     tags: [Instruments]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               configIds:
- *                 type: array
- *                 items:
- *                   type: string
- *     responses:
- *       200:
- *         description: Configurations linked successfully
- */
-router.post("/:id/configurations/link", validateObjectId, linkConfigurationsController);
 
 export default router;

@@ -1,19 +1,4 @@
 import Instrument from "../models/InstrumentData.js";
-import { getConfigsByIds } from "../clients/warehouseClient.js";
-
-/**
- * Link configurations to an instrument (store references only)
- */
-export const linkConfigurations = async (id, configIds) => {
-  const instrument = await Instrument.findById(id);
-  if (!instrument) throw new Error("Instrument not found");
-
-  const configs = await getConfigsByIds(configIds);
-  if (!configs || configs.length === 0) throw new Error("No valid configs found");
-
-  instrument.configurations = configIds;
-  return await instrument.save();
-};
 
 /**
  * Create a new instrument
