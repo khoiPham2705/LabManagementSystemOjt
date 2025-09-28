@@ -21,7 +21,6 @@ const MedicalRecordSchema = new mongoose.Schema(
         instrumentUsed: { type: String },
         reagentBatch: { type: String },
         reagentLot: { type: String },
-        errorMessage: { type: String }
       }
     ],
 

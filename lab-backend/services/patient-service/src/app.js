@@ -2,16 +2,15 @@ import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
-import patientRoutes from './src/routes/patient.routes.js';
-import medicalRecordRoutes from './src/routes/medicalRecord.routes.js';
+import patientRoutes from './routes/patient.routes.js';
+import medicalRecordRoutes from './routes/medicalRecord.routes.js';
 import helmet from 'helmet';
-
-
+import { swaggerUi, swaggerSpec } from "../config/swagger.js";
 
 export const createApp = (clientUrl) => {
   const app = express();
 
-  app.set('trust proxy', 1); // <-- thêm
+  app.set('trust proxy', 1);
   app.use(
     helmet({
       crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
@@ -24,11 +23,17 @@ export const createApp = (clientUrl) => {
 
   app.use(
     cors({
-      origin: ['http://localhost:5173', 'http://localhost:3000'], // FE origin
-      credentials: true, // cho phép gửi cookie
+      origin: [clientUrl || 'http://localhost:5173', 'http://localhost:3000'],
+      credentials: true,
     }),
   );
 
   app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date() }));
+
+  // Mount routes
+  app.use("/api/patients", patientRoutes);
+  app.use("/api/medical-records", medicalRecordRoutes);
+
+  app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   return app;
 };
