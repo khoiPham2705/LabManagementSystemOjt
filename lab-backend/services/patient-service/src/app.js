@@ -5,7 +5,11 @@ import cookieParser from 'cookie-parser';
 import patientRoutes from './routes/patient.routes.js';
 import medicalRecordRoutes from './routes/medicalRecord.routes.js';
 import helmet from 'helmet';
-import { swaggerUi, swaggerSpec } from "../config/swagger.js";
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./config/swagger.js";
+
+
+
 
 export const createApp = (clientUrl) => {
   const app = express();

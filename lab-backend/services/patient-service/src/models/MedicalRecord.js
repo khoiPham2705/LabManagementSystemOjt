@@ -14,17 +14,18 @@ const MedicalRecordSchema = new mongoose.Schema(
 
     testResults: [
       {
-        testName: { type: String, required: true },
-        value: { type: String },
-        referenceRange: { type: String },
-        interpretation: { type: String },
-        instrumentUsed: { type: String },
-        reagentBatch: { type: String },
-        reagentLot: { type: String },
+        testName: { type: String, required: true }, // Tên xét nghiệm
+        value: { type: String },  // Kết quả đo được.
+        referenceRange: { type: String }, // Khoảng giá trị bình thường để so sánh.
+        interpretation: { type: String }, // Nhận định của bác sĩ hoặc hệ thống
+        instrumentUsed: { type: String }, // Tên thiết bị đã dùng để phân tích mẫu.
+        reagentBatch: { type: String }, //lô của thuốc thử được dùng.
+        reagentLot: { type: String }, // LOT của reagent
       }
     ],
-
-    clinicalNotes: { type: String },
+    
+    diagnosis: { type: String },
+   
     
     // Audit log
     updatedBy: { type: String }, 

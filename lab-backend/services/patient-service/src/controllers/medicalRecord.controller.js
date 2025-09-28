@@ -23,10 +23,19 @@ export const getAllRecords = async (req, res) => {
 // Get record detail
 export const getRecordDetail = async (req, res) => {
     try {
-        const result = await recordService.getRecordDetailService(req.params.patientId, req.query, req.user);
+   
+        const patientId = req.params.patientId; 
+        
+        const result = await recordService.getRecordDetailService(
+            patientId, 
+            req.query, 
+            req.user
+        );
         res.json(result);
     } catch (err) {
-        res.status(404).json({ error: err.message });
+     
+        const status = err.message.includes("Unauthorized") ? 403 : 404;
+        res.status(status).json({ error: err.message });
     }
 };
 
@@ -47,5 +56,17 @@ export const deleteRecord = async (req, res) => {
         res.json({ message: "Medical record deleted (soft delete)", record: deleted });
     } catch (err) {
         res.status(400).json({ error: err.message });
+    }
+};
+
+
+export const getRecordById = async (req, res) => {
+    try {
+        const recordId = req.params.recordId;
+        const result = await recordService.getRecordByIdService(recordId, req.user);
+        res.json(result);
+    } catch (err) {
+        const status = err.message.includes("not found") ? 404 : 500;
+        res.status(status).json({ error: err.message });
     }
 };
