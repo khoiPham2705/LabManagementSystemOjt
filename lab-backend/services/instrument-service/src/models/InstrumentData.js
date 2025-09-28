@@ -11,21 +11,18 @@ const instrumentSchema = new Schema(
       enum: ["Ready", "Maintenance", "Inactive"],
       default: "Ready",
     },
-
-    reagents: [
+    
+reagents: [
       {
-        name: { type: String, required: true },
-        level: { type: Number, required: true }, 
-        unit: { type: String, default: "ml" }, 
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Reagent", // reference to Reagent model
       },
     ],
 
-    configurations: [
-      {
-        key: { type: String, required: true }, 
-        value: { type: String, required: true },
-      },
-    ],
+
+
+        // Configurations: references from warehouse-service
+    configurations: [{ type: mongoose.Schema.Types.ObjectId, ref: "Config" }],
 
     lastModeChange: {
       previous: { type: String },

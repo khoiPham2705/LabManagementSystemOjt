@@ -1,13 +1,25 @@
-
 import * as instrumentService from "../services/instrument.service.js";
 
 /**
- * Create new instrument
+ * Create instrument
  */
 export const createInstrument = async (req, res) => {
   try {
     const instrument = await instrumentService.createInstrument(req.body);
     res.status(201).json(instrument);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+/**
+ * Get instrument by ID
+ */
+export const getInstrumentById = async (req, res) => {
+  try {
+    const instrument = await instrumentService.getInstrumentById(req.params.id);
+    if (!instrument) return res.status(404).json({ message: "Instrument not found" });
+    res.json(instrument);
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
@@ -26,39 +38,39 @@ export const getInstruments = async (req, res) => {
 };
 
 /**
+ * Update instrument (generic)
+ */
+export const updateInstrument = async (req, res) => {
+  try {
+    const updated = await instrumentService.updateInstrument(req.params.id, req.body);
+    if (!updated) return res.status(404).json({ message: "Instrument not found" });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+};
+
+/**
  * Change mode
  */
 export const changeMode = async (req, res) => {
   try {
-    const { id } = req.params;
     const { mode, reason, userId } = req.body;
-    const updated = await instrumentService.changeInstrumentMode(id, mode, reason, userId);
+    const updated = await instrumentService.changeInstrumentMode(req.params.id, mode, reason, userId);
     res.json(updated);
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 };
 
-/**
- * Update reagents
- */
-export const updateReagents = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const updated = await instrumentService.updateReagents(id, req.body.reagents);
-    res.json(updated);
-  } catch (err) {
-    res.status(400).json({ message: err.message });
-  }
-};
+
 
 /**
- * Update configurations
+ * Link configurations
  */
-export const updateConfigurations = async (req, res) => {
+export const linkConfigurationsController = async (req, res) => {
   try {
-    const { id } = req.params;
-    const updated = await instrumentService.updateConfigurations(id, req.body.configurations);
+    const updated = await instrumentService.linkConfigurations(req.params.id, req.body.configIds);
     res.json(updated);
   } catch (err) {
     res.status(400).json({ message: err.message });
