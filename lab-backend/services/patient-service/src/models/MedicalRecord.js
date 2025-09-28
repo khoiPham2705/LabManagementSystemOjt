@@ -21,13 +21,11 @@ const MedicalRecordSchema = new mongoose.Schema(
         instrumentUsed: { type: String },
         reagentBatch: { type: String },
         reagentLot: { type: String },
-        errorMessage: { type: String }
       }
     ],
 
     clinicalNotes: { type: String },
     
-
     // Audit log
     updatedBy: { type: String }, 
     updateHistory: [

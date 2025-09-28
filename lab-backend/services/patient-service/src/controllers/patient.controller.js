@@ -1,9 +1,9 @@
-import Patient from "../models/Patient.js";
+import * as patientService from "../services/patient.service.js";
 
 // Create
 export const createPatient = async (req, res) => {
   try {
-    const patient = await Patient.create(req.body);
+    const patient = await patientService.createPatientService(req.body);
     res.status(201).json(patient);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -13,29 +13,27 @@ export const createPatient = async (req, res) => {
 // Get all
 export const getAllPatients = async (req, res) => {
   try {
-    const patients = await Patient.find();
+    const patients = await patientService.getAllPatientsService();
     res.json(patients);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };
 
-// Get by id
+// Get by ID
 export const getPatientById = async (req, res) => {
   try {
-    const patient = await Patient.findById(req.params.id);
-    if (!patient) return res.status(404).json({ message: "Not found" });
+    const patient = await patientService.getPatientByIdService(req.params.id);
     res.json(patient);
   } catch (err) {
-    res.status(500).json({ error: error.message });
+    res.status(404).json({ error: err.message });
   }
 };
 
 // Update
 export const updatePatient = async (req, res) => {
   try {
-    const patient = await Patient.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    if (!patient) return res.status(404).json({ message: "Not found" });
+    const patient = await patientService.updatePatientService(req.params.id, req.body);
     res.json(patient);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -45,10 +43,9 @@ export const updatePatient = async (req, res) => {
 // Delete
 export const deletePatient = async (req, res) => {
   try {
-    const patient = await Patient.findByIdAndDelete(req.params.id);
-    if (!patient) return res.status(404).json({ message: "Not found" });
-    res.json({ message: "Deleted successfully" });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const result = await patientService.deletePatientService(req.params.id);
+    res.json(result);
+  } catch (err) {
+    res.status(404).json({ error: err.message });
   }
 };
