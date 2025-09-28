@@ -2,17 +2,23 @@ import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
 import { TabMenu } from "@components/shared/tabs";
 
+import { useHeader } from "@utils/header";
+
 export default function TopNavigationBar() {
+  const header = useHeader();
+
   return (
     <div className="px-4 py-2 gap-5 flex aictr spbtw">
       <div className="flex gap-5 aictr">
         <NavigateNextPrev />
 
-        <Icon name="user_attributes" size="2.571rem" />
+        <Icon name={header.info.icon} size="2.571rem" />
 
         <div>
-          <div className="text-lg font-medium">Account List</div>
-          <div className="text-sm text-base-content/50">System's Registered Accounts</div>
+          <div className="text-lg font-medium">{header.info.title || "Title"}</div>
+          <div className="text-sm text-base-content/50">
+            {header.info.description || "Description"}
+          </div>
         </div>
       </div>
 

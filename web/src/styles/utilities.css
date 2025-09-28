@@ -5,6 +5,7 @@
 
 @utility content-wrapper {
   @apply flex-1 flex coll;
+  animation: key-fade-in 0.3s;
 }
 
 @utility center {

@@ -34,8 +34,8 @@ export default function NavigationOptions({ options: items }: { options: T_NavIt
 
         return (
           <Button className={clss.join(" ")} onClick={func}>
+            <div className="text">{name}</div>
             <Icon name={icon} />
-            <div className="side-text">{name}</div>
           </Button>
         );
       })}

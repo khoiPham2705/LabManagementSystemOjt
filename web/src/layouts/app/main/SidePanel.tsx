@@ -2,11 +2,12 @@ import NavigationOptions from "@components/panels/side/NavigationOptions";
 import UserInfoActions from "@components/panels/side/UserInfoAction";
 import SidebarLogos from "@components/panels/side/SidebarLogos";
 import { useState } from "react";
+import LoginCredentialExpiration from "@components/panels/side/LoginCredentialExpiration";
 
 const items = [
   { icon: "experiment", name: "Laboratory", path: "/laboratory" },
   { icon: "medical_information", name: "Medical Records", path: "/medical_records" },
-  { icon: "fax", name: "Instruments & Devices", path: "/intruments" },
+  { icon: "fax", name: "Instruments & Devices", path: "/instruments" },
   { icon: "lab_panel", name: "Reagents", path: "/reagents" },
   { icon: "user_attributes", name: "Accounts & Roles", path: "/accounts" },
   { icon: "dns", name: "System Monitor", path: "/monitor" },
@@ -35,6 +36,8 @@ export default function SidePanel() {
       <div className="flex-1"></div>
 
       <UserInfoActions />
+
+      <LoginCredentialExpiration />
     </div>
   );
 }

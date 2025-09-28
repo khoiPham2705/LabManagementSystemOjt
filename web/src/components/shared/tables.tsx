@@ -99,9 +99,9 @@ function getListRadius(indexes: number[]) {
  */
 
 const CLSS = {
-  t: "my-table select-none text-sm rounded-lg overflow-hidden h-full flex coll",
+  t: "scrollbar my-table select-none text-sm rounded-lg overflow-hidden h-full flex coll",
 
-  hr: "p-2 flex font-semibold border-b-1 border-base-content/10",
+  hr: "p-2 flex font-semibold border-b-0 border-base-content/10",
   hrc: "h-full border-r-1 border-base-content/10",
 
   r: "flex hover:bg-base-content/20 p-2 rounded-group",
@@ -269,7 +269,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
             </div>
           ))}
         </div>
-        <div className="section-body overflow-y-scroll flex-1">
+        <div className="section-body flex-1">
           {arr.map((item, rowIndex) => {
             const classModifier = [];
 
@@ -278,7 +278,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
             }
 
             if (AIs.isActive(rowIndex)) {
-              classModifier.push("bg-primary!");
+              classModifier.push("bg-primary! text-primary-content!");
             }
 
             classModifier.push(rowRadius[rowIndex] ?? "");

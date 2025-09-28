@@ -1,4 +1,5 @@
 import { MyTable } from "@components/shared/tables";
+import { AppHeader } from "@utils/header";
 import { CustomRouteElement, useRouteData } from "@utils/routes";
 
 const testData = [
@@ -149,7 +150,7 @@ const testData = [
 ];
 
 const testLoaderFunc = (): Promise<typeof testData> =>
-  new Promise((res, rej) => {
+  new Promise((res, _rej) => {
     const func = () => res(testData);
     // const func = () => rej(new Error("This is unacceptable, call the manager."));
     setTimeout(func, Math.random() * 0);
@@ -169,7 +170,13 @@ function AccountsRender() {
   ];
 
   return (
-    <div className="content-wrapper ">
+    <div className="content-wrapper">
+      <AppHeader
+        title="Accounts & Roles"
+        description="System's registered accounts and roles"
+        icon="user_attributes"
+      />
+
       <div className="h-12"></div>
       <div className="flex-1 mx-4">
         <MyTable
@@ -183,8 +190,8 @@ function AccountsRender() {
               header: col.name,
             };
           })}
-          rowClassName="gap-4 py-2.5 px-4"
-          headerClassName="gap-4 px-4 pt-3"
+          rowClassName="py-2.5"
+          headerClassName=""
           footerClassName="border-t-1 border-base-content/10"
           onRowContextMenu={() => {}}
         />
