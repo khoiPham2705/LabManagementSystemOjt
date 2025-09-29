@@ -1,5 +1,5 @@
 export function requirePrivilege(...need) {
-  const required = new Set(need.flat().filter(Boolean).map(String)); // all-of
+  const required = new Set(need.flat().filter(Boolean).map(String)); 
 
   return (req, res, next) => {
     if (req.method === "OPTIONS") return next();
@@ -19,7 +19,7 @@ export function requirePrivilege(...need) {
       return res.status(403).json({
         status: 403,
         message: "Forbidden",
-        need: [...required] // (tuỳ chọn) giúp debug khi dev
+        need: [...required]
       });
     }
     next();

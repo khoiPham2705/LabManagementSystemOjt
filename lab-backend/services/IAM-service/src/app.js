@@ -4,6 +4,8 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import authRoutes from './routes/auth.routes.js'
 import helmet from 'helmet';
+import swaggerSpec from "./config/swagger.js";
+import swaggerUi from "swagger-ui-express";
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 
 
@@ -31,8 +33,9 @@ export const createApp = (clientUrl) => {
 
   app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date() }));
   app.use('/api/auth', authRoutes);
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
-app.use(notFoundHandler);
-app.use(errorHandler);
   return app;
 };

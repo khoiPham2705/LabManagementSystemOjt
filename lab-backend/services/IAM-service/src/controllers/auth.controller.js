@@ -1,5 +1,4 @@
 import * as auth from '../services/auth.service.js';
-import User from '../models/User.js';
 export const COOKIE_NAME = 'token';
 const ONE_DAY = 1000 * 60 * 60 * 24;
 const SEVEN_DAYS = ONE_DAY * 7;
@@ -11,10 +10,7 @@ export const baseCookieOpts = {
   httpOnly: true,
   secure: isProd,
   sameSite: isProd ? 'none' : 'lax',
-  path: '/', // luôn có path
-  // ❗ Thường KHÔNG cần 'domain' ở localhost. Nếu bạn gặp vấn đề cookie không hiện,
-  // có thể mở comment dòng dưới:
-  // domain: "localhost",
+  path: '/', 
 };
 
 function setAuthCookie(res, token, maxAge) {
@@ -27,13 +23,14 @@ function setAuthCookie(res, token, maxAge) {
 export const postLogin = async (req, res, next) => {
   try {
     const { email, password, remember } = req.body ?? {};
-    const { token, user } = await auth.login({ email, password });
+    const { token, user, isPasswordExpired } = await auth.login({ email, password, remember });
     setAuthCookie(res, token, remember ? THIRTY_DAYS : SEVEN_DAYS);
-    res.json({ user });
+    return res.json({ user, isPasswordExpired });
   } catch (e) {
     next(e);
   }
 };
+
 
 // LOGOUT
 export const postLogout = async (req, res) => {
@@ -47,6 +44,8 @@ export const getMe = async (req, res) => {
   return res.json({ user: req.user });
 };
 
+
+//======================================================================
 // Forgot password - send OTP
 export const postForgetPassword = async (req, res, next) => {
   try {
@@ -69,6 +68,7 @@ export const postVerifyOTP = async (req, res, next) => {
 };
 
 
+//======================================================================
 //CRUD
 export const postCreateUser = async (req, res, next) => {
   try {

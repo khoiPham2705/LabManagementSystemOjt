@@ -19,6 +19,15 @@ console.log('PROVIDER=', process.env.EMAIL_PROVIDER);
 console.log('MAILTRAP_USER exists?', !!process.env.MAILTRAP_USER);
 console.log('MAILTRAP_PASS exists?', !!process.env.MAILTRAP_PASS);
 
+
+//tính tuổi theo dob
+export const calculateAge = (dob) => {
+  if (!dob) return null;
+  const diffMs = Date.now() - new Date(dob).getTime();
+  const ageDt = new Date(diffMs);
+  return Math.abs(ageDt.getUTCFullYear() - 1970);
+};
+
 export const sanitize = (u) => ({
   id: u._id,
   fullName: u.fullName,
@@ -28,26 +37,26 @@ export const sanitize = (u) => ({
   role: u.role,
   gender: u.gender,
   dateOfBirth: u.dateOfBirth,
-  age: u.age, 
+  age: calculateAge(u.dateOfBirth),
   address: u.address,
   isactive: u.isactive,
   isPasswordExpired: u.isPasswordExpired,
 });
 
+
 //=============================== LOGIN =============================//
-export const login = async ({ email, password }) => {
-  if(!email)
-  {
+export const login = async ({ email, password, remember = false }) => {
+  if (!email) {
     const err = new Error('Please enter email');
-    err.status = 401
+    err.status = 401;
     throw err;
   }
-  if(!password)
-  {
+  if (!password) {
     const err = new Error('Please enter password');
-    err.status = 401
+    err.status = 401;
     throw err;
   }
+
   const user = await User.findOne({ email });
   if (!user) {
     const err = new Error('Invalid email');
@@ -61,7 +70,6 @@ export const login = async ({ email, password }) => {
       const lockedAt = new Date(user.lastLoginFailAt);
       const now = new Date();
       if (now - lockedAt >= LOCK_DURATION_MS) {
-        // Mở khóa tự động sau 24h
         user.isLocked = false;
         user.loginfailCount = 0;
         user.lastLoginFailAt = null;
@@ -71,12 +79,12 @@ export const login = async ({ email, password }) => {
         err.status = 403;
         throw err;
       }
-    } 
+    }
   }
 
+  // Kiểm tra mật khẩu
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) {
-    // tăng bộ đếm fail và set thời điểm fail cuối
     user.loginfailCount = (user.loginfailCount || 0) + 1;
     user.lastLoginFailAt = new Date();
 
@@ -94,26 +102,28 @@ export const login = async ({ email, password }) => {
     }
   }
 
-  // kiểm tra password có quá hạn 90 ngày chưa
-  const isPasswordExpired = user.passwordChangedAt && (Date.now() - new Date(user.passwordChangedAt).getTime() >= PASSWORD_MAX_AGE_MS);
+  // ===== TÍNH CỜ HẾT HẠN MẬT KHẨU (90 ngày) – VẪN CHO LOGIN =====
+  const lastChange = user.passwordChangedAt ?? user.createdAt;
+  const isPasswordExpired =
+    lastChange ? (Date.now() - new Date(lastChange).getTime() >= PASSWORD_MAX_AGE_MS) : false;
 
-  // Đăng nhập thành công: reset counters và cập nhật lastLoginAt
+  // Đăng nhập thành công: reset counters & cập nhật thời gian
   user.loginfailCount = 0;
   user.lastLoginFailAt = null;
   user.isLocked = false;
-  user.lastActivityAt = new Date();
+  user.lastActivityAt = new Date();   // nếu schema của bạn là lastActiveAt thì đổi tên tại đây
   user.lastLoginAt = new Date();
-  user.isPasswordExpired = isPasswordExpired;
   await user.save();
 
   const token = jwt.sign(
     { sub: user._id, role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: TOKEN_AGE }
+    { expiresIn: remember ? '30d' : '7d' }
   );
 
-  return { token, user: sanitize(user) };
+  return { token, user: sanitize(user), isPasswordExpired };
 };
+
 
 //Forgot password
 export const forgotPassword = async ({ email }) => {
@@ -184,8 +194,7 @@ export const forgotReset = async ({ resetToken, newPassword }) => {
 
 
 //-------------------------------CRUD-------------------------------
-
-//=============================== Create new user =============================//
+//  Create new user
 export const createUser = async ({ fullName, email, password, identifyNumber, gender, phoneNumber, role, dateOfBirth, address }) => {
   try {
     const passwordHash = await bcrypt.hash(password, 10);
@@ -222,7 +231,7 @@ export const createUser = async ({ fullName, email, password, identifyNumber, ge
 
 
 
-//=============================== Get all users with filter, paging, sort =============================//
+//  Get all users with filter, paging, sort 
 function parseBool(v) {
   if (v === undefined) return undefined;
   const s = String(v).toLowerCase();
