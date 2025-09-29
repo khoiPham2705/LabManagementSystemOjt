@@ -41,7 +41,7 @@ export default async function requireAuth(req, res, next) {
       roleName: user.role?.name,
       privileges: user.role?.privileges || [],  // để requirePrivilege dùng
     };
-    req.userId = req.user.id; // tương thích code cũ
+    req.userId = req.user.id;
 
     return next();
   } catch (err) {

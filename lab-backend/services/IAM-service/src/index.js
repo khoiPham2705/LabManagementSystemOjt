@@ -9,7 +9,7 @@ const start = async () => {
   const app = createApp(process.env.CLIENT_URL);
 
   app.listen(process.env.PORT, () => {
-    console.log(`🚀 API http://localhost:${process.env.PORT}`);
+    console.log(`API http://localhost:${process.env.PORT}`);
   });
 };
 start();
