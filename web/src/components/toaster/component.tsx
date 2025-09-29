@@ -57,8 +57,6 @@ export default function Toaster(props: T_Props) {
     return;
   }
 
-  const cs = content.split("<sub/>");
-
   function handleClick() {
     setActive(false);
   }
@@ -71,10 +69,7 @@ export default function Toaster(props: T_Props) {
     >
       <div className={className}>
         <Icon name={icon} size={"1.6rem"} />
-        <div className="flex coll font-semibold pr-2">
-          <span className="mb-0.5">{cs[0]}</span>
-          <span className="text-sm font-mono">{cs[1]}</span>
-        </div>
+        <div className="flex coll font-semibold pr-2">{content}</div>
       </div>
     </div>
   );

@@ -14,7 +14,8 @@ html {
 
   font-size: var(--font-size);
 
-  font-family: "SF Text Pro";
+  --font-sans: "SF Text Pro";
+  --font-mono: "JetBrains Mono";
 
   text-rendering: geometricPrecision;
 
@@ -56,7 +57,7 @@ input:-webkit-autofill:active {
   }
 
   .content button {
-    @apply outline-1 outline-base-300 m-1;
+    @apply m-1;
   }
 
   .dft-icon {
@@ -88,5 +89,27 @@ input:-webkit-autofill:active {
 
   .dft-icon {
     @apply ml-3 text-[1.235em];
+  }
+}
+
+select {
+  outline: none;
+  font-weight: 400;
+
+  .option-sub::after {
+    @apply text-xs;
+    content: attr(data-sub);
+  }
+}
+
+.setting-option:hover:not(:has(*:focus)) {
+  > .btn {
+    @apply btn-primary btn-soft;
+  }
+}
+
+.setting-option:has(*:focus) {
+  > .btn {
+    @apply btn-primary;
   }
 }

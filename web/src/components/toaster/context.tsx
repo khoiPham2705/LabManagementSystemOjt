@@ -1,22 +1,24 @@
 import { createContext, useContext, useRef, useState } from "react";
 import Toaster from "./component";
 
+type T_Content = React.ReactNode;
+
 export type T_ToasterProps = {
   icon: string;
   color: string;
-  content: string;
+  content: T_Content;
 };
 
 type T_OpenProps = Partial<T_ToasterProps>;
 
 type T_ToasterContext = {
   close(): void;
-  open(props: T_OpenProps): void;
+  open(props: T_OpenProps & { duration?: number }): void;
 
-  error(content?: string, duration?: number): void;
-  note(content?: string, duration?: number): void;
-  success(content?: string, duration?: number): void;
-  warn(content?: string, duration?: number): void;
+  error(content?: T_Content, duration?: number): void;
+  note(content?: T_Content, duration?: number): void;
+  success(content?: T_Content, duration?: number): void;
+  warn(content?: T_Content, duration?: number): void;
 };
 
 const ToasterContext = createContext<T_ToasterContext | null>(null);
@@ -26,7 +28,7 @@ type Timeout = any;
 export function ToasterProvider(props: React.PropsWithChildren) {
   const timeoutRef = useRef<Timeout>(0);
 
-  const [content, setContent] = useState<string>("This is a toaster");
+  const [content, setContent] = useState<T_Content>("This is a toaster");
   const [icon, setIcon] = useState<string>("info");
   const [color, setColor] = useState<string>("neutral");
   const [active, setActive] = useState(false);

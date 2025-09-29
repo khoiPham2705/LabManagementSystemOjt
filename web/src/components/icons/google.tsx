@@ -7,7 +7,7 @@ type Props = {
   fill?: boolean;
   clickable?: boolean;
   cursor?: CSSProperties["cursor"];
-} & React.JSXProps<"span">;
+} & React.ComponentProps<"span">;
 
 export function Icon({
   name,

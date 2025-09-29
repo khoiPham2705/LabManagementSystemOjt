@@ -1,6 +1,7 @@
 import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
 import { TabMenu } from "@components/shared/tabs";
+import useNav from "@hooks/useNav";
 
 import { useHeader } from "@utils/header";
 
@@ -22,7 +23,7 @@ export default function TopNavigationBar() {
         </div>
       </div>
 
-      <TabMenu tabs={["Accounts", "Roles"]} tabMinWidth={100} />
+      <TabMenu tabs={header.info.tabs} tabMinWidth={100} />
 
       <div className="rounded-box-border px-3">
         <Icon name="search" className="text-base-content/60" />
@@ -33,13 +34,18 @@ export default function TopNavigationBar() {
 }
 
 function NavigateNextPrev() {
+  const nav = useNav();
+
+  const next = () => nav(1);
+  const prev = () => nav(-1);
+
   return (
     <div className="rounded-box-border flex aictr *:btn-ghost *:btn-sm *:py-2">
-      <Button>
+      <Button onClick={prev}>
         <Icon name="chevron_left" />
       </Button>
       <div className="h-6 w-0.5 bg-base-content/10"></div>
-      <Button>
+      <Button onClick={next}>
         <Icon name="chevron_right" />
       </Button>
     </div>

@@ -1,10 +1,11 @@
+import useFormFields from "@components/shared/forms";
+
 import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
-
-import useFormFields from "@components/shared/forms";
 import { useToaster } from "@components/toaster";
-import { useAppData } from "@services/context";
-import { sleep } from "@utils/timing";
+
+import { useAppData } from "@services/data/context";
+
 import { validateEmail, validatePassword } from "@utils/validators";
 
 const fieldValue = {
@@ -36,8 +37,8 @@ export default function LoginFormPanel() {
       const { email, password } = value;
 
       try {
-        await auth.login(email.value, password.value);
-        toaster.success(`Signed in as ${value.email.value}`);
+        const user = await auth.login(email.value, password.value);
+        toaster.success(`Signed in as ${user.fullName} (Email: ${user.email})`);
       } catch (err: any) {
         let code = " error_unknown";
 
@@ -45,14 +46,14 @@ export default function LoginFormPanel() {
           code = err.message?.toString();
         }
 
-        const message = `An error occured while trying to let you in! <sub/> ${code}`;
+        const message = `An error occured tryuing to let you in! (${code})`;
         toaster.error(message);
       }
     },
   });
 
   return (
-    <div className="w-full p-12 pt-24 flex coll gap-8 bg-base-content/5 backdrop-blur-2xl rounded-2xl">
+    <div className="w-full p-12 pt-24 flex coll gap-8 rounded-2xl bg-base-300">
       <div className="flex aictr spbtw">
         <div>
           <div className="text-4xl font-bold">SIGN IN</div>

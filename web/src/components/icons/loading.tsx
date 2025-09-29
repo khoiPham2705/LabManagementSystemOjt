@@ -68,6 +68,9 @@ function translateType(type?: T_LoadStyle) {
   }
 }
 
+/**
+ * @deprecated
+ */
 export function Loading(props: T_Props) {
   const { type, color, size, className } = props;
 

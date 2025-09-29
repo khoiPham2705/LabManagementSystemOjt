@@ -93,7 +93,7 @@ export default function useFormFields<T extends T_FieldValidData>(props: T_FormP
 
   const render = (
     <div className="flex coll gap-4">
-      {fieldNames.map((fieldName) => {
+      {fieldNames.map((fieldName, index) => {
         const field = options[fieldName] ?? {};
 
         const state = fieldsState[fieldName];
@@ -106,12 +106,12 @@ export default function useFormFields<T extends T_FieldValidData>(props: T_FormP
           field.onInput(e);
         };
 
-        const clss = ["input input-md h-14 w-full outline-none!"];
+        const clss = ["input input-md h-14 w-full outline-none! "];
 
         if (state.error) clss.push("input-error");
 
         return (
-          <div className="w-full">
+          <div className="w-full" key={index}>
             <label htmlFor={fieldName} className="block text-sm py-2">
               {field.label}
             </label>

@@ -101,7 +101,7 @@ function getListRadius(indexes: number[]) {
 const CLSS = {
   t: "scrollbar my-table select-none text-sm rounded-lg overflow-hidden h-full flex coll",
 
-  hr: "p-2 flex font-semibold border-b-0 border-base-content/10",
+  hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100",
   hrc: "h-full border-r-1 border-base-content/10",
 
   r: "flex hover:bg-base-content/20 p-2 rounded-group",
@@ -262,14 +262,14 @@ export function MyTable<T>(props: T_TableProps<T>) {
   return (
     <TableContext.Provider value={{ activeIndexes: AIs }}>
       <div className={merge(CLSS.t, className)} ref={selfRef} tabIndex={0}>
-        <div className={merge(CLSS.hr, headerClassName)}>
-          {headers.map(({ children, className, ...rest }) => (
-            <div {...rest} className={merge(CLSS.hrc, className, columnClassName)}>
-              {children}
-            </div>
-          ))}
-        </div>
-        <div className="section-body flex-1">
+        <div className="section-body overflow-y-scroll flex-1">
+          <div className={merge(CLSS.hr, headerClassName)}>
+            {headers.map(({ children, className, ...rest }) => (
+              <div {...rest} className={merge(CLSS.hrc, className, columnClassName)}>
+                {children}
+              </div>
+            ))}
+          </div>
           {arr.map((item, rowIndex) => {
             const classModifier = [];
 

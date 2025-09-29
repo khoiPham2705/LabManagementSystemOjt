@@ -22,8 +22,10 @@ export function AppHeader(props: Partial<T_HeaderData>) {
   useEffect(() => {
     header.setInfo(props);
 
+    // console.log(dep);
+
     return () => {
-      header.resetHeader();
+      // header.resetHeader();
     };
   }, [dep]);
 
@@ -37,6 +39,7 @@ export function AppHeaderProvider(
     title: props?.info?.title ?? "",
     description: props?.info?.description ?? "",
     icon: props?.info?.icon ?? "",
+    tabs: props?.info?.tabs ?? [],
   };
 
   const [headerInfo, setHeaderInfo] = useState<T_HeaderData>(defaultHeader);
@@ -47,12 +50,17 @@ export function AppHeaderProvider(
       const list = Object.keys(old) as (keyof T_HeaderData)[];
 
       for (const field of list) {
-        old[field] = props[field] ?? old[field];
+        // TODO: Type issue, please seek guidance from the Type God!
+        (old[field] as any) = props[field] ?? old[field];
       }
 
       return old;
     });
   }, []);
+
+  useEffect(() => {
+    // console.log(headerInfo);
+  }, [headerInfo]);
 
   const { title } = headerInfo;
 

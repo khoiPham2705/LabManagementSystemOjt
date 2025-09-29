@@ -60,7 +60,7 @@ export default function useKeyboardSignals(
     // console.log("Keydown, signature:", signature);
 
     if (keybindCallback[signature]) {
-      console.log("Callback for signature found!");
+      // console.log("Callback for signature found!");
       keybindCallback[signature]();
     }
   }

@@ -2,6 +2,7 @@ export type T_HeaderData = {
   icon: string;
   title: string;
   description: string;
+  tabs: string[];
 };
 
 export interface I_HeaderMethod {

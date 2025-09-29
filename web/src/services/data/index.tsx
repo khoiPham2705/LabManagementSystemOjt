@@ -10,6 +10,6 @@ export class DataProvider implements I_DataProvider {
   auth: I_IAMProvider;
 
   constructor() {
-    this.auth = new IAMProvider();
+    this.auth = new IAMProvider("http://localhost:5000/api/auth");
   }
 }
