@@ -47,6 +47,28 @@ export const getMe = async (req, res) => {
   return res.json({ user: req.user });
 };
 
+// Forgot password - send OTP
+export const postForgetPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body ?? {};
+    const message = await auth.forgotPassword({ email });
+    res.json({ message });
+  } catch (error) {
+    next(error);
+  }
+};
+// Verify OTP - get resetToken
+export const postVerifyOTP = async (req, res, next) => {
+  try {
+    const { email, otp } = req.body ?? {};
+    const data = await auth.forgotVerify({ email, otp });
+    res.json({ ...data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
 //CRUD
 export const postCreateUser = async (req, res, next) => {
   try {

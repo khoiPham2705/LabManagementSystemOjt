@@ -3,11 +3,17 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Role from "../models/Role.js";
-
+import Otp from '../models/Otp.js';
+import HttpError from '../ultis/HttpError.js';
+import { sendMail } from '../services/mail.service.js';
+import { randomBytes } from 'crypto';
 const TOKEN_AGE = 60 * 60 * 24 * 7; // 7 ngày
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION_MS = 24 * 60 * 60 * 1000; // 1 ngày
-
+const PASSWORD_MAX_AGE_DAYS = 90;
+const INACTIVITY_LOCK_DAYS = 30;
+const PASSWORD_MAX_AGE_MS   = PASSWORD_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+const INACTIVITY_LOCK_MS    = INACTIVITY_LOCK_DAYS * 24 * 60 * 60 * 1000;
 
 console.log('PROVIDER=', process.env.EMAIL_PROVIDER);
 console.log('MAILTRAP_USER exists?', !!process.env.MAILTRAP_USER);
@@ -18,28 +24,33 @@ export const sanitize = (u) => ({
   fullName: u.fullName,
   email: u.email,
   identifyNumber: u.identifyNumber,
-  phoneNumber: u.phoneNumber,
+  phoneNumber: u.phoneNumber, 
   role: u.role,
   gender: u.gender,
   dateOfBirth: u.dateOfBirth,
   age: u.age, 
   address: u.address,
   isactive: u.isactive,
+  isPasswordExpired: u.isPasswordExpired,
 });
 
-
+//=============================== LOGIN =============================//
 export const login = async ({ email, password }) => {
   if(!email)
   {
-    const errro= new Errow('vui ')
-    errro.status = 401
-
+    const err = new Error('Please enter email');
+    err.status = 401
+    throw err;
   }
   if(!password)
-    return Promise.reject(new Error('Mật khẩu là bắt buộc'));
+  {
+    const err = new Error('Please enter password');
+    err.status = 401
+    throw err;
+  }
   const user = await User.findOne({ email });
   if (!user) {
-    const err = new Error('Sai Email');
+    const err = new Error('Invalid email');
     err.status = 401;
     throw err;
   }
@@ -56,16 +67,11 @@ export const login = async ({ email, password }) => {
         user.lastLoginFailAt = null;
         await user.save();
       } else {
-        const err = new Error('Tài khoản bị khóa. Vui lòng thử lại sau 24 giờ.');
+        const err = new Error('Account is locked. Please try again after 24 hours.');
         err.status = 403;
         throw err;
       }
-    } else {
-      // Không có thời điểm khóa -> vẫn từ chối (an toàn)
-      const err = new Error('Tài khoản bị khóa.');
-      err.status = 403;
-      throw err;
-    }
+    } 
   }
 
   const ok = await bcrypt.compare(password, user.passwordHash);
@@ -77,22 +83,27 @@ export const login = async ({ email, password }) => {
     if (user.loginfailCount >= LOCK_THRESHOLD) {
       user.isLocked = true;
       await user.save();
-      const err = new Error('Tài khoản bị khóa do quá nhiều lần đăng nhập sai. Thử lại sau 24 giờ.');
+      const err = new Error('Account is locked due to too many failed login attempts. Please try again after 24 hours.');
       err.status = 403;
       throw err;
     } else {
       await user.save();
-      const err = new Error('Sai mật khẩu');
+      const err = new Error('Invalid password');
       err.status = 401;
       throw err;
     }
   }
 
+  // kiểm tra password có quá hạn 90 ngày chưa
+  const isPasswordExpired = user.passwordChangedAt && (Date.now() - new Date(user.passwordChangedAt).getTime() >= PASSWORD_MAX_AGE_MS);
+
   // Đăng nhập thành công: reset counters và cập nhật lastLoginAt
   user.loginfailCount = 0;
   user.lastLoginFailAt = null;
   user.isLocked = false;
+  user.lastActivityAt = new Date();
   user.lastLoginAt = new Date();
+  user.isPasswordExpired = isPasswordExpired;
   await user.save();
 
   const token = jwt.sign(
@@ -102,6 +113,73 @@ export const login = async ({ email, password }) => {
   );
 
   return { token, user: sanitize(user) };
+};
+
+//Forgot password
+export const forgotPassword = async ({ email }) => {
+  const user = await User.findOne({ email });
+  if (!user) throw new Error('Email does not exist');
+
+  // Rate limit 30s
+  const otpDoc = await Otp.findOne({ email });
+  if (otpDoc && otpDoc.lastSentAt && Date.now() - otpDoc.lastSentAt.getTime() < 30 * 1000) {
+    throw new Error('Please wait 30 seconds before resending OTP');
+  }
+
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpHash = await bcrypt.hash(otp, 10);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 phút
+  const lastSentAt = new Date();
+
+  await Otp.findOneAndUpdate(
+    { email },
+    { otpHash, expiresAt, lastSentAt, usedAt: null, resetToken: null, resetTokenExpiresAt: null },
+    { upsert: true, new: true },
+  );
+
+  await sendMail(email, 'OTP Verification', `Your OTP is ${otp}`);
+
+  return { message: 'OTP has been sent to your email' };
+};
+
+// Xác thực OTP, trả về resetToken
+export const forgotVerify = async ({ email, otp }) => {
+  const otpDoc = await Otp.findOne({ email });
+  if (!otpDoc || otpDoc.expiresAt < new Date() || otpDoc.usedAt) {
+    throw new Error('OTP không hợp lệ hoặc đã hết hạn');
+  }
+  const ok = await bcrypt.compare(otp, otpDoc.otpHash);
+  if (!ok) throw new Error('OTP không hợp lệ hoặc đã hết hạn');
+
+  // Tạo resetToken ngắn hạn (random string)
+  const resetToken = randomBytes(32).toString('hex');
+  const resetTokenExpiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 phút
+
+  otpDoc.resetToken = resetToken;
+  otpDoc.resetTokenExpiresAt = resetTokenExpiresAt;
+  otpDoc.usedAt = new Date(); // đánh dấu đã dùng OTP
+  await otpDoc.save();
+
+  return { resetToken };
+};
+
+// Đổi mật khẩu bằng resetToken
+export const forgotReset = async ({ resetToken, newPassword }) => {
+  const otpDoc = await Otp.findOne({ resetToken });
+  if (!otpDoc || otpDoc.resetTokenExpiresAt < new Date()) {
+    throw new Error('resetToken không hợp lệ hoặc đã hết hạn');
+  }
+
+  const user = await User.findOne({ email: otpDoc.email });
+  if (!user) throw new Error('User không tồn tại');
+
+  user.passwordHash = newPassword;
+  await user.save();
+
+  // Xóa OTP sau khi dùng
+  await Otp.deleteOne({ _id: otpDoc._id });
+
+  return { message: 'Đổi mật khẩu thành công' };
 };
 
 
