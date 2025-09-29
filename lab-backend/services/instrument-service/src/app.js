@@ -29,7 +29,7 @@ export const createApp = (clientUrl) => {
   );
 
   app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date() }));
-  app.use("/api/reagents", reagentRoutes);
+  app.use("/api/reagent", reagentRoutes);
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   return app;
 };

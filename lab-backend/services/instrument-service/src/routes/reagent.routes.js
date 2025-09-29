@@ -31,6 +31,8 @@ const router = Router();
  *             properties:
  *               name:
  *                 type: string
+ *               description:
+ *                 type: string
  *               catalogNumber:
  *                 type: string
  *               manufacturer:
@@ -93,6 +95,8 @@ router.get("/:id", getReagentById);
  *             type: object
  *             properties:
  *               name:
+ *                 type: string
+ *               description:
  *                 type: string
  *               catalogNumber:
  *                 type: string

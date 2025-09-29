@@ -30,7 +30,11 @@ const router = Router();
  *           schema:
  *             type: object
  *             properties:
+ *               name:
+ *                 type: string
  *               description:
+ *                 type: string
+ *               value:
  *                 type: string
  *     responses:
  *       201:
@@ -89,7 +93,11 @@ router.get("/:id", getConfigById);
  *           schema:
  *             type: object
  *             properties:
+ *               name:
+ *                 type: string
  *               description:
+ *                 type: string
+ *               value:
  *                 type: string
  *     responses:
  *       200:
