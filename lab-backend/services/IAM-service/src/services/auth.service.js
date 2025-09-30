@@ -83,6 +83,9 @@ export const login = async ({ email, password, remember = false }) => {
   }
 
   // Kiểm tra mật khẩu
+  //giờ cái password đã hash ở frontend rồi thì so sánh sao?
+
+
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) {
     user.loginfailCount = (user.loginfailCount || 0) + 1;
@@ -107,11 +110,20 @@ export const login = async ({ email, password, remember = false }) => {
   const isPasswordExpired =
     lastChange ? (Date.now() - new Date(lastChange).getTime() >= PASSWORD_MAX_AGE_MS) : false;
 
+  //check không hoạt động 30 ngày
+  if (user.lastLoginAt) {
+    if (Date.now() - new Date(user.lastLoginAt).getTime() >= INACTIVITY_LOCK_MS) {
+      user.isLocked = true;
+      await user.save();
+      const err = new Error('Account is locked due to 30 days of inactivity. Please contact admin to unlock.');
+      err.status= 403
+      throw err
+    }
+  }
   // Đăng nhập thành công: reset counters & cập nhật thời gian
   user.loginfailCount = 0;
   user.lastLoginFailAt = null;
   user.isLocked = false;
-  user.lastActivityAt = new Date();   // nếu schema của bạn là lastActiveAt thì đổi tên tại đây
   user.lastLoginAt = new Date();
   await user.save();
 
@@ -198,6 +210,7 @@ export const forgotReset = async ({ resetToken, newPassword }) => {
 export const createUser = async ({ fullName, email, password, identifyNumber, gender, phoneNumber, role, dateOfBirth, address }) => {
   try {
     const passwordHash = await bcrypt.hash(password, 10);
+
     const newUser = await User.create({
       fullName,
       email,

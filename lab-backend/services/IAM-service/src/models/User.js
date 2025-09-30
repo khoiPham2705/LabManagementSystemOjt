@@ -50,6 +50,5 @@ const UserSchema = new mongoose.Schema({
   passwordChangedAt: { type: Date },
   isLocked:    { type: Boolean, default: false },
   isActive:    { type: Boolean, default: true },
-  lastActivityAt: { type: Date, default: null },
 }, { timestamps: true });
 export default mongoose.model("User", UserSchema);
