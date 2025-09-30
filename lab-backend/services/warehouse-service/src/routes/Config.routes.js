@@ -34,8 +34,6 @@ const router = Router();
  *                 type: string
  *               description:
  *                 type: string
- *               value:
- *                 type: string
  *     responses:
  *       201:
  *         description: Config created
@@ -96,8 +94,6 @@ router.get("/:id", getConfigById);
  *               name:
  *                 type: string
  *               description:
- *                 type: string
- *               value:
  *                 type: string
  *     responses:
  *       200:
