@@ -79,12 +79,9 @@ export default class IAMProvider implements I_IAMProvider {
   }
 
   async logout(): Promise<void> {
-    await window.cookieStore.delete("token");
-
-    //? Artificial wait
-    await sleep(1000);
-
+    const res = await this.requester.post("/logout");
     this.authState = "NO_AUTH";
+    return res.data;
   }
 
   getSession(): Promise<{}> {
