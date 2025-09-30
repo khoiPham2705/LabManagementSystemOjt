@@ -20,7 +20,7 @@ export const getAllRecords = async (req, res) => {
     }
 };
 
-// Get record detail
+// Get all patient's medical record
 export const getRecordDetail = async (req, res) => {
     try {
    
