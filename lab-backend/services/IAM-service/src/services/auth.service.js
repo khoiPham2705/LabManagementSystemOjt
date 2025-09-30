@@ -255,10 +255,10 @@ export async function listUsers(params = {}) {
     page = 1,
     limit = 20,
     q,
-    role,           // roleId (ObjectId )
-    roleCode,       // e.g. 'ADMIN'
-    gender,         // 'MALE' | 'FEMALE'
-    isActive,       // 'true' | 'false'
+    role,
+    roleCode,
+    gender,
+    isActive,
     sort = "createdAt:desc",
   } = params;
 
