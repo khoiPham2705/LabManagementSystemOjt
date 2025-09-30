@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { postLogin, postLogout, getMe, postCreateUser, getAllUser, postForgetPassword, postVerifyOTP } from "../controllers/auth.controller.js";
+import { postLogin, postLogout, getMe, postCreateUser, getAllUser, postForgetPassword, postVerifyOTP, getUserById } from "../controllers/auth.controller.js";
 import requireAuth from '../middlewares/requireAuth.js'
 import { requirePrivilege } from "../middlewares/requirePrivilege.js";
 const router = Router();
@@ -98,6 +98,41 @@ router.post("/verify-otp", postVerifyOTP);
 
 // CRUD
 router.post("/create-user", postCreateUser);
+
+/**
+ * @swagger
+ * /auth/getUserById/{id}:
+ *   get:
+ *     summary: Get user by ID
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: User ID
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: User found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       404:
+ *         description: User not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Account disabled
+ */
+router.get("/getUserById/:id", requireAuth, requirePrivilege('user.view'), getUserById);
+
+
 router.get("/getAllUser", requireAuth, requirePrivilege('user.view'), getAllUser); //EXAMPLE: http://localhost:5000/api/auth/getAllUser?page=1&limit=10&q=thong&roleCode=ADMIN&gender=MALE&isActive=true&sort=createdAt:desc
 
 export default router;

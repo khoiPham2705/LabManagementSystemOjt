@@ -110,10 +110,19 @@ export const postCreateUser = async (req, res, next) => {
   }
 };
 
-//Get all users
 export const getAllUser = async (req, res, next) => {
   try {
     const data = await auth.listUsers(req.query);
+    return res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getUserById= async(req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await User.findById(id).select('-passwordHash').populate('role');
     return res.json({ success: true, data });
   } catch (err) {
     next(err);
