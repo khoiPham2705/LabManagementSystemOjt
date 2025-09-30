@@ -1,9 +1,10 @@
 import { EventEmitter } from "events";
-
 import axios, { type AxiosInstance } from "axios";
+import bcrypt from "bcryptjs";
+
+import { sleep } from "@utils/timing";
 
 import type { I_IAMProvider, T_AuthState, T_Subscription, T_UserBasic } from "./type";
-import { sleep } from "@utils/timing";
 
 export default class IAMProvider implements I_IAMProvider {
   private emitter = new EventEmitter();
@@ -61,7 +62,9 @@ export default class IAMProvider implements I_IAMProvider {
   }
 
   async login(email: string, password: string) {
-    const body = { email, password };
+    const hashed = await bcrypt.hash(password, 10);
+
+    const body = { email, password: hashed };
 
     //? Manual login should not trigger states changes
     // this.authState = "SIGNING_IN";
