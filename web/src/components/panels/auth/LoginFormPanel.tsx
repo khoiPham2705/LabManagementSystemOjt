@@ -46,7 +46,7 @@ export default function LoginFormPanel() {
           code = err.message?.toString();
         }
 
-        const message = `An error occured tryuing to let you in! (${code})`;
+        const message = `An error occured trying to let you in! (${code})`;
         toaster.error(message);
       }
     },
