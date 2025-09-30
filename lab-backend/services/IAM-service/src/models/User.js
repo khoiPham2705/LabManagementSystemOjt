@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const idNumberRegex = /^\d{9,12}$/;            // CMND/CCCD: 9-12 chữ số
-const phoneRegex = /^(\+84|0)\d{9,10}$/;       // +84xxxxxxxxx hoặc 0xxxxxxxxx (9-10 chữ số sau)
+const idNumberRegex = /^\d{9,12}$/;
+const phoneRegex = /^(\+84|0)\d{9,10}$/;
 const UserSchema = new mongoose.Schema({
   fullName:   { type: String, required: [true, "Name is required"], trim: true },
   email:      { 
