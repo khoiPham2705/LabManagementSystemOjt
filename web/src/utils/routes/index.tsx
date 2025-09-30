@@ -1,0 +1,96 @@
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useLocation, useParams } from "react-router";
+
+import LoadingPanel from "@layouts/single/LoadingPanel";
+import RouteErrorPanel from "@layouts/single/RouteErrorPanel";
+
+import type { T_Context, T_Data, T_ElementProps } from "./type";
+
+const CustomRouteContext = createContext<T_Context | null>(null);
+
+export function useRouteData<T>() {
+  const ctx = useContext(CustomRouteContext);
+
+  if (!ctx) {
+    throw new Error("useRouteData must be used within it's provided context!");
+  }
+
+  return { ...ctx, data: ctx.data?.data as T };
+}
+
+export function useRouteError() {
+  const ctx = useContext(CustomRouteContext);
+
+  if (!ctx) {
+    throw new Error("useRouteData must be used within it's provided context!");
+  }
+
+  const error =
+    ctx.data?.error ??
+    new Error("useRouteError must be used within it's provided context");
+
+  return { ...ctx, error };
+}
+
+export function CustomRouteElement(props: T_ElementProps) {
+  const {
+    loader,
+    loading: LoadingElement,
+    element: MainElement,
+    error: ErrorElement,
+  } = props;
+
+  const location = useLocation();
+  const params = useParams();
+  const pathname = location.pathname;
+
+  const [data, setData] = useState<T_Data<any> | null>(null);
+  const [timestamp, setTimestamp] = useState(new Date());
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const data = await loader({ params, location, signal: controller.signal });
+        setData({ state: "done", error: null, data });
+      } catch (error) {
+        setData({ state: "error", data: null, error });
+      }
+    }
+
+    setData({ state: "loading", error: null, data: null });
+    load();
+
+    return () => {
+      setData(null);
+      controller.abort();
+    };
+  }, [loader, pathname, timestamp]);
+
+  const reload = useCallback(() => {
+    const newDate = new Date();
+    setTimestamp(newDate);
+    return newDate;
+  }, []);
+
+  return (
+    <CustomRouteContext.Provider value={{ data, reload, timestamp }}>
+      {(() => {
+        if (data === null) {
+          return "";
+        }
+
+        if (data.state === "loading") {
+          return LoadingElement ?? <LoadingPanel />;
+        }
+
+        if (data.state === "error") {
+          return ErrorElement ?? <RouteErrorPanel />;
+        }
+
+        return MainElement;
+      })()}
+    </CustomRouteContext.Provider>
+  );
+}

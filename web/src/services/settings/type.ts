@@ -1,0 +1,45 @@
+export interface I_Configuration<T> {
+  name: string;
+  description: string;
+  icon: string;
+
+  getValue(): T;
+  setValue(value: T): void;
+
+  getDefault(): T;
+  setDefault(value: T): void;
+
+  reset(): void;
+
+  getOptions(): T_OptionProps<T>[];
+}
+
+export type T_OptionProps<T> = {
+  value: T;
+  name: string;
+  sub?: string;
+};
+
+export type T_ConfigProps<T> = {
+  defaultValue: T;
+  value?: T;
+  options?: T_OptionProps<T>[];
+
+  name?: string;
+  description?: string;
+  icon?: string;
+};
+
+export interface I_SettingsProvider<K extends string, V = string> {
+  configs: Record<K, I_Configuration<V>>;
+
+  get(name: string): I_Configuration<V> | undefined;
+
+  getAll(): { name: string; config: I_Configuration<V> }[];
+
+  has(name: string): boolean;
+
+  set(name: string, config: I_Configuration<V>): void;
+
+  resetAll(): void;
+}

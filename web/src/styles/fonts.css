@@ -1,47 +1,47 @@
 @font-face {
-  font-family: "Default Font";
+  font-family: "SF Text Pro";
   font-weight: 200;
   src: url("/fonts/Ultralight.otf");
 }
 
 @font-face {
-  font-family: "Default Font";
+  font-family: "SF Text Pro";
   font-weight: 300;
   src: url("/fonts/Thin.otf");
 }
 
 @font-face {
-  font-family: "Default Font";
+  font-family: "SF Text Pro";
   font-weight: 400;
   src: url("/fonts/Light.otf");
 }
 
 @font-face {
-  font-family: "Default Font";
+  font-family: "SF Text Pro";
   font-weight: 500;
   src: url("/fonts/Medium.otf");
 }
 
 @font-face {
-  font-family: "Default Font";
+  font-family: "SF Text Pro";
   src: url("/fonts/Semibold.otf");
   font-weight: 600;
 }
 
 @font-face {
-  font-family: "Default Font";
+  font-family: "SF Text Pro";
   src: url("/fonts/Bold.otf");
   font-weight: 700;
 }
 
 @font-face {
-  font-family: "Default Font";
+  font-family: "SF Text Pro";
   src: url("/fonts/Heavy.otf");
   font-weight: 800;
 }
 
 @font-face {
-  font-family: "Default Font";
+  font-family: "SF Text Pro";
   src: url("/fonts/Black.otf");
   font-weight: 900;
 }

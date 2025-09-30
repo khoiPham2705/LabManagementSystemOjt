@@ -1,0 +1,24 @@
+import { DynamicTextLogo } from "@components/shared/logos";
+
+type T_LoaderStyle = React.ReactNode;
+
+type T_Props = React.PropsWithChildren<{
+  showLogo?: boolean;
+  loader?: T_LoaderStyle;
+}>;
+
+export default function LoadingPanel(props: T_Props) {
+  const loadingClss = "loading loading-spinner loading-xl scale-150";
+
+  return (
+    <div className="h-full p-4 bg-base-100">
+      <div className="h-full flex aictr jcctr coll gap-16 bg-base-300 rounded-2xl">
+        {!props.showLogo || <DynamicTextLogo width={240} />}
+        <div className="flex gap-4">
+          {props.loader ?? <div className={loadingClss}></div>}
+        </div>
+        {props.children ?? "Hang on tight! Fetching your data!"}
+      </div>
+    </div>
+  );
+}

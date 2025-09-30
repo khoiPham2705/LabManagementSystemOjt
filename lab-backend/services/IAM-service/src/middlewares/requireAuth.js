@@ -1,30 +1,51 @@
 import jwt from 'jsonwebtoken';
-export const requireAuth = async (req, res, next) => {
+import User from '../models/User.js';
+
+export default async function requireAuth(req, res, next) {
   try {
-    const h = req.headers.authorization || '';
-    const bearer = h.startsWith('Bearer ') ? h.slice(7) : null;
+    // Lấy token từ Cookie hoặc Header
+    const auth = req.headers.authorization || '';
+    const bearer = auth.startsWith('Bearer ') ? auth.slice(7) : null;
     const token = req.cookies?.token || bearer; // cookie FE, Bearer cho Postman
+    if (!token) return res.status(401).json({ status: 401, message: 'Unauthorized' });
 
-    if (!token) return res.status(401).json({ message: 'Unauthenticated' });
-
-    const payload = jwt.verify(token, process.env.JWT_SECRET); // { sub, ... }
-
-    const user = await User.findById(payload.sub).select('_id name email role status').lean();
-
-    if (!user || user.status !== 'active') {
-      return res.status(401).json({ message: 'Unauthenticated' });
+    // Xác thực JWT
+    let payload;
+    try {
+      payload = jwt.verify(token, process.env.JWT_SECRET); // { sub, ... }
+    } catch (e) {
+      if (e.name === 'TokenExpiredError') {
+        return res.status(401).json({ status: 401, message: 'Token hết hạn' });
+      }
+      return res.status(401).json({ status: 401, message: 'Token không hợp lệ' });
     }
 
-    // tương thích cũ + tiện ích mới
-    req.userId = String(user._id);
-    req.userRole = user.role;
-    req.user = user;
+    // Tải user + quyền (từ Role)
+    const user = await User.findById(payload.sub)
+      .populate({ path: 'role', select: '_id name code privileges isDefault' })
+      .select('_id fullName email role isActive isLocked')
+      .lean();
 
-    next();
-  } catch (e) {
-    if (e.name === 'TokenExpiredError') {
-      return res.status(401).json({ message: 'Token expired' });
+    if (!user) return res.status(401).json({ status: 401, message: 'Unauthorized' });
+    if (!user.isActive || user.isLocked) {
+      return res.status(403).json({ status: 403, message: 'Account disabled' });
     }
-    return res.status(401).json({ message: 'Invalid token' });
+
+    // Gắn thông tin cho downstream middlewares/handlers
+    req.user = {
+      id: String(user._id),
+      fullName: user.fullName,
+      email: user.email,
+      roleId: user.role?._id ? String(user.role._id) : null,
+      roleCode: user.role?.code,
+      roleName: user.role?.name,
+      privileges: user.role?.privileges || [],  // để requirePrivilege dùng
+    };
+    req.userId = req.user.id;
+
+    return next();
+  } catch (err) {
+    // Không lộ lỗi nội bộ
+    return res.status(500).json({ status: 500, message: 'Internal Server Error' });
   }
-};
+}

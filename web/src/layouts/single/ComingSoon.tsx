@@ -9,7 +9,7 @@ const ImgProps = (index = 0) => {
 
 export default function ComingSoonPanel() {
   return (
-    <div className="content-wrapper flex aictr jcctr coll">
+    <div className="content-wrapper flex aictr jcctr coll sliding-bg">
       <Introduction />
 
       <div className="h-16">
@@ -32,7 +32,7 @@ function Introduction() {
 
       <div className="text-2xl font-medium">
         Laboratory management made{" "}
-        <span className="text-[#6998fd] font-extrabold">simple</span>. Coming Soon!
+        <span className="text-primary font-extrabold">simple</span>. Coming Soon!
       </div>
 
       <div className="text-lg">
