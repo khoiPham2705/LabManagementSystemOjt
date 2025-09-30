@@ -38,7 +38,6 @@ export function Switch(props: T_SwitchProps) {
 
   useEffect(() => {
     handleCheckedChange();
-    console.log(checked);
   }, [checked]);
 
   return (

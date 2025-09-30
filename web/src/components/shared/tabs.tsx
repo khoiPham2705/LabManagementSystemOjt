@@ -14,21 +14,22 @@ export function TabMenu(props: T_TabsProps) {
 
   const setTab = (i: number) => () => setActiveIndex(i);
 
+  if (!tabs.length) {
+    return <></>;
+  }
+
   return (
-    <div role="tablist" className="tabs tabs-box rounded-box-border!">
+    <div role="tablist" className="tabs tabs-box rounded-box-border! gap-1">
       {tabs.map((tab, i) => {
         return (
-          <>
-            <Tab
-              active={activeIndex === i}
-              onClick={setTab(i)}
-              style={{ minWidth }}
-              key={i}
-            >
-              {tab}
-            </Tab>
-            {i + 1 === tabs.length || <Divider />}
-          </>
+          <Tab
+            active={activeIndex === i}
+            onClick={setTab(i)}
+            style={{ minWidth }}
+            key={i}
+          >
+            {tab}
+          </Tab>
         );
       })}
     </div>

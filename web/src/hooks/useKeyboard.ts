@@ -60,7 +60,7 @@ export default function useKeyboardSignals(
     // console.log("Keydown, signature:", signature);
 
     if (keybindCallback[signature]) {
-      console.log("Callback for signature found!");
+      // console.log("Callback for signature found!");
       keybindCallback[signature]();
     }
   }
@@ -68,7 +68,7 @@ export default function useKeyboardSignals(
   useEffect(() => {
     // console.log("Target list or keybind list is modified, refreshing!");
 
-    const list: any[] = [document, window];
+    const list: any[] = [];
     if (target) list.push(target);
 
     const events = [

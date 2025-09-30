@@ -10,10 +10,13 @@ html {
   padding: 0px;
   margin: 0px;
 
-  color: #ffffff;
+  color: var(--color-base-content);
 
   font-size: var(--font-size);
-  font-family: "Inter";
+
+  --font-sans: "SF Text Pro";
+  --font-mono: "JetBrains Mono";
+
   text-rendering: geometricPrecision;
 
   background-color: #181818;
@@ -26,56 +29,87 @@ img {
   -webkit-user-drag: none;
 }
 
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #0000 inset !important;
+  -webkit-text-fill-color: var(--color-base-content) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 /*! Exceptions cause Tailwind is hard */
 
 .side-panel {
-  @apply rounded-2xl overflow-hidden;
+  @apply overflow-hidden;
 
+  zoom: 0.9;
   width: 340px;
-  background-color: #1c1c1c;
-  outline: 2px solid #666666;
+  background-color: var(--color-base-200);
 
-  .side-text {
-    flex: 1;
-    text-align: left;
+  .text {
+    @apply text-left opacity-100 flex-1;
+    transition: opacity 0.2s ease-in;
+  }
+
+  button {
+    @apply transition-all py-3;
+  }
+
+  .content button {
+    @apply m-1;
   }
 
   .dft-icon {
     font-size: 1.6rem !important;
   }
+
+  transition: all 0.31s;
 }
 
 .side-panel.mini {
-  @apply w-18 px-1 outline-0 bg-base-300;
+  margin-left: -270px;
 
-  .side-text {
-    display: none;
+  .text,
+  .creds {
+    opacity: 0;
   }
 
   button {
-    @apply border-0;
-    aspect-ratio: 1;
-  }
-
-  button:not(.btn-active):not(:hover) {
-    background-color: #0000;
-  }
-
-  .big-logo {
-    display: none;
-  }
-
-  .user-actions {
-    @apply bg-none! p-0! m-0! mb-1! border-2 border-base-300;
-
-    > .info {
-      display: none;
-    }
+    @apply py-4! outline-none m-0!;
   }
 }
 
-.side-panel:not(.mini) {
-  .small-logo {
-    display: none;
+.input:has(input) {
+  @apply pl-0 overflow-hidden;
+
+  > input {
+    @apply pl-1;
+  }
+
+  .dft-icon {
+    @apply ml-3 text-[1.235em];
+  }
+}
+
+select {
+  outline: none;
+  font-weight: 400;
+
+  .option-sub::after {
+    @apply text-xs;
+    content: attr(data-sub);
+  }
+}
+
+.setting-option:hover:not(:has(*:focus)) {
+  > .btn {
+    @apply btn-primary btn-soft;
+  }
+}
+
+.setting-option:has(*:focus) {
+  > .btn {
+    @apply btn-primary;
   }
 }

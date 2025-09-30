@@ -33,7 +33,7 @@ export default function useSelectedIndexes(initialIndexes: number[] = []) {
 
     const [start, end] = a < b ? [a, b] : [b, a];
 
-    console.log(start, end);
+    // console.log(start, end);
 
     setSelectedIndexes((_p) => {
       const set = new Set<number>(_p);
