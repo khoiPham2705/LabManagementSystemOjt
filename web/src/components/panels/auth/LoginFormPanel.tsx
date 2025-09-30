@@ -7,6 +7,7 @@ import { useToaster } from "@components/toaster";
 import { useAppData } from "@services/data/context";
 
 import { validateEmail, validatePassword } from "@utils/validators";
+import { AxiosError } from "axios";
 
 const fieldValue = {
   email: "",
@@ -44,6 +45,10 @@ export default function LoginFormPanel() {
 
         if ("message" in err) {
           code = err.message?.toString();
+        }
+
+        if (err instanceof AxiosError) {
+          code = "Reason: " + err.response?.data.message;
         }
 
         const message = `An error occured trying to let you in! (${code})`;
