@@ -1,11 +1,10 @@
 import { EventEmitter } from "events";
 import axios, { type AxiosInstance } from "axios";
-import SHA256 from 'crypto-js/sha256';
 
 import { sleep } from "@utils/timing";
 
 import type { I_IAMProvider, T_AuthState, T_Subscription, T_UserBasic } from "./type";
-
+import { getEncryptor } from "@utils/cryptor";
 
 export default class IAMProvider implements I_IAMProvider {
   private emitter = new EventEmitter();
@@ -63,11 +62,10 @@ export default class IAMProvider implements I_IAMProvider {
   }
 
   async login(email: string, password: string) {
+    const encryptor = await getEncryptor(5);
+    const encrypted = encryptor.encrypt(password);
+    const body = { email, password: encrypted };
 
-    // const hashed = SHA256(password).toString(); 
-
-    // const body = { email, password: hashed };
-    const body = { email, password };
     //? Manual login should not trigger states changes
     // this.authState = "SIGNING_IN";
 
