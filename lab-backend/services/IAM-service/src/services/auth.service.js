@@ -243,7 +243,6 @@ export const createUser = async ({ fullName, email, password, identifyNumber, ge
 };
 
 
-
 //  Get all users with filter, paging, sort 
 function parseBool(v) {
   if (v === undefined) return undefined;
@@ -256,7 +255,7 @@ export async function listUsers(params = {}) {
     page = 1,
     limit = 20,
     q,
-    role,           // roleId (ObjectId string)
+    role,           // roleId (ObjectId )
     roleCode,       // e.g. 'ADMIN'
     gender,         // 'MALE' | 'FEMALE'
     isActive,       // 'true' | 'false'
@@ -325,4 +324,3 @@ export async function listUsers(params = {}) {
     },
   };
 }
-//=============================== UPDATE USER =============================//

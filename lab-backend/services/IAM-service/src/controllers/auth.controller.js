@@ -1,3 +1,4 @@
+import User from '../models/User.js';
 import * as auth from '../services/auth.service.js';
 export const COOKIE_NAME = 'token';
 const ONE_DAY = 1000 * 60 * 60 * 24;
@@ -31,7 +32,6 @@ export const postLogin = async (req, res, next) => {
   }
 };
 
-
 // LOGOUT
 export const postLogout = async (req, res) => {
   res.cookie(COOKIE_NAME, '', { ...baseCookieOpts, maxAge: 0, expires: new Date(0) });
@@ -43,7 +43,6 @@ export const postLogout = async (req, res) => {
 export const getMe = async (req, res) => {
   return res.json({ user: req.user });
 };
-
 
 //======================================================================
 // Forgot password - send OTP
@@ -67,7 +66,6 @@ export const postVerifyOTP = async (req, res, next) => {
   }
 };
 
-
 //======================================================================
 //CRUD
 export const postCreateUser = async (req, res, next) => {
@@ -80,11 +78,19 @@ export const postCreateUser = async (req, res, next) => {
   }
 };
 
-
-//Get all users
 export const getAllUser = async (req, res, next) => {
   try {
     const data = await auth.listUsers(req.query);
+    return res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getUserById= async(req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await User.findById(id).select('-passwordHash').populate('role');
     return res.json({ success: true, data });
   } catch (err) {
     next(err);

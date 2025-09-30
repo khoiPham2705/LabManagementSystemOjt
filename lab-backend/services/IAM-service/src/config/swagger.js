@@ -6,7 +6,7 @@ const options = {
     info: {
       title: "Laboratory Management API",
       version: "2.0.0",
-      description: "API docs for all lab services",
+      description: "API docs for IAM service",
     },
     servers: [
       {
