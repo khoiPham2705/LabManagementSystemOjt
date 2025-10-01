@@ -15,7 +15,7 @@ const options = {
     ],
   },
 
-  apis: ["./src/routes/*.js"],
+ apis: ["./IAM-service/src/routes/*.js"],
 };
 
 const swaggerSpec = swaggerJsdoc(options);
