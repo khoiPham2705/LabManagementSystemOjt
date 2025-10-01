@@ -70,11 +70,17 @@ export const postVerifyOTP = async (req, res, next) => {
 //CRUD
 export const postCreateUser = async (req, res, next) => {
   try {
-    const { fullName, email, password, identifyNumber, phoneNumber, gender, role, dateOfBirth, address } = req.body ?? {};
-    const message= await auth.createUser({ fullName, email, password, identifyNumber, phoneNumber, gender, role, dateOfBirth, address}) 
-    res.json({message});
-  } catch (error) {
-    next(error);
+    const user = req.body ?? {};
+    const message = await auth.createUser(user);
+    res.json(message);
+  } catch (e) {
+    if (e?.error) {
+      return res.status(e.status || 400).json({
+        message: e.message || "Validation failed",
+        error: e.error
+      });
+    }
+    next(e);
   }
 };
 

@@ -11,14 +11,14 @@ const UserSchema = new mongoose.Schema({
   },
   passwordHash: { type: String, required: [true, "Password is required"], trim: true },
   identifyNumber: { 
-    type: String, unique: true, sparse: true, trim: true,
+    type: String, unique: true, sparse: true, trim: true, required: [true, "identifyNumber is required"],
     validate: {
       validator: v => !v || idNumberRegex.test(v),
       message: props => `${props.value} is not a valid ID number (9-12 digits)`
     }
   }, 
   phoneNumber:    { 
-    type: String, index: true, trim: true, unique: true, sparse: true,
+    type: String, index: true, trim: true, unique: true, sparse: true, required: [true, "phoneNumber is required"],
     validate: {
       validator: v => !v || phoneRegex.test(v),
       message: props => `${props.value} is not a valid phone number`
