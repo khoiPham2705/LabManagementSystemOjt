@@ -20,7 +20,6 @@ console.log('MAILTRAP_USER exists?', !!process.env.MAILTRAP_USER);
 console.log('MAILTRAP_PASS exists?', !!process.env.MAILTRAP_PASS);
 
 
-//tính tuổi theo dob
 export const calculateAge = (dob) => {
   if (!dob) return null;
   const diffMs = Date.now() - new Date(dob).getTime();
@@ -83,9 +82,6 @@ export const login = async ({ email, password, remember = false }) => {
   }
 
   // Kiểm tra mật khẩu
-  //giờ cái password đã hash ở frontend rồi thì so sánh sao?
-
-
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) {
     user.loginfailCount = (user.loginfailCount || 0) + 1;
@@ -105,12 +101,12 @@ export const login = async ({ email, password, remember = false }) => {
     }
   }
 
-  // ===== TÍNH CỜ HẾT HẠN MẬT KHẨU (90 ngày) – VẪN CHO LOGIN =====
+  // check password đã quá hạn trong 90 ngày chưa
   const lastChange = user.passwordChangedAt ?? user.createdAt;
   const isPasswordExpired =
     lastChange ? (Date.now() - new Date(lastChange).getTime() >= PASSWORD_MAX_AGE_MS) : false;
 
-  //check không hoạt động 30 ngày
+  // check không hoạt động 30 ngày
   if (user.lastLoginAt) {
     if (Date.now() - new Date(user.lastLoginAt).getTime() >= INACTIVITY_LOCK_MS) {
       user.isLocked = true;
@@ -225,7 +221,6 @@ export const createUser = async ({ fullName, email, password, identifyNumber, ge
     return newUser;
   } catch (err) {
     if (err.name === 'ValidationError') {
-      // gom các message từ validator thành chuỗi ngắn gọn
       const messages = Object.values(err.errors).map(e => e.message).join('; ');
       const error = new Error(messages);
       error.status = 400;
