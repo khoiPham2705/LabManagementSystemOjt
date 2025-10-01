@@ -1,193 +1,38 @@
-import { MyTable } from "@components/shared/tables";
+import AuthorizationPanel from "@layouts/app/auth/AuthPanel";
 
-import MainPanel from "@layouts/app/main";
-import SidePanel from "@layouts/app/side";
+import MainPanel from "@layouts/app/main/MainPanel";
+import SidePanel from "@layouts/app/main/SidePanel";
+import LoadingPanel from "@layouts/single/LoadingPanel";
 
-const testData = [
-  {
-    ID: "user-001",
-    EmailAddress: "fredrich.james@example.com",
-    FullName: "James Fredrichson",
-    RegisteredDate: "27/08/2025 - 17:06:35",
-    Role: "User",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-002",
-    EmailAddress: "elizabeth18@robinson-park.com",
-    FullName: "Michael Salazar",
-    RegisteredDate: "24/08/2025 - 12:32:12",
-    Role: "User",
-    Status: "Inactive",
-    Notes: "User requested removal",
-  },
-  {
-    ID: "user-003",
-    EmailAddress: "zcantrell@rice.info",
-    FullName: "Gwendolyn Leonard",
-    RegisteredDate: "22/08/2025 - 13:02:31",
-    Role: "User",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-004",
-    EmailAddress: "mosmatthew@montgomery.com",
-    FullName: "Jorge Barnes",
-    RegisteredDate: "20/08/2025 - 09:06:55",
-    Role: "User",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-005",
-    EmailAddress: "georgepowell@fowler-burton.com",
-    FullName: "James Barnes",
-    RegisteredDate: "17/08/2025 - 21:02:29",
-    Role: "Administrator",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-006",
-    EmailAddress: "garciaxavier@gmail.com",
-    FullName: "Donald Barry",
-    RegisteredDate: "15/08/2025 - 08:02:35",
-    Role: "Lab Manager",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-007",
-    EmailAddress: "angelaofarmer@rubio.com",
-    FullName: "Daniel Lopez",
-    RegisteredDate: "10/08/2025 - 11:55:05",
-    Role: "Service",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-008",
-    EmailAddress: "elizabeth18@robinson-park.com",
-    FullName: "Michael Salazar",
-    RegisteredDate: "24/08/2025 - 12:32:12",
-    Role: "User",
-    Status: "Inactive",
-    Notes: "User requested removal",
-  },
-  {
-    ID: "user-009",
-    EmailAddress: "zcantrell@rice.info",
-    FullName: "Gwendolyn Leonard",
-    RegisteredDate: "22/08/2025 - 13:02:31",
-    Role: "User",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-010",
-    EmailAddress: "mosmatthew@montgomery.com",
-    FullName: "Jorge Barnes",
-    RegisteredDate: "20/08/2025 - 09:06:55",
-    Role: "Service",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-011",
-    EmailAddress: "georgepowell@fowler-burton.com",
-    FullName: "James Barnes",
-    RegisteredDate: "17/08/2025 - 21:02:29",
-    Role: "Administrator",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-012",
-    EmailAddress: "garciaxavier@gmail.com",
-    FullName: "Donald Barry",
-    RegisteredDate: "15/08/2025 - 08:02:35",
-    Role: "Lab Manager",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-013",
-    EmailAddress: "angelaofarmer@rubio.com",
-    FullName: "Daniel Lopez",
-    RegisteredDate: "10/08/2025 - 11:55:05",
-    Role: "Service",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-014",
-    EmailAddress: "garciaxavier@gmail.com",
-    FullName: "Donald Barry",
-    RegisteredDate: "15/08/2025 - 08:02:35",
-    Role: "Lab Manager",
-    Status: "Active",
-    Notes: "-",
-  },
-  {
-    ID: "user-015",
-    EmailAddress: "angelaofarmer@rubio.com",
-    FullName: "Daniel Lopez",
-    RegisteredDate: "10/08/2025 - 11:55:05",
-    Role: "Service",
-    Status: "Active",
-    Notes: "Temporary Guest Account",
-  },
-  {
-    ID: "user-016",
-    EmailAddress: "garciaxavier@gmail.com",
-    FullName: "Donald Barry",
-    RegisteredDate: "15/08/2025 - 08:02:35",
-    Role: "Lab Manager",
-    Status: "Active",
-    Notes: "-",
-  },
-];
+import ApplicationRoutes from "@routes/index";
 
-const displayCol = [
-  { name: "ID", key: "ID", width: "w-24" },
-  { name: "Email Address", key: "EmailAddress", width: "auto" },
-  { name: "Full Name", key: "FullName", width: "auto" },
-  { name: "Registered Date", key: "RegisteredDate", width: "auto" },
-  { name: "Role", key: "Role", width: "w-32" },
-  { name: "Status", key: "Status", width: "w-32" },
-  { name: "Notes", key: "Notes", width: 140 },
-];
+import { useAppData } from "@services/data/context";
 
 function App() {
-  return (
-    <div className="flex w-full h-full p-4 gap-2">
-      <SidePanel />
-      <MainPanel>
-        {/* <ApplicationRoutes /> */}
-        <div className="h-12"></div>
-        <div className="flex-1 mx-4">
-          <MyTable
-            renderArr={testData}
-            columns={displayCol.map((col) => {
-              return {
-                width: col.width,
-                render(item) {
-                  return item[col.key];
-                },
-                header: col.name,
-              };
-            })}
-            rowClassName="gap-4 py-2.5 px-4"
-            headerClassName="gap-4 px-4 pt-3"
-            footerClassName="border-t-1 border-base-content/10"
-            onRowContextMenu={() => {}}
-          />
+  const { auth } = useAppData();
+
+  const state = auth.getAuthState();
+
+  switch (state) {
+    case "NO_AUTH":
+    case "AUTH_EXPIRED":
+      return <AuthorizationPanel />;
+
+    case "SIGNED_IN":
+      return (
+        <div className="flex w-full h-full">
+          <SidePanel />
+          <MainPanel>
+            <ApplicationRoutes />
+          </MainPanel>
         </div>
-      </MainPanel>
-    </div>
-  );
+      );
+
+    default:
+    case "INITIAL":
+    case "SIGNING_IN":
+      return <LoadingPanel showLogo children={null} />;
+  }
 }
 
 export default App;

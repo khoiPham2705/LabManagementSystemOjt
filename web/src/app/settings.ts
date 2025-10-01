@@ -1,0 +1,171 @@
+import { createStringConfigs } from "@services/settings/utils";
+
+const AppSettings = createStringConfigs({
+  display_language: {
+    icon: "language",
+    name: "Language",
+    description: "Select the display language for the application",
+    options: [
+      { name: "English", sub: "Default", value: "en" },
+      { name: "Vietnamese", sub: "Tiếng Việt", value: "vi" },
+    ],
+    defaultValue: "en",
+  },
+  app_theme: {
+    icon: "brush",
+    name: "Theme",
+    description: "Choose between light, dark, or system default theme",
+    options: [
+      { name: "Dark (Default)", value: "lab-dark" },
+      { name: "Light (Default)", value: "lab-light" },
+    ],
+    defaultValue: "lab-dark",
+  },
+  // toggle_notification: {
+  //   icon: "notification_settings",
+  //   name: "Notifications",
+  //   description: "Enable or disable application notifications",
+  //   options: [
+  //     { name: "True", value: "true" },
+  //     { name: "False", value: "false" },
+  //   ],
+  //   defaultValue: "true",
+  //   value: "true",
+  // },
+
+  display_time_zone: {
+    icon: "access_time",
+    name: "Time Zone",
+    description: "Set the preferred timezone for displaying dates and times",
+    defaultValue: "+0700",
+    options: [
+      {
+        name: "Baker Island",
+        sub: "UTC-12",
+        value: "-1200",
+      },
+      {
+        name: "Pago Pago",
+        sub: "UTC-11",
+        value: "-1100",
+      },
+      {
+        name: "Honolulu",
+        sub: "UTC-10",
+        value: "-1000",
+      },
+      {
+        name: "Anchorage",
+        sub: "UTC-09",
+        value: "-0900",
+      },
+      {
+        name: "Los Angeles",
+        sub: "UTC-08",
+        value: "-0800",
+      },
+      {
+        name: "Denver",
+        sub: "UTC-07",
+        value: "-0700",
+      },
+      {
+        name: "Chicago",
+        sub: "UTC-06",
+        value: "-0600",
+      },
+      {
+        name: "New York",
+        sub: "UTC-05",
+        value: "-0500",
+      },
+      {
+        name: "Santiago",
+        sub: "UTC-04",
+        value: "-0400",
+      },
+      {
+        name: "Buenos Aires",
+        sub: "UTC-03",
+        value: "-0300",
+      },
+      {
+        name: "South Georgia",
+        sub: "UTC-02",
+        value: "-0200",
+      },
+      {
+        name: "Azores",
+        sub: "UTC-01",
+        value: "-0100",
+      },
+      {
+        name: "London",
+        sub: "GMT",
+        value: "0000",
+      },
+      {
+        name: "Berlin",
+        sub: "UTC+01",
+        value: "+0100",
+      },
+      {
+        name: "Athens",
+        sub: "UTC+02",
+        value: "+0200",
+      },
+      {
+        name: "Moscow",
+        sub: "UTC+03",
+        value: "+0300",
+      },
+      {
+        name: "Dubai",
+        sub: "UTC+04",
+        value: "+0400",
+      },
+      {
+        name: "Karachi",
+        sub: "UTC+05",
+        value: "+0500",
+      },
+      {
+        name: "Dhaka",
+        sub: "UTC+06",
+        value: "+0600",
+      },
+      {
+        name: "Bangkok / Ha Noi",
+        sub: "UTC+07",
+        value: "+0700",
+      },
+      {
+        name: "Beijing / Singapore",
+        sub: "UTC+08",
+        value: "+0800",
+      },
+      {
+        name: "Tokyo / Seoul",
+        sub: "UTC+09",
+        value: "+0900",
+      },
+      {
+        name: "Sydney",
+        sub: "UTC+10",
+        value: "+1000",
+      },
+      {
+        name: "Nouméa",
+        sub: "UTC+11",
+        value: "+1100",
+      },
+      {
+        name: "Auckland",
+        sub: "UTC+12",
+        value: "+1200",
+      },
+    ],
+  },
+});
+
+export default AppSettings;
