@@ -38,6 +38,6 @@ export const createApp = (clientUrl) => {
   app.use("/api/patients", patientRoutes);
   app.use("/api/medical-records", medicalRecordRoutes);
 
-  app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   return app;
 };

@@ -1,5 +1,8 @@
 import dotenv from "dotenv";
-dotenv.config();
+import path from "path";
+dotenv.config({
+path: path.resolve(process.cwd(), "patient-service/.env")
+})
 
 import { connectDB } from "./config/db.js";
 import { createApp } from "./app.js";
