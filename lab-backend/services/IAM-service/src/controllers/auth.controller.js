@@ -72,10 +72,11 @@ export const postCreateUser = async (req, res, next) => {
   try {
     const user = req.body ?? {};
     const message = await auth.createUser(user);
+    console.log(`${req.user.email} create new user ${user.email}`);
     res.json(message);
   } catch (e) {
     if (e?.error) {
-      return res.status(e.status || 400).json({
+       res.status(e.status || 400).json({
         message: e.message || "Validation failed",
         error: e.error
       });
@@ -96,7 +97,9 @@ export const getAllUser = async (req, res, next) => {
 export const getUserById= async(req, res, next) => {
   try {
     const { id } = req.params;
-    const data = await User.findById(id).select('-passwordHash').populate('role');
+    if (!id || id.trim() === '') 
+      throw new Errors.status(401).json("Id is null")
+    const data = await User.findById(id?.trim()).select('-passwordHash').populate('role');
     return res.json({ success: true, data });
   } catch (err) {
     next(err);

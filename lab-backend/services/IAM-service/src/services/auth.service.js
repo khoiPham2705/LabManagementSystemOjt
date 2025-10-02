@@ -220,8 +220,8 @@ export const createUser = async ({
       address,
       dateOfBirth,
     });
-
     return { message: "User created successfully" };
+    
   } catch (err) {
     const error = {};
     let status = 400;
