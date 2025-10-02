@@ -1,12 +1,11 @@
 import Instrument from "../models/InstrumentData.js";
 import instrumentClient from "../clients/instrumentClient.js";
-
 /**
  * convert Mongoose document to JS object using toObject();
  * 
  */
 const attachReagents = (instrument, reagents) => {
-const instrumentObj = instrument.toObject({virtaul: true});
+const instrumentObj = instrument.toObject({virtauls: true});
 instrumentObj.reagents = reagents;
 return instrumentObj;
 
@@ -26,6 +25,13 @@ export const createInstrument = async (instrumentData) => {
     status: instrumentData.status || "Ready",
     reagentIds: instrumentData.reagentIds || [],
     configurations: instrumentData.configIds || [],
+     lastModeChange: {
+    previous: null,
+    new: instrumentData.status || "Ready",
+    reason: "Initial creation",
+    user: instrumentData.createdBy || "system",
+    time: new Date(),
+  },
   });
 
   await instrument.save();
@@ -91,7 +97,7 @@ export const getInstrumentById = async (id) => {
 /**
  * Update instrument fields (name, status, reagents, configs)
  */
-export const updateInstrument = async (id, updateData) => {
+export const updateInstrument = async (id, data) => {
  const instrument = await Instrument.findById(id);
   if (!instrument) throw new Error("Instrument not found");
 
