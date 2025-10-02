@@ -38,7 +38,7 @@ const router = express.Router();
  *                 items:
  *                   type: object
  *                   properties:
- *                     testName:
+ *                     testType:
  *                       type: string
  *                     value:
  *                       type: string
@@ -57,7 +57,7 @@ const router = express.Router();
  *               diagnosis: "Diabetes Type 2"
  *               clinicalNotes: "Patient reports fatigue after meals"
  *               testResults:
- *                 - testName: "Blood Sugar"
+ *                 - testType: "Blood Sugar"
  *                   value: "7.2 mmol/L"
  *                   referenceRange: "3.9 - 6.1 mmol/L"
  *                   interpretation: "High"
@@ -117,10 +117,10 @@ router.post("/", medicalRecordController.createRecord);
  *           format: date
  *         description: Filter records up to this date (yyyy-mm-dd)
  *       - in: query
- *         name: testName
+ *         name: testType
  *         schema:
  *           type: string
- *         description: Filter by test name (e.g., Blood Sugar, Cholesterol)
+ *         description: Filter by test type (e.g., Blood Sugar, Cholesterol)
  *       - in: query
  *         name: instrument
  *         schema:
@@ -182,10 +182,10 @@ router.get("/record/:recordId", medicalRecordController.getRecordById);
  *           format: date
  *         description: Filter records up to this date (yyyy-mm-dd)
  *       - in: query
- *         name: testName
+ *         name: testType
  *         schema:
  *           type: string
- *         description: Filter by test name (e.g., Blood Sugar, Cholesterol)
+ *         description: Filter by test type (e.g., Blood Sugar, Cholesterol)
  *       - in: query
  *         name: instrument
  *         schema:
@@ -228,7 +228,7 @@ router.get("/patient/:patientId", medicalRecordController.getRecordDetail);
  *                 items:
  *                   type: object
  *                   properties:
- *                     testName:
+ *                     testType:
  *                       type: string
  *                     value:
  *                       type: string
@@ -246,7 +246,7 @@ router.get("/patient/:patientId", medicalRecordController.getRecordDetail);
  *               diagnosis: "Hypertension"
  *               clinicalNotes: "Patient feels dizzy frequently"
  *               testResults:
- *                 - testName: "Blood Pressure"
+ *                 - testType: "Blood Pressure"
  *                   value: "150/95 mmHg"
  *                   referenceRange: "90/60 - 120/80 mmHg"
  *                   interpretation: "High"
