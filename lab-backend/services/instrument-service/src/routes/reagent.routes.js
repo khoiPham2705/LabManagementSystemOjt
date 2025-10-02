@@ -38,6 +38,11 @@ const router = Router();
  *                 type: string
  *               manufacturer:
  *                 type: string
+ *               lotNumber:
+ *                 type: string
+ *               expirationDate:
+ *                 type: string
+ *                 format: date
  *     responses:
  *       201:
  *         description: Reagent created
@@ -103,6 +108,11 @@ router.get("/:id", getReagentById);
  *                 type: string
  *               manufacturer:
  *                 type: string
+ *               lotNumber:
+ *                 type: string
+ *               expirationDate:
+ *                 type: string
+ *                 format: date
  *     responses:
  *       200:
  *         description: Reagent updated
