@@ -1,11 +1,11 @@
 const EMAIL_REGEX =
   /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
 
-export function validateEmail(value: string) {
-  if (!value) {
-    return "Email is required";
-  }
+export function validateNotEmpty(fieldName: string) {
+  return (value: string) => (value.length ? null : `${fieldName} is required`);
+}
 
+export function validateEmail(value: string) {
   const validEmail = String(value).toLowerCase().match(EMAIL_REGEX);
 
   if (!validEmail) {
@@ -14,7 +14,15 @@ export function validateEmail(value: string) {
 }
 
 export function validatePassword(value: string) {
-  if (!value.length) {
-    return "Password is required";
+  const HAS_CAP = value.match(/[A-Z]/g);
+  const HAS_LOWER = value.match(/[a-z]/g);
+  const HAS_NUM = value.match(/[0-9]/g);
+
+  if (!HAS_CAP || !HAS_LOWER || !HAS_NUM) {
+    return "Password must have at least 1 lower, 1 upper and 1 number";
+  }
+
+  if (value.length < 8) {
+    return "Password is too short";
   }
 }

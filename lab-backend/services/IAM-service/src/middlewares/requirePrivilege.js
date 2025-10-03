@@ -1,27 +1,15 @@
-export function requirePrivilege(...need) {
-  const required = new Set(need.flat().filter(Boolean).map(String)); 
+export const requirePrivilege = (...codes) => {
+  const need = codes.flat().filter(Boolean).map(String);
 
   return (req, res, next) => {
-    if (req.method === "OPTIONS") return next();
+    if (req.method === 'OPTIONS') return next();
+    if (!req.user) return res.status(401).json({ status: 401, message: 'Unauthorized' });
+    if (req.user.roleCode === 'ADMIN') return next();
 
-    if (!req.user) {
-      return res.status(401).json({ status: 401, message: "Unauthorized" });
-    }
+    const have = new Set(req.user.privilegeCodes || []);
+    const ok = need.every(c => have.has(c));
+    if (!ok) return res.status(403).json({ status: 403, message: 'Forbidden', need });
 
-    const roleCode = req.user.roleCode;
-    const userPrivs = new Set(req.user.privileges || []);
-
-    // bypass nếu là ADMIN hoặc có wildcard *
-    if (roleCode === "ADMIN" || userPrivs.has("*")) return next();
-
-    const ok = [...required].every(p => userPrivs.has(p));
-    if (!ok) {
-      return res.status(403).json({
-        status: 403,
-        message: "Forbidden",
-        need: [...required]
-      });
-    }
     next();
   };
-}
+};

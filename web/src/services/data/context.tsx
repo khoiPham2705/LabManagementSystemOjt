@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-import type { I_DataProvider } from "..";
-import type { T_AuthState } from "../iam/type";
+import type { I_DataProvider } from "./index";
+import type { T_AuthState } from "./iam/type";
 
 type T_ProviderContext = {
   provider: I_DataProvider;
