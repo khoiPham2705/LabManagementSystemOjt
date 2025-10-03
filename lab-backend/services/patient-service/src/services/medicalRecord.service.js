@@ -20,70 +20,102 @@ export const createRecordService = async (data) => {
 
 // Get all medical records with search, sort, filter
 export const getAllRecordsService = async ({ 
-    // default data
     page = 1, 
     limit = 10, 
     search, 
-    sortBy = "dateOfVisit", 
-    order = "desc",
-    testName,
+    sortBy = "visitDate",   
+    sortOrder = "desc",
+    testType,
     instrument,
     startDate,
     endDate
 }, user) => {
     let query = { isDeleted: false };
 
-    //  Search: by name, patientId, dateOfVisit
+    // 🔍 Search by patient name, patientId, diagnosis
     if (search) {
-        const regex = new RegExp(search, "i");
-        query.$or = [
-            { "patientInfo.fullName": regex },
-            { diagnosis: regex },
-            { dateOfVisit: regex }
-        ];
+    const regex = new RegExp(search, "i");
 
-       
-        if (/^[0-9a-fA-F]{24}$/.test(search)) {
-            query.$or.push({ patientId: search });
-        }
+
+    const patientMatches = await Patient.find({ fullName: regex }).select("_id");
+    const patientIds = patientMatches.map(p => p._id);
+
+    query.$or = [
+        { patientId: { $in: patientIds } }
+    ];
+
+
+    if (/^[0-9a-fA-F]{24}$/.test(search)) {
+        query.$or.push({ patientId: search });
     }
 
-    // Filter by Date range
+   
+    if (!isNaN(Date.parse(search))) {
+        const date = new Date(search);
+        const nextDay = new Date(date);
+        nextDay.setDate(date.getDate() + 1);
+
+        query.$or.push({
+            visitDate: { $gte: date, $lt: nextDay }
+        });
+    }
+}
+
+
+    // 📅 Filter by Date range
     if (startDate || endDate) {
-        query.dateOfVisit = {};
-        if (startDate) query.dateOfVisit.$gte = new Date(startDate);
-        if (endDate) query.dateOfVisit.$lte = new Date(endDate);
+        query.visitDate = {};
+        if (startDate) query.visitDate.$gte = new Date(startDate);
+        if (endDate) query.visitDate.$lte = new Date(endDate);
     }
 
-    // Filter by testName
-    if (testName) {
-        query["testResults.testName"] = { $regex: new RegExp(testName, "i") };
+    // 🧪 Filter by testType
+    if (testType) {
+        query["testResults.testType"] = { $regex: new RegExp(testType, "i") };
     }
 
-    // Filter by instrument
+    // 🧪 Filter by instrument
     if (instrument) {
         query["testResults.instrumentUsed"] = { $regex: new RegExp(instrument, "i") };
     }
 
-    // Sorting
-    const sortOrder = order === "asc" ? 1 : -1;
+    // ⏬ Sorting
+    const sortDir = sortOrder === "asc" ? 1 : -1;
     let sortQuery = {};
+
     if (sortBy === "name") {
-        sortQuery["patientInfo.fullName"] = sortOrder;
+        // sort theo tên → phải aggregate (vì populate không sort được trực tiếp)
+        sortQuery = { "patientId.fullName": sortDir };
+    } else if (sortBy === "age") {
+        // sort theo tuổi → tính từ dateOfBirth
+        sortQuery = { "patientId.dateOfBirth": sortDir };
     } else {
-        sortQuery[sortBy] = sortOrder;
+        sortQuery[sortBy] = sortDir;
     }
 
-    // Query DB
+    // 🔎 Query DB
     const records = await MedicalRecord.find(query)
         .populate("patientId", "fullName dateOfBirth gender")
         .skip((page - 1) * limit)
         .limit(Number(limit))
-        .sort(sortQuery);
+        .sort(sortQuery)
+        .lean();  // convert to plain object để sort ngoài JS nếu cần
+
+    // Nếu sort theo name hoặc age → sort lại ngoài JS
+    if (sortBy === "name") {
+        records.sort((a, b) => 
+            sortDir * a.patientId.fullName.localeCompare(b.patientId.fullName)
+        );
+    } else if (sortBy === "age") {
+        const getAge = dob => dob ? Math.floor((Date.now() - new Date(dob)) / (365*24*60*60*1000)) : 0;
+        records.sort((a, b) => 
+            sortDir * (getAge(a.patientId.dateOfBirth) - getAge(b.patientId.dateOfBirth))
+        );
+    }
 
     const total = await MedicalRecord.countDocuments(query);
 
-    // Log access
+    // 📜 Log access
     const userId = user?.username || user?.id || "anonymous";
     await MedicalRecord.updateMany(
         { _id: { $in: records.map(r => r._id) } },
@@ -95,11 +127,12 @@ export const getAllRecordsService = async ({
 
 
 
+
 // Get all record for a patient
 export const getRecordDetailService = async (patientId, queryParams, user) => {
-    const { startDate, endDate, testName, instrument } = queryParams;
+    const { startDate, endDate, testType, instrument } = queryParams;
 
-    // Patient info
+    // Get Patient info
     const patient = await Patient.findById(patientId).select(
         "fullName dateOfBirth gender phone email address"
     );
@@ -120,11 +153,11 @@ export const getRecordDetailService = async (patientId, queryParams, user) => {
         });
     }
 
-    // Apply filters to each record's testResults (testname, instrument)
+    // Apply filters to each record's testResults (testType, instrument)
     const filteredRecords = records.map(record => {
         let testResults = record.testResults;
 
-        if (testName) testResults = testResults.filter(tr => tr.testName === testName);
+        if (testType) testResults = testResults.filter(tr => tr.testType === testType);
         if (instrument) testResults = testResults.filter(tr => tr.instrumentUsed === instrument);
 
         const warning = testResults.some(tr => tr.errorMessage)

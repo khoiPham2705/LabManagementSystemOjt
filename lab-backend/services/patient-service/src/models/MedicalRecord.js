@@ -11,10 +11,15 @@ const MedicalRecordSchema = new mongoose.Schema(
     
     visitDate: { type: Date, default: Date.now }, 
 
+    
+    // linkedTestOrders: [
+    //   { type: mongoose.Schema.Types.ObjectId, ref: "TestOrder" }
+    // ],
+
 
     testResults: [
       {
-        testName: { type: String, required: true }, // Tên xét nghiệm
+        testType: { type: String, required: true }, // Tên xét nghiệm
         value: { type: String },  // Kết quả đo được.
         referenceRange: { type: String }, // Khoảng giá trị bình thường để so sánh.
         interpretation: { type: String }, // Nhận định của bác sĩ hoặc hệ thống
