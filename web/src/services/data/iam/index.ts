@@ -70,10 +70,10 @@ export default class IAMProvider implements I_IAMProvider {
   }
 
   async login(email: string, password: string) {
-    // const hashed = SHA256(password).toString();
+    const encryptor = await getEncryptor(5);
+    const encrypted = encryptor.encrypt(password);
+    const body = { email, password: encrypted };
 
-    // const body = { email, password: hashed };
-    const body = { email, password };
     //? Manual login should not trigger states changes
     // this.authState = "SIGNING_IN";
 

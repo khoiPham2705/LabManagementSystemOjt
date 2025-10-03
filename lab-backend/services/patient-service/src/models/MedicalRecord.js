@@ -25,7 +25,7 @@ const MedicalRecordSchema = new mongoose.Schema(
     ],
     
     diagnosis: { type: String },
-   
+    clinicalNotes: { type: String },  
     
     // Audit log
     updatedBy: { type: String }, 
@@ -52,7 +52,7 @@ const MedicalRecordSchema = new mongoose.Schema(
     deletedBy: { type: String },
   
   },
-  { timestamps: true }
+  { timestamps: true, versionKey: false }
 );
 
 export default mongoose.model("MedicalRecord", MedicalRecordSchema);

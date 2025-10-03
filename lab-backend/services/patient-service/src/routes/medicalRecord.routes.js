@@ -31,6 +31,8 @@ const router = express.Router();
  *                 type: string
  *               diagnosis:
  *                 type: string
+ *               clinicalNotes:
+ *                 type: string
  *               testResults:
  *                 type: array
  *                 items:
@@ -53,6 +55,7 @@ const router = express.Router();
  *             example:
  *               patientId: "64f2a1b8c6b5a7d9c1234567"
  *               diagnosis: "Diabetes Type 2"
+ *               clinicalNotes: "Patient reports fatigue after meals"
  *               testResults:
  *                 - testName: "Blood Sugar"
  *                   value: "7.2 mmol/L"
@@ -71,7 +74,7 @@ router.post("/", medicalRecordController.createRecord);
  * @swagger
  * /medical-records:
  *   get:
- *     summary: Get all medical records
+ *     summary: Get all medical records (with filter, search, sort, pagination)
  *     tags: [MedicalRecords]
  *     parameters:
  *       - in: query
@@ -85,10 +88,44 @@ router.post("/", medicalRecordController.createRecord);
  *           type: integer
  *         description: Number of records per page
  *       - in: query
- *         name: patientId
+ *         name: search
  *         schema:
  *           type: string
- *         description: Filter by patientId
+ *         description: Search by patientId, patient name or date of visit
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [patientId, diagnosis, dateOfVisit, name, age]
+ *         description: Field to sort by
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *         description: Sort order (asc or desc)
+ *       - in: query
+ *         name: startDate
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter records from this date (yyyy-mm-dd)
+ *       - in: query
+ *         name: endDate
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter records up to this date (yyyy-mm-dd)
+ *       - in: query
+ *         name: testName
+ *         schema:
+ *           type: string
+ *         description: Filter by test name (e.g., Blood Sugar, Cholesterol)
+ *       - in: query
+ *         name: instrument
+ *         schema:
+ *           type: string
+ *         description: Filter by instrument used
  *     responses:
  *       200:
  *         description: List of medical records
@@ -96,7 +133,8 @@ router.post("/", medicalRecordController.createRecord);
 router.get("/", medicalRecordController.getAllRecords);
 
 
-// **API mới: lấy 1 record theo recordId**
+
+
 /**
  * @swagger
  * /medical-records/record/{recordId}:
@@ -118,7 +156,6 @@ router.get("/", medicalRecordController.getAllRecords);
  */
 router.get("/record/:recordId", medicalRecordController.getRecordById);
 
-
 /**
  * @swagger
  * /medical-records/patient/{patientId}:
@@ -132,6 +169,28 @@ router.get("/record/:recordId", medicalRecordController.getRecordById);
  *         schema:
  *           type: string
  *         description: Patient ID
+ *       - in: query
+ *         name: startDate
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter records from this date (yyyy-mm-dd)
+ *       - in: query
+ *         name: endDate
+ *         schema:
+ *           type: string
+ *           format: date
+ *         description: Filter records up to this date (yyyy-mm-dd)
+ *       - in: query
+ *         name: testName
+ *         schema:
+ *           type: string
+ *         description: Filter by test name (e.g., Blood Sugar, Cholesterol)
+ *       - in: query
+ *         name: instrument
+ *         schema:
+ *           type: string
+ *         description: Filter by instrument used
  *     responses:
  *       200:
  *         description: List of medical records for the patient
@@ -139,7 +198,6 @@ router.get("/record/:recordId", medicalRecordController.getRecordById);
  *         description: Patient not found
  */
 router.get("/patient/:patientId", medicalRecordController.getRecordDetail);
-
 
 /**
  * @swagger
@@ -163,6 +221,8 @@ router.get("/patient/:patientId", medicalRecordController.getRecordDetail);
  *             properties:
  *               diagnosis:
  *                 type: string
+ *               clinicalNotes:
+ *                 type: string
  *               testResults:
  *                 type: array
  *                 items:
@@ -184,6 +244,7 @@ router.get("/patient/:patientId", medicalRecordController.getRecordDetail);
  *                       type: string
  *             example:
  *               diagnosis: "Hypertension"
+ *               clinicalNotes: "Patient feels dizzy frequently"
  *               testResults:
  *                 - testName: "Blood Pressure"
  *                   value: "150/95 mmHg"
