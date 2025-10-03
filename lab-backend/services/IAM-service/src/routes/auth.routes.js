@@ -1,8 +1,19 @@
 import { Router } from "express";
-import { postLogin, postLogout, getMe, postCreateUser, getAllUser, postForgetPassword, postVerifyOTP, getUserById } from "../controllers/auth.controller.js";
+import { postLogin, postLogout, getMe, postCreateUser, getAllUser, postForgetPassword, postVerifyOTP, getUserById, putUpdateUser } from "../controllers/auth.controller.js";
 import requireAuth from '../middlewares/requireAuth.js'
 import { requirePrivilege } from "../middlewares/requirePrivilege.js";
 const router = Router();
+
+/**
+ * @swagger
+ * components:
+ *   securitySchemes:
+ *     cookieAuth:
+ *       type: apiKey
+ *       in: cookie
+ *       name: token
+ */
+
 
 /**
  * @swagger
@@ -210,6 +221,77 @@ router.post("/verify-otp", postVerifyOTP);
  */
 router.post("/create-user", requireAuth, requirePrivilege("user.create"), postCreateUser);
 
+/**
+ * @swagger
+ * /auth/update-user/{id}:
+ *   put:
+ *     tags: [CRUD]
+ *     summary: Update a user's profile
+ *     description: Requires privilege `user.modify`.
+ *     security:
+ *       - cookieAuth: []       
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: MongoDB ObjectId of the user
+ *         schema:
+ *           type: string
+ *           pattern: "^[a-fA-F0-9]{24}$"
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateUserRequest'
+ *           examples:
+ *             valid:
+ *               summary: Valid update
+ *               value:
+ *                 email: "newmail@example.com"
+ *                 fullName: "Nguyen Van A"
+ *                 dateOfBirth: "2003-01-01"
+ *                 gender: "FEMALE"
+ *                 phoneNumber: "0123456789"
+ *                 address: "123 Nguyen Thai Son, Go Vap, HCM"
+ *             invalidDate:
+ *               summary: Invalid date format
+ *               value:
+ *                 dateOfBirth: "2003-1a"
+ *     responses:
+ *       200:
+ *         description: Updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "User updated successfully"
+ *       400:
+ *         description: Validation failed (DOB format/manual + Mongoose schema)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *             examples:
+ *               invalidDOBFormat:
+ *                 value:
+ *                   message: "Validation failed"
+ *                   error:
+ *                     dateOfBirth: "dateOfBirth must be in YYYY-MM-DD format"
+ *       401:
+ *         description: Unauthorized (missing/invalid cookie)
+ *       403:
+ *         description: Forbidden (missing privileges or account disabled/locked)
+ *       404:
+ *         description: User not found
+ *       409:
+ *         description: Conflict (duplicate keys)
+ */
+
+router.put("/update-user/:id", putUpdateUser);
 
 /**
  * @swagger

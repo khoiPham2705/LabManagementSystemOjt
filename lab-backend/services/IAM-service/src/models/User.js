@@ -17,7 +17,8 @@ const UserSchema = new mongoose.Schema({
       message: props => `${props.value} is not a valid ID number (9-12 digits)`
     }
   }, 
-  gender:     { type: String, enum: ["MALE", "FEMALE"], required: [true, "Gender is required"] }
+  gender:     { type: String, enum: { values: ["MALE", "FEMALE"], message: "gender must be either MALE or FEMALE" }, 
+              required: [true, "Gender is required"] }
     ,
   phoneNumber:    { 
     type: String, index: true, trim: true, unique: true, sparse: true, required: [true, "phoneNumber is required"],

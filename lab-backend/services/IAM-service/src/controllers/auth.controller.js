@@ -110,6 +110,45 @@ export const postCreateUser = async (req, res, next) => {
   }
 };
 
+export const putUpdateUser = async (req, res, next) => {
+  try {
+    const { id } = req.params || {};
+    if (!id) {
+      return res.status(400).json({
+        message: "Validation failed",
+        error: { id: "User id is required" }
+      });
+    }
+
+    const updates = {};
+    if (req.body.fullName !== undefined)      
+      updates.fullName= req.body.fullName;
+    if (req.body.email !== undefined)         
+      updates.email = req.body.email;
+    if (req.body.identifyNumber !== undefined)
+      updates.identifyNumber = req.body.identifyNumber;
+    if (req.body.phoneNumber !== undefined)   
+      updates.phoneNumber = req.body.phoneNumber;
+    if (req.body.gender !== undefined)        
+      updates.gender = req.body.gender;
+    if (req.body.dateOfBirth !== undefined)   
+      updates.dateOfBirth = req.body.dateOfBirth;
+    if (req.body.address !== undefined)       
+      updates.address = req.body.address;
+
+    const result = await auth.updateUser(id, updates);
+    return res.json(result);
+  } catch (err) {
+    if (err?.error) {
+      return res.status(err.status || 400).json({
+        message: err.message || "Validation failed",
+        error: err.error
+      });
+    }
+    next(err);
+  }
+};
+
 export const getAllUser = async (req, res, next) => {
   try {
     const data = await auth.listUsers(req.query);
