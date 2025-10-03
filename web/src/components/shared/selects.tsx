@@ -8,11 +8,15 @@ type T_SelectOptions = {
   disableSearch?: boolean;
   value?: string;
   defaultValue?: string;
+  width?: string;
+  state?: [string, React.Dispatch<React.SetStateAction<string>>];
 };
 
 export function SelectOptions(props: T_SelectOptions) {
-  const [query, setQuery] = useState("");
   const { options = [], disableSearch, defaultValue, value } = props;
+
+  const [query, setQuery] = useState("");
+  const [__value, __setValue] = props.state ?? useState(value);
 
   const clsses = options.map((o) => {
     if (disableSearch) return "";
@@ -35,12 +39,17 @@ export function SelectOptions(props: T_SelectOptions) {
     setQuery(e.target.value);
   }
 
-  const CLSS = "hover:bg-primary!";
+  const CLSS = "hover:bg-primary! w-full";
 
   return (
-    <select className="select" tabIndex={0} defaultValue={defaultValue}>
+    <select
+      className="select w-full"
+      tabIndex={0}
+      defaultValue={defaultValue}
+      value={value}
+    >
       {disableSearch || (
-        <div className="flex aictr p-2 gap-2 bg-base-200 rounded-field">
+        <span className="flex aictr p-2 gap-2 bg-base-200 rounded-field">
           <Icon name="search" size="1em" />
           <input
             className="outline-0!"
@@ -48,15 +57,20 @@ export function SelectOptions(props: T_SelectOptions) {
             onInput={handleInput}
             onChange={handleInput}
           />
-        </div>
+        </span>
       )}
       {options.map(({ value, sub, name }, i) => {
         return (
-          <option key={i} value={value} className={CLSS + clsses[i]}>
-            <div className="flex aictr w-full">
-              <div className="flex-1">{name}</div>
-              <div data-sub={sub} className="option-sub"></div>
-            </div>
+          <option
+            key={i}
+            value={value}
+            className={CLSS + clsses[i]}
+            onClick={() => __setValue(value)}
+          >
+            <span className="flex aictr w-full">
+              <span className="block flex-1">{name}</span>
+              <span data-sub={sub} className="option-sub"></span>
+            </span>
           </option>
         );
       })}

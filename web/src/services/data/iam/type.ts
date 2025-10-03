@@ -8,6 +8,36 @@ export type T_UserBasic = {
   roles: T_RoleBasic[];
 };
 
+export type T_RoleDetails = {
+  _id: string;
+  roleCode: string;
+  roleName: string;
+  roleDescription: string;
+  privileges: string[];
+  isDefault: boolean;
+  updatedAt: string;
+};
+
+export interface T_UserDetails {
+  _id: string;
+  fullName: string;
+  email: string;
+  identifyNumber: string;
+  phoneNumber: string;
+  dateOfBirth: string;
+  address: string;
+  role?: T_Role;
+  loginfailCount: number;
+  lastLoginAt?: string;
+  isLocked: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginFailAt: any;
+  lastActivityAt?: string;
+  gender: string;
+}
+
 export type T_AuthState =
   | "INITIAL"
   | "NO_AUTH"
@@ -18,6 +48,39 @@ export type T_AuthState =
 export type T_SessionDetails = {};
 
 export type T_Subscription = { unsubscribe(): void };
+
+export type T_CreateUserProps = {
+  fullName: string;
+  email: string;
+  password: string;
+  identifyNumber: string;
+  gender: string;
+  phoneNumber: string;
+  role: string;
+  dateOfBirth: string;
+  address: string;
+};
+
+export interface T_Page<T> {
+  items: T[];
+  pagination: T_Pagination;
+}
+
+export type T_Role = {
+  _id: string;
+  roleCode: string;
+  roleName: string;
+  roleDescription: string;
+  privileges: string[];
+  isDefault: boolean;
+};
+
+export type T_Pagination = {
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
+};
 
 export interface I_IAMProvider {
   login(email: string, password: string): Promise<T_UserBasic>;
@@ -31,4 +94,9 @@ export interface I_IAMProvider {
 
   getAuthState(): T_AuthState;
   onAuthStateChange(callback: (state: T_AuthState) => void): T_Subscription;
+
+  createUser(props: T_CreateUserProps): Promise<{ message: string }>;
+
+  getAllUsers(): Promise<T_Page<T_UserDetails>>;
+  getAllRoles(): Promise<T_RoleDetails[]>;
 }

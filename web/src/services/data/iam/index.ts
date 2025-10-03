@@ -3,8 +3,16 @@ import axios, { type AxiosInstance } from "axios";
 
 import { sleep } from "@utils/timing";
 
-import type { I_IAMProvider, T_AuthState, T_Subscription, T_UserBasic } from "./type";
-import { getEncryptor } from "@utils/cryptor";
+import type {
+  I_IAMProvider,
+  T_AuthState,
+  T_CreateUserProps,
+  T_Page,
+  T_RoleDetails,
+  T_Subscription,
+  T_UserBasic,
+  T_UserDetails,
+} from "./type";
 
 export default class IAMProvider implements I_IAMProvider {
   private emitter = new EventEmitter();
@@ -110,5 +118,24 @@ export default class IAMProvider implements I_IAMProvider {
       // console.log(err);
       throw err;
     }
+  }
+
+  async createUser(props: T_CreateUserProps) {
+    const body = props;
+    const res = await this.requester.post<{ message: string }>("/create-user", body);
+
+    return res.data;
+  }
+
+  async getAllUsers(): Promise<T_Page<T_UserDetails>> {
+    const res = await this.requester.get<{ data: T_Page<T_UserDetails> }>(
+      "/getAllUser?limit=40"
+    );
+    return res.data.data;
+  }
+
+  async getAllRoles() {
+    const res = await this.requester.get<{ data: T_RoleDetails[] }>("/role");
+    return res.data.data;
   }
 }
