@@ -1,11 +1,18 @@
 import { EventEmitter } from "events";
 import axios, { type AxiosInstance } from "axios";
-import SHA256 from 'crypto-js/sha256';
 
 import { sleep } from "@utils/timing";
 
-import type { I_IAMProvider, T_AuthState, T_Subscription, T_UserBasic } from "./type";
-
+import type {
+  I_IAMProvider,
+  T_AuthState,
+  T_CreateUserProps,
+  T_Page,
+  T_RoleDetails,
+  T_Subscription,
+  T_UserBasic,
+  T_UserDetails,
+} from "./type";
 
 export default class IAMProvider implements I_IAMProvider {
   private emitter = new EventEmitter();
@@ -63,8 +70,7 @@ export default class IAMProvider implements I_IAMProvider {
   }
 
   async login(email: string, password: string) {
-
-    // const hashed = SHA256(password).toString(); 
+    // const hashed = SHA256(password).toString();
 
     // const body = { email, password: hashed };
     const body = { email, password };
@@ -112,5 +118,24 @@ export default class IAMProvider implements I_IAMProvider {
       // console.log(err);
       throw err;
     }
+  }
+
+  async createUser(props: T_CreateUserProps) {
+    const body = props;
+    const res = await this.requester.post<{ message: string }>("/create-user", body);
+
+    return res.data;
+  }
+
+  async getAllUsers(): Promise<T_Page<T_UserDetails>> {
+    const res = await this.requester.get<{ data: T_Page<T_UserDetails> }>(
+      "/getAllUser?limit=40"
+    );
+    return res.data.data;
+  }
+
+  async getAllRoles() {
+    const res = await this.requester.get<{ data: T_RoleDetails[] }>("/role");
+    return res.data.data;
   }
 }

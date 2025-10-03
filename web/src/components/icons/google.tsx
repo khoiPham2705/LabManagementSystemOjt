@@ -54,7 +54,7 @@ export function Icon({
   }
 
   return (
-    <div className="tooltip">
+    <div className="tooltip" title={title}>
       <div className="tooltip-content">{title}</div>
       {content}
     </div>

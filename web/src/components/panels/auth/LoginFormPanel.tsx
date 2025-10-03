@@ -23,17 +23,16 @@ export default function LoginFormPanel() {
       email: {
         icon: "email",
         label: "Email",
-        validator: validateEmail,
+        validators: [validateEmail],
       },
 
       password: {
         label: "Password",
         icon: "password",
         type: "password",
-        validator: validatePassword,
       },
     },
-    async onSubmitAsync({ value }) {
+    async onSubmitAsync({ state: value }) {
       const { email, password } = value;
 
       try {
