@@ -23,7 +23,7 @@ export const getAllRecordsService = async ({
     page = 1, 
     limit = 10, 
     search, 
-    sortBy = "visitDate",   // sửa lại cho đúng field trong model
+    sortBy = "visitDate",   
     sortOrder = "desc",
     testType,
     instrument,

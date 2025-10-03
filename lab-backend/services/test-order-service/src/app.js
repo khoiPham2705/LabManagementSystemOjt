@@ -33,8 +33,8 @@ export const createApp = (clientUrl) => {
   app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date() }));
 
   // Mount routes
-  app.use("/api/testOrder", testOrderRoutes);
+  app.use("/api/test-orders", testOrderRoutes);
 
-  app.use("/api/dosc", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   return app;
 };
