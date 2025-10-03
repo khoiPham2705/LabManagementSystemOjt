@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const idNumberRegex = /^\d{9,12}$/;            // CMND/CCCD: 9-12 chữ số
-const phoneRegex = /^(\+84|0)\d{9,10}$/;       // +84xxxxxxxxx hoặc 0xxxxxxxxx (9-10 chữ số sau)
+const idNumberRegex = /^\d{9,12}$/;
+const phoneRegex = /^(\+84|0)\d{9,10}$/;
 const UserSchema = new mongoose.Schema({
   fullName:   { type: String, required: [true, "Name is required"], trim: true },
   email:      { 
@@ -11,14 +11,16 @@ const UserSchema = new mongoose.Schema({
   },
   passwordHash: { type: String, required: [true, "Password is required"], trim: true },
   identifyNumber: { 
-    type: String, unique: true, sparse: true, trim: true,
+    type: String, unique: true, sparse: true, trim: true, required: [true, "identifyNumber is required"],
     validate: {
       validator: v => !v || idNumberRegex.test(v),
       message: props => `${props.value} is not a valid ID number (9-12 digits)`
     }
   }, 
+  gender:     { type: String, enum: ["MALE", "FEMALE"], required: [true, "Gender is required"] }
+    ,
   phoneNumber:    { 
-    type: String, index: true, trim: true, unique: true, sparse: true,
+    type: String, index: true, trim: true, unique: true, sparse: true, required: [true, "phoneNumber is required"],
     validate: {
       validator: v => !v || phoneRegex.test(v),
       message: props => `${props.value} is not a valid phone number`

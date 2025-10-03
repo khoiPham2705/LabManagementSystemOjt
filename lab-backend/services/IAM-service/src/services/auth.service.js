@@ -20,7 +20,6 @@ console.log('MAILTRAP_USER exists?', !!process.env.MAILTRAP_USER);
 console.log('MAILTRAP_PASS exists?', !!process.env.MAILTRAP_PASS);
 
 
-//tính tuổi theo dob
 export const calculateAge = (dob) => {
   if (!dob) return null;
   const diffMs = Date.now() - new Date(dob).getTime();
@@ -83,9 +82,6 @@ export const login = async ({ email, password, remember = false }) => {
   }
 
   // Kiểm tra mật khẩu
-  //giờ cái password đã hash ở frontend rồi thì so sánh sao?
-
-
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) {
     user.loginfailCount = (user.loginfailCount || 0) + 1;
@@ -105,12 +101,12 @@ export const login = async ({ email, password, remember = false }) => {
     }
   }
 
-  // ===== TÍNH CỜ HẾT HẠN MẬT KHẨU (90 ngày) – VẪN CHO LOGIN =====
+  // check password đã quá hạn trong 90 ngày chưa
   const lastChange = user.passwordChangedAt ?? user.createdAt;
   const isPasswordExpired =
     lastChange ? (Date.now() - new Date(lastChange).getTime() >= PASSWORD_MAX_AGE_MS) : false;
 
-  //check không hoạt động 30 ngày
+  // check không hoạt động 30 ngày
   if (user.lastLoginAt) {
     if (Date.now() - new Date(user.lastLoginAt).getTime() >= INACTIVITY_LOCK_MS) {
       user.isLocked = true;
@@ -207,41 +203,57 @@ export const forgotReset = async ({ resetToken, newPassword }) => {
 
 //-------------------------------CRUD-------------------------------
 //  Create new user
-export const createUser = async ({ fullName, email, password, identifyNumber, gender, phoneNumber, role, dateOfBirth, address }) => {
+export const createUser = async ({
+  fullName, email, password, identifyNumber, gender, phoneNumber, role, dateOfBirth, address
+}) => {
   try {
     const passwordHash = await bcrypt.hash(password, 10);
 
-    const newUser = await User.create({
+    await User.create({
       fullName,
       email,
-      passwordHash, 
+      passwordHash,
       identifyNumber,
       phoneNumber,
       gender,
-      role,
+      role,           
       address,
       dateOfBirth,
     });
-    return newUser;
+    return { message: "User created successfully" };
+    
   } catch (err) {
-    if (err.name === 'ValidationError') {
-      // gom các message từ validator thành chuỗi ngắn gọn
-      const messages = Object.values(err.errors).map(e => e.message).join('; ');
-      const error = new Error(messages);
-      error.status = 400;
-      throw error;
+    const error = {};
+    let status = 400;
+    let message = "Validation failed";
+
+    if (err?.name === "ValidationError" && err.errors) {
+      for (const [field, e] of Object.entries(err.errors)) {
+        error[field] = e.message || "Invalid value";
+      }
     }
-    // duplicate key (unique) -> trả lỗi thân thiện
-    if (err.code === 11000) {
-      const key = Object.keys(err.keyValue)[0];
-      const error = new Error(`${key} đã tồn tại`);
-      error.status = 409;
-      throw error;
+    // Trùng unique
+    else if (err?.code === 11000) {
+      Object.keys(err.keyValue || {}).forEach(k => {
+        error[k] = `${k} is already in use`;
+      });
+      status = 409;
+      message = "Conflict";
     }
-    throw err;
+    // role sai 
+    else if (err?.name === "CastError") {
+      error[err.path || "id"] = `Invalid ${err.path || "id"}`;
+    }
+    else {
+      throw err;
+    }
+
+    const e = new Error(message);
+    e.status = status; 
+    e.error = error;     
+    throw e;
   }
 };
-
 
 
 //  Get all users with filter, paging, sort 
@@ -256,10 +268,10 @@ export async function listUsers(params = {}) {
     page = 1,
     limit = 20,
     q,
-    role,           // roleId (ObjectId string)
-    roleCode,       // e.g. 'ADMIN'
-    gender,         // 'MALE' | 'FEMALE'
-    isActive,       // 'true' | 'false'
+    role,           
+    roleCode,       
+    gender,         
+    isActive,       
     sort = "createdAt:desc",
   } = params;
 
@@ -325,4 +337,3 @@ export async function listUsers(params = {}) {
     },
   };
 }
-//=============================== UPDATE USER =============================//

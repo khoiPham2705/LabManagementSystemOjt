@@ -3,19 +3,19 @@ import { useEffect, useState } from "react";
 
 type T_FieldValidData = Record<string, any>;
 
+type T_Validator<T> = (value: T[keyof T]) => string | null | undefined;
+
 type T_FieldOptions<T extends T_FieldValidData> = {
-  [K in keyof T]:
-    | {
-        icon?: string;
-        label?: string;
-        placeholder?: string;
-        type?: "text" | "password";
+  [K in keyof T]?: {
+    icon?: string;
+    label?: string;
+    placeholder?: string;
+    type?: "text" | "password" | "date";
 
-        onInput?: (value: T[K]) => void;
+    onInput?: (value: T[K]) => void;
 
-        validator?: (value: T[K]) => string | null | undefined;
-      }
-    | undefined;
+    validators?: T_Validator<T>[];
+  };
 };
 
 type T_FieldsState<T> = {
@@ -43,7 +43,7 @@ type T_FormProps<T extends T_FieldValidData> = {
   fields: T;
   options: T_FieldOptions<T>;
 
-  onSubmitAsync(props: { value: T_FieldsState<T> }): Promise<void>;
+  onSubmitAsync(props: { state: T_FieldsState<T> }): Promise<void>;
 
   onBeforeSubmit?: () => void;
   onAfterSubmit?: () => void;
@@ -62,28 +62,59 @@ export default function useFormFields<T extends T_FieldValidData>(props: T_FormP
 
   const [fieldsState, setFieldsState] = useState(formOptions(fields));
   const [loading, setLoading] = useState(false);
+  const [showError, setShowError] = useState(false);
 
   function updateValue<E extends keyof T>(name: E, value: T[E]) {
+    setShowError(false);
+
     setFieldsState((oldState) => {
       const newState = { ...oldState };
       newState[name].value = value;
+      newState[name].error = null;
 
-      const validator = options[name]?.validator;
-      if (validator) {
-        newState[name].error = validator(value) ?? null;
+      const validators = options[name]?.validators;
+
+      if (!validators) {
+        return newState;
+      }
+
+      for (const validator of validators) {
+        const error = validator(value);
+        if (!error) continue;
+
+        newState[name].error = error;
+        // break;
       }
 
       return newState;
     });
   }
 
+  function allFieldsAreValid() {
+    for (const field of fieldNames) {
+      if (fieldsState[field].error) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   async function submit() {
-    if (!onSubmitAsync) return;
+    if (!onSubmitAsync) {
+      return;
+    }
+
+    setShowError(true);
+
+    if (!allFieldsAreValid()) {
+      return;
+    }
 
     try {
       onBeforeSubmit();
       setLoading(true);
-      await onSubmitAsync({ value: fieldsState });
+      await onSubmitAsync({ state: fieldsState });
       onAfterSubmit();
     } catch (err) {
     } finally {
@@ -106,9 +137,12 @@ export default function useFormFields<T extends T_FieldValidData>(props: T_FormP
           field.onInput(e);
         };
 
-        const clss = ["input input-md h-14 w-full outline-none! "];
+        const clss = ["input input-md h-12 w-full outline-none!"];
+        const hasError = state.error && showError;
 
-        if (state.error) clss.push("input-error");
+        if (hasError) {
+          clss.push("input-error");
+        }
 
         return (
           <div className="w-full" key={index}>
@@ -126,7 +160,7 @@ export default function useFormFields<T extends T_FieldValidData>(props: T_FormP
               />
             </div>
 
-            {!state.error || <div className="text-error my-2">* {state.error}</div>}
+            {!hasError || <div className="text-error my-2 text-sm">* {state.error}</div>}
           </div>
         );
       })}

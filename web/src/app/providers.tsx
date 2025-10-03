@@ -12,7 +12,7 @@ import AppSettings from "./settings";
 
 const labProvider = new DataProvider();
 
-//? Consider moving/importing instead of const
+//? Consider moving this to a config file
 
 const AppHeader = {
   title: "LA-B",

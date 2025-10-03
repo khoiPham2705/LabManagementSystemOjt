@@ -27,7 +27,7 @@ export const getReagentById = async (id) => {
  * Update reagent by ID
  */
 export const updateReagent = async (id, data) => {
-  return await Reagent.findByIdAndUpdate(id, data, { new: true });
+  return await Reagent.findByIdAndUpdate(id, data, { new: true, runValidators: true });
 };
 
 /**

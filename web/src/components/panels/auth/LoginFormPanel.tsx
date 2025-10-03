@@ -7,6 +7,7 @@ import { useToaster } from "@components/toaster";
 import { useAppData } from "@services/data/context";
 
 import { validateEmail, validatePassword } from "@utils/validators";
+import { AxiosError } from "axios";
 
 const fieldValue = {
   email: "",
@@ -23,17 +24,16 @@ export default function LoginFormPanel() {
       email: {
         icon: "email",
         label: "Email",
-        validator: validateEmail,
+        validators: [validateEmail],
       },
 
       password: {
         label: "Password",
         icon: "password",
         type: "password",
-        validator: validatePassword,
       },
     },
-    async onSubmitAsync({ value }) {
+    async onSubmitAsync({ state: value }) {
       const { email, password } = value;
 
       try {
@@ -46,7 +46,11 @@ export default function LoginFormPanel() {
           code = err.message?.toString();
         }
 
-        const message = `An error occured tryuing to let you in! (${code})`;
+        if (err instanceof AxiosError) {
+          code = "Reason: " + err.response?.data.message;
+        }
+
+        const message = `An error occured trying to let you in! (${code})`;
         toaster.error(message);
       }
     },

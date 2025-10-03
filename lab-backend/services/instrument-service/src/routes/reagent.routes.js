@@ -5,6 +5,7 @@ import {
   getReagentById,
   updateReagent,
   deleteReagent,
+  getReagentsByIdsController,
 } from "../controllers/reagentController.js";
 
 const router = Router();
@@ -37,6 +38,11 @@ const router = Router();
  *                 type: string
  *               manufacturer:
  *                 type: string
+ *               lotNumber:
+ *                 type: string
+ *               expirationDate:
+ *                 type: string
+ *                 format: date
  *     responses:
  *       201:
  *         description: Reagent created
@@ -102,6 +108,11 @@ router.get("/:id", getReagentById);
  *                 type: string
  *               manufacturer:
  *                 type: string
+ *               lotNumber:
+ *                 type: string
+ *               expirationDate:
+ *                 type: string
+ *                 format: date
  *     responses:
  *       200:
  *         description: Reagent updated
@@ -129,5 +140,30 @@ router.patch("/:id", updateReagent);
  *         description: Reagent not found
  */
 router.delete("/:id", deleteReagent);
+
+/**
+ * @swagger
+ * /reagent/batch:
+ *   post:
+ *     summary: Get multiple reagents by IDs
+ *     tags: [Reagents]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               ids:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   example: 651234abcd1234abcd5678ef
+ *     responses:
+ *       200:
+ *         description: List of reagents
+ */
+router.post("/batch", getReagentsByIdsController);
+
 
 export default router;

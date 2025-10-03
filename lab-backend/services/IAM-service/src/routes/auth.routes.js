@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { postLogin, postLogout, getMe, postCreateUser, getAllUser, postForgetPassword, postVerifyOTP } from "../controllers/auth.controller.js";
+import { postLogin, postLogout, getMe, postCreateUser, getAllUser, postForgetPassword, postVerifyOTP, getUserById } from "../controllers/auth.controller.js";
 import requireAuth from '../middlewares/requireAuth.js'
 import { requirePrivilege } from "../middlewares/requirePrivilege.js";
 const router = Router();
@@ -8,6 +8,7 @@ const router = Router();
  * @swagger
  * /auth/login:
  *   post:
+ *     tags: [Auth]
  *     summary: Login user
  *     requestBody:
  *       required: true
@@ -47,6 +48,7 @@ router.post("/login", postLogin);
  * @swagger
  * /auth/me:
  *   get:
+ *     tags: [Auth]
  *     summary: Get current logged-in user
  *     security:
  *       - bearerAuth: []
@@ -73,6 +75,7 @@ router.get("/me", requireAuth, getMe);
  * @swagger
  * /auth/logout:
  *   post:
+ *     tags: [Auth]
  *     summary: Logout user
  *     security:
  *       - bearerAuth: []
@@ -97,7 +100,152 @@ router.post("/forget-password",  postForgetPassword);
 router.post("/verify-otp", postVerifyOTP);
 
 // CRUD
-router.post("/create-user", postCreateUser);
+/**
+ * @swagger
+ * /auth/create-user:
+ *   post:
+ *     tags: [CRUD]
+ *     summary: Create a new user
+ *     description: Requires privilege `user.create`.
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - fullName
+ *               - email
+ *               - password
+ *               - role
+ *               - dateOfBirth
+ *               - address
+ *               - identifyNumber
+ *               - phoneNumber
+ *             properties:
+ *               fullName:
+ *                 type: string
+ *                 example: "Tran Minh Thong"
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: "thong@example.com"
+ *               password:
+ *                 type: string
+ *                 minLength: 6
+ *                 example: "P@ssw0rd!"
+ *               identifyNumber:
+ *                 type: string
+ *                 description: "9–12 digits"
+ *                 example: "0123456789"
+ *               gender:
+ *                 type: string
+ *                 enum: [MALE, FEMALE]
+ *               phoneNumber:
+ *                 type: string
+ *                 example: "0983123456"
+ *               role:
+ *                 type: string
+ *                 description: "Role ID (Mongo ObjectId)"
+ *                 example: "66f1f2e0c8f0a1b2c3d4e5f6"
+ *               dateOfBirth:
+ *                 type: string
+ *                 format: date
+ *                 example: "1999-05-01"
+ *               address:
+ *                 type: string
+ *                 maxLength: 200
+ *                 example: "Thu Duc, HCM"
+ *     responses:
+ *       '200':
+ *         description: User created successfully 
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "User created successfully"
+ *       '400':
+ *         description: Validation failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Validation failed"
+ *                 error:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: string
+ *                   example:
+ *                     email: "Email is invalid"
+ *                     password: "Password is required"
+ *                     role: "Invalid role"
+ *       '401':
+ *         description: Unauthorized
+ *       '403':
+ *         description: Forbidden (missing privileges)
+ *       '409':
+ *         description: Conflict (duplicate keys)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Conflict"
+ *                 error:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: string
+ *                   example:
+ *                     email: "email is already in use"
+ */
+router.post("/create-user", requireAuth, requirePrivilege("user.create"), postCreateUser);
+
+
+/**
+ * @swagger
+ * /auth/getUserById/{id}:
+ *   get:
+ *     tags: [CRUD]
+ *     summary: Get user by ID
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         description: User ID
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: User found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       404:
+ *         description: User not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Account disabled
+ */
+router.get("/getUserById/:id", requireAuth, requirePrivilege('user.view'), getUserById);
+
+
 router.get("/getAllUser", requireAuth, requirePrivilege('user.view'), getAllUser); //EXAMPLE: http://localhost:5000/api/auth/getAllUser?page=1&limit=10&q=thong&roleCode=ADMIN&gender=MALE&isActive=true&sort=createdAt:desc
 
 export default router;
