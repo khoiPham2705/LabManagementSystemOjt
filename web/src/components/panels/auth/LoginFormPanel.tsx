@@ -6,7 +6,7 @@ import { useToaster } from "@components/toaster";
 
 import { useAppData } from "@services/data/context";
 
-import { validateEmail, validatePassword } from "@utils/validators";
+import { validateEmail } from "@utils/validators";
 
 const fieldValue = {
   email: "",

@@ -6,74 +6,91 @@ type T_Option = { name?: string; sub?: string; value: string };
 type T_SelectOptions = {
   options?: T_Option[];
   disableSearch?: boolean;
-  value?: string;
-  defaultValue?: string;
   width?: string;
-  state?: [string, React.Dispatch<React.SetStateAction<string>>];
+  state?: [string, (c: string) => void];
 };
 
+const DEF_SEL_VAL = "select_an_option";
+
 export function SelectOptions(props: T_SelectOptions) {
-  const { options = [], disableSearch, defaultValue, value } = props;
+  const { options = [], disableSearch } = props;
 
+  const [__value, __setValue] = props.state ?? useState(DEF_SEL_VAL);
   const [query, setQuery] = useState("");
-  const [__value, __setValue] = props.state ?? useState(value);
 
-  const clsses = options.map((o) => {
-    if (disableSearch) return "";
+  function shouldAppear(_name = "", _sub = "") {
+    if (disableSearch) return true;
 
     const q = query.toLocaleLowerCase();
 
-    const name = o.name?.toLowerCase() ?? "";
-    const sub = o.sub?.toLowerCase() ?? "";
+    const name = _name?.toLowerCase() ?? "";
+    const sub = _sub?.toLowerCase() ?? "";
 
     const shouldAppear = name.includes(q) || sub.includes(q);
+    return shouldAppear;
+  }
 
-    if (!shouldAppear) {
-      return "hidden";
-    }
-
-    return "";
-  });
-
-  function handleInput(e: any) {
+  function handleSearchInput(e: any) {
     setQuery(e.target.value);
   }
 
-  const CLSS = "hover:bg-primary! w-full";
+  function optionSelect(value: string) {
+    return () => __setValue(value);
+  }
+
+  const cur = options.find((o) => o.value === __value);
 
   return (
-    <select
-      className="select w-full"
-      tabIndex={0}
-      defaultValue={defaultValue}
-      value={value}
-    >
-      {disableSearch || (
-        <span className="flex aictr p-2 gap-2 bg-base-200 rounded-field">
-          <Icon name="search" size="1em" />
-          <input
-            className="outline-0!"
-            placeholder="Search"
-            onInput={handleInput}
-            onChange={handleInput}
-          />
-        </span>
-      )}
-      {options.map(({ value, sub, name }, i) => {
-        return (
-          <option
-            key={i}
-            value={value}
-            className={CLSS + clsses[i]}
-            onClick={() => __setValue(value)}
-          >
-            <span className="flex aictr w-full">
-              <span className="block flex-1">{name}</span>
-              <span data-sub={sub} className="option-sub"></span>
-            </span>
-          </option>
-        );
-      })}
-    </select>
+    <div className="dropdown dropdown-bottom dropdown-end w-full">
+      <div tabIndex={0} className="btn m-1 w-full">
+        <div className="flex-1 text-left!">{cur ? cur.name : "Select an value"}</div>
+        <Icon name="arrow_drop_down" />
+      </div>
+
+      <div
+        className="overflow-y-auto dropdown-content bg-base-200 w-9/8 rounded-field max-h-[40vh] p-2"
+        tabIndex={0}
+      >
+        {disableSearch || (
+          <div className="flex aictr p-2 gap-2 border-2 border-primary/50 bg-base-200 rounded-field sticky top-0">
+            <Icon name="search" size="1em" />
+            <input
+              className="outline-0! input-sm"
+              placeholder="Search"
+              onInput={handleSearchInput}
+              onChange={handleSearchInput}
+            />
+          </div>
+        )}
+
+        {options.map(({ value, sub, name }, i) => {
+          const selected = value === __value;
+
+          const CLSS = [
+            "rounded-field btn btn-primary btn-ghost btn-sm w-full h-9 my-0.5",
+          ];
+
+          if (selected) {
+            CLSS.push("btn-active sticky");
+
+            CLSS.push(disableSearch ? "top-0" : "top-10");
+          } else if (!shouldAppear(name, sub)) {
+            CLSS.push("hidden");
+          }
+
+          return (
+            <div key={i} className={CLSS.join(" ")} onClick={optionSelect(value)}>
+              <Icon name="check" style={{ opacity: selected ? 1 : 0 }} />
+              <div className="flex aictr w-full text-left">
+                <div className="block flex-1">{name}</div>
+                <div data-sub={sub} className="option-sub text-xs font-light">
+                  {sub}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }

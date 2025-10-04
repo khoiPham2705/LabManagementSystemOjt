@@ -21,6 +21,32 @@ const AppSettings = createStringConfigs({
     ],
     defaultValue: "lab-dark",
   },
+  font_family: {
+    icon: "brand_family",
+    name: "Font Family",
+    description: "Font family for the interface",
+    options: [
+      { name: "System's Default", value: "var(--font-default)", sub: "System" },
+      { name: "Poppins", value: "Poppins", sub: "Sans-serif" },
+      { name: "Lexend", value: "Lexend", sub: "Sans-serif" },
+      { name: "Merriweather", value: "Merriweather", sub: "Serif" },
+      { name: "Segoe UI", value: "Segoe UI", sub: "Serif" },
+      { name: "SF Text Pro", value: "SF Text Pro", sub: "Sans-serif" },
+    ],
+    defaultValue: "Lexend",
+  },
+  font_size: {
+    icon: "text_fields",
+    name: "Font Size",
+    description: "Font size for the interface",
+    options: [
+      { name: "Small", value: "12px", sub: "12px" },
+      { name: "Default", value: "14px", sub: "14px" },
+      { name: "Large", value: "16px", sub: "16px" },
+      { name: "Huge", value: "18px", sub: "18px" },
+    ],
+    defaultValue: "14px",
+  },
   // toggle_notification: {
   //   icon: "notification_settings",
   //   name: "Notifications",
@@ -32,7 +58,6 @@ const AppSettings = createStringConfigs({
   //   defaultValue: "true",
   //   value: "true",
   // },
-
   display_time_zone: {
     icon: "access_time",
     name: "Time Zone",

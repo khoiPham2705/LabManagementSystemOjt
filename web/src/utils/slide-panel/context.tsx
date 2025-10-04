@@ -1,0 +1,127 @@
+import { createContext, useContext, useRef, useState } from "react";
+
+import { Button } from "@components/shared/buttons";
+
+import type { I_SlidePanel, T_SlidePanelProps } from "./type";
+
+type T_SlideContext = I_SlidePanel;
+
+const CLSS = {
+  wrapper: "fixed top-0 left-0 w-full h-full flex jcend z-5",
+  panel: "h-full bg-base-300 flex rounded-l-xl overflow-hidden",
+};
+
+const SlidePanelContext = createContext<T_SlideContext | null>(null);
+
+export function useSlideProps(openDef = false): I_SlidePanel {
+  const timeout = useRef<number | null>(null);
+
+  const [fullscreen, setFullscreen] = useState(false);
+  const [active, setIsActive] = useState(openDef);
+  const [rendering, setIsRender] = useState(openDef);
+
+  function open() {
+    setIsActive(true);
+    setIsRender(true);
+  }
+
+  function close(renderOffDelay = 300) {
+    if (timeout.current) {
+      clearTimeout(timeout.current);
+    }
+
+    setIsActive(false);
+
+    timeout.current = setTimeout(() => {
+      setIsRender(false);
+      setFullscreen(false);
+    }, renderOffDelay);
+  }
+
+  function toggle() {
+    if (active) {
+      close();
+    } else {
+      open();
+    }
+  }
+
+  const toggleFullscreen = () => setFullscreen((c) => !c);
+
+  const value = {
+    open,
+    close,
+    toggleFullscreen,
+
+    toggle,
+
+    fullscreen,
+    active,
+    rendering,
+  };
+
+  return value;
+}
+
+function useSlidePanel() {
+  const data = useContext(SlidePanelContext);
+
+  if (!data) {
+    throw new Error("useSlidePanel must be used within it's provided context");
+  }
+
+  return data;
+}
+
+export function SlidePanelWrapper(props: T_SlidePanelProps) {
+  // return function Wrapper(props: React.PropsWithChildren) {
+  return (
+    <SlidePanelContext.Provider value={props.controller}>
+      <ChildrenWrapper>{props.children}</ChildrenWrapper>
+    </SlidePanelContext.Provider>
+  );
+  // };
+}
+
+function ChildrenWrapper(props: React.PropsWithChildren) {
+  const panel = useSlidePanel();
+
+  return (
+    <div
+      className={CLSS.wrapper}
+      style={{
+        backgroundColor: `rgba(0,0,0,${panel.active ? 0.5 : 0})`,
+        transition: "background-color 0.3s",
+        pointerEvents: panel.rendering ? "auto" : "none",
+      }}
+    >
+      <div
+        className={CLSS.panel}
+        style={{
+          width: panel.fullscreen ? "calc(100% - 64px)" : "60%",
+          transform: panel.active ? "" : "translateX(100%)",
+          transition: "all 0.4s ease",
+        }}
+      >
+        {!panel.rendering || (
+          <>
+            <div className="flex coll p-5 gap-4 *:w-14 *:h-14 *:btn-soft bg-base-200">
+              <Button
+                icon="close"
+                className="btn-error"
+                onClick={() => panel.close(450)}
+              />
+              <Button
+                icon="fullscreen"
+                className="btn-primary"
+                onClick={panel.toggleFullscreen}
+              />
+            </div>
+
+            {props.children}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

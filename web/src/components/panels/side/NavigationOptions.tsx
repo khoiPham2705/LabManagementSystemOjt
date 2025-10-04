@@ -28,7 +28,7 @@ export default function NavigationOptions({ options: items }: { options: T_NavIt
   return (
     <div className="content flex coll *:flex-1 *:gap-4 *:py-2.5 gap-1">
       {items.map(({ path, icon, name, exact }) => {
-        const clss = ["btn-primary btn-ghost"];
+        const clss = ["btn-primary btn-ghost text-md font-medium"];
 
         const cur = isCurrent(path, exact);
         if (cur) clss.push("btn-active");
