@@ -1,5 +1,5 @@
 import * as reagentService from "../services/reagent.service.js";
-
+import mongoose from "mongoose";
 export const createReagent = async (req, res) => {
   try {
     const saved = await reagentService.createReagent(req.body);
@@ -66,8 +66,8 @@ export const getReagentsByIdsController = async (req, res) => {
     }
     const reagents = await reagentService.getReagentsByIds(ids);
     res.json(reagents);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
+  } catch{
+    res.status(500).json({ message: "Invalid ID" });
   }
 };
 
