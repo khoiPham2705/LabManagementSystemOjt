@@ -10,7 +10,8 @@ const options = {
     },
     servers: [{ url: "http://localhost:3031/api" }], // adjust port
   },
-  apis: ["./warehouse-service/src/routes/*.js"],
+  apis: ["./warehouse-service/src/routes/*.js", "./warehouse-service/src/config/swagger.schema.js"],
+  
 };
 
 const swaggerSpec = swaggerJsdoc(options);

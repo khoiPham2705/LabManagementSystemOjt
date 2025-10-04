@@ -28,15 +28,14 @@ const router = Router();
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
+ *             $ref: '#/components/schemas/ConfigInput'
  *     responses:
  *       201:
  *         description: Config created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Config'
  */
 router.post("/", createConfig);
 
@@ -49,6 +48,12 @@ router.post("/", createConfig);
  *     responses:
  *       200:
  *         description: List of configs
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Config'
  */
 router.get("/", getConfigs);
 
@@ -67,6 +72,10 @@ router.get("/", getConfigs);
  *     responses:
  *       200:
  *         description: Config details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Config'
  *       404:
  *         description: Config not found
  */
@@ -89,15 +98,14 @@ router.get("/:id", getConfigById);
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
+ *             $ref: '#/components/schemas/ConfigInput'
  *     responses:
  *       200:
  *         description: Config updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Config'
  *       404:
  *         description: Config not found
  */

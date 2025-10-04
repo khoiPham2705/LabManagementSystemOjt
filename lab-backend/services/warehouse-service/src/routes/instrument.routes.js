@@ -41,26 +41,14 @@ const validateObjectId = (req, res, next) => {
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               status:
- *                 type: string
- *                 enum: [Ready, Maintenance, Inactive]
- *               reagentIds:             
- *                 type: array
- *                 items:
- *                   type: string
- *                   example: 651234abcd1234abcd5678ef
- *               configIds:              
- *                 type: array
- *                 items:
- *                   type: string
- *                   example: 651234abcd1234abcd5678ef
+ *             $ref: '#/components/schemas/InstrumentInput'
  *     responses:
  *       201:
- *         description: Instrument created successfully
+ *         description: Instrument created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Instrument'
  */
 router.post("/", createInstrument);
 
@@ -73,6 +61,12 @@ router.post("/", createInstrument);
  *     responses:
  *       200:
  *         description: List of instruments
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Instrument'
  */
 router.get("/", getInstruments);
 
@@ -80,7 +74,7 @@ router.get("/", getInstruments);
  * @swagger
  * /instrument/{id}:
  *   get:
- *     summary: Get instrument by ID
+ *     summary: Get an instrument by ID
  *     tags: [Instruments]
  *     parameters:
  *       - in: path
@@ -91,6 +85,10 @@ router.get("/", getInstruments);
  *     responses:
  *       200:
  *         description: Instrument details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Instrument'
  *       404:
  *         description: Instrument not found
  */
@@ -131,7 +129,7 @@ router.patch("/:id/mode", validateObjectId, changeMode);
  * @swagger
  * /instrument/{id}:
  *   patch:
- *     summary: Update instrument (general fields like name or status)
+ *     summary: Update an instrument
  *     tags: [Instruments]
  *     parameters:
  *       - in: path
@@ -144,16 +142,14 @@ router.patch("/:id/mode", validateObjectId, changeMode);
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               status:
- *                 type: string
- *                 enum: [Ready, Maintenance, Inactive]
+ *             $ref: '#/components/schemas/InstrumentInput'
  *     responses:
  *       200:
  *         description: Instrument updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Instrument'
  *       404:
  *         description: Instrument not found
  */
@@ -174,6 +170,8 @@ router.patch("/:id", validateObjectId, updateInstrument);
  *     responses:
  *       200:
  *         description: Instrument deleted
+ *       404:
+ *         description: Instrument not found
  */
 router.delete("/:id", validateObjectId, deleteInstrument);
 
