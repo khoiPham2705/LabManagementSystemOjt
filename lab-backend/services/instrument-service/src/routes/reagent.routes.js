@@ -28,24 +28,14 @@ const router = Router();
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
- *               catalogNumber:
- *                 type: string
- *               manufacturer:
- *                 type: string
- *               lotNumber:
- *                 type: string
- *               expirationDate:
- *                 type: string
- *                 format: date
+ *             $ref: '#/components/schemas/ReagentInput'
  *     responses:
  *       201:
  *         description: Reagent created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Reagent'
  */
 router.post("/", createReagent);
 
@@ -58,6 +48,12 @@ router.post("/", createReagent);
  *     responses:
  *       200:
  *         description: List of reagents
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Reagent'
  */
 router.get("/", getReagents);
 
@@ -76,6 +72,10 @@ router.get("/", getReagents);
  *     responses:
  *       200:
  *         description: Reagent details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Reagent'
  *       404:
  *         description: Reagent not found
  */
@@ -98,24 +98,14 @@ router.get("/:id", getReagentById);
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
- *               catalogNumber:
- *                 type: string
- *               manufacturer:
- *                 type: string
- *               lotNumber:
- *                 type: string
- *               expirationDate:
- *                 type: string
- *                 format: date
+ *             $ref: '#/components/schemas/ReagentInput'
  *     responses:
  *       200:
  *         description: Reagent updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Reagent'
  *       404:
  *         description: Reagent not found
  */
@@ -145,7 +135,7 @@ router.delete("/:id", deleteReagent);
  * @swagger
  * /reagent/batch:
  *   post:
- *     summary: Get multiple reagents by IDs
+ *     summary: Put multiple reagents in an array and find them by ID
  *     tags: [Reagents]
  *     requestBody:
  *       required: true
@@ -162,6 +152,12 @@ router.delete("/:id", deleteReagent);
  *     responses:
  *       200:
  *         description: List of reagents
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Reagent'
  */
 router.post("/batch", getReagentsByIdsController);
 
