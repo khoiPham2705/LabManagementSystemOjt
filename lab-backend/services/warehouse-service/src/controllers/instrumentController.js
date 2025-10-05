@@ -38,7 +38,7 @@ export const getInstruments = async (req, res) => {
 };
 
 /**
- * Update instrument (generic)
+ * Update instrument
  */
 export const updateInstrument = async (req, res) => {
   try {

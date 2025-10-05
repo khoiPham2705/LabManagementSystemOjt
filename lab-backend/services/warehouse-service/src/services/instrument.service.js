@@ -100,7 +100,15 @@ export const getInstrumentById = async (id) => {
 export const updateInstrument = async (id, data) => {
  const instrument = await Instrument.findById(id);
   if (!instrument) throw new Error("Instrument not found");
-
+  if (data.name && data.name !== instrument.name) {
+    const duplicate = await Instrument.findOne({
+      _id: { $ne: id },
+      name: data.name,
+    });
+    if (duplicate) {
+      throw new Error("Instrument with this name already exists");
+    }
+  }
   // Apply updates
   if (data.name) instrument.name = data.name;
   if (data.status) instrument.status = data.status;

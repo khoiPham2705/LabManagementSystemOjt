@@ -23,8 +23,8 @@ export const getReagentById = async (req, res) => {
     const reagent = await reagentService.getReagentById(req.params.id);
     if (!reagent) return res.status(404).json({ message: "Reagent not found" });
     res.json(reagent);
-  } catch {
-    res.status(400).json({ message: "Invalid ID" });
+  } catch (err){
+    res.status(400).json({ message: err.message });
   }
 };
 
@@ -33,8 +33,8 @@ export const updateReagent = async (req, res) => {
     const updated = await reagentService.updateReagent(req.params.id, req.body);
     if (!updated) return res.status(404).json({ message: "Reagent not found" });
     res.json(updated);
-  } catch {
-    res.status(400).json({ message: "Invalid ID" });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
   }
 };
 
@@ -44,13 +44,20 @@ export const deleteReagent = async (req, res) => {
     if (!deleted) return res.status(404).json({ message: "Reagent not found" });
     res.json({ message: "Reagent deleted" });
   } catch (err) {
-    res.status(400).json({ message: "Invalid ID" });
+    res.status(400).json({ message: err.message });
   }
 };
 
 export const getReagentsByIdsController = async (req, res) => {
   try {
     const { ids } = req.body;
+ if (typeof ids === "string") {
+      ids = ids
+        .split(",")                 
+        .map((id) => id.trim())   
+        .filter((id) => id.length); 
+    }
+
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ message: "Ids array is required" });
     }
@@ -62,12 +69,12 @@ export const getReagentsByIdsController = async (req, res) => {
     if (invalidIds.length > 0) {
       return res
         .status(400)
-        .json({ message: "Invalid ID" });
+        .json({ message: "Reagent not found" });
     }
     const reagents = await reagentService.getReagentsByIds(ids);
     res.json(reagents);
-  } catch{
-    res.status(500).json({ message: "Invalid ID" });
+  } catch (err){
+    res.status(500).json({ message: err.message });
   }
 };
 

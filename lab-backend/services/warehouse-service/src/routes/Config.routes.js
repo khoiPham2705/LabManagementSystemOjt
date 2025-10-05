@@ -1,4 +1,5 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import {
   createConfig,
   getConfigs,
@@ -9,6 +10,14 @@ import {
 } from "../controllers/configController.js";
 
 const router = Router();
+
+const validateObjectId = (req, res, next) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ message: "Invalid ID format" });
+  }
+  next();
+};
+
 
 /**
  * @swagger
@@ -79,7 +88,7 @@ router.get("/", getConfigs);
  *       404:
  *         description: Config not found
  */
-router.get("/:id", getConfigById);
+router.get("/:id", validateObjectId, getConfigById);
 
 /**
  * @swagger
@@ -109,7 +118,7 @@ router.get("/:id", getConfigById);
  *       404:
  *         description: Config not found
  */
-router.patch("/:id", updateConfig);
+router.patch("/:id", validateObjectId, updateConfig);
 
 /**
  * @swagger
@@ -129,7 +138,7 @@ router.patch("/:id", updateConfig);
  *       404:
  *         description: Config not found
  */
-router.delete("/:id", deleteConfig);
+router.delete("/:id", validateObjectId, deleteConfig);
 
 /**
  * @swagger

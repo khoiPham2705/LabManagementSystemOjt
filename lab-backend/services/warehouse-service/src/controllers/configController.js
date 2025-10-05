@@ -1,4 +1,5 @@
 import * as configService from "../services/config.service.js";
+import mongoose from "mongoose";
 
 /**
  * Create a new config
@@ -72,6 +73,15 @@ export const getConfigsByIdsController = async (req, res) => {
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ message: "ids array is required" });
     }
+     const invalidIds = ids.filter(
+          (id) => !id || !mongoose.Types.ObjectId.isValid(id)
+        );
+    
+        if (invalidIds.length > 0) {
+          return res
+            .status(400)
+            .json({ message: "Config not found" });
+        }
     const configs = await configService.getConfigsByIds(ids);
     res.json(configs);
   } catch (err) {

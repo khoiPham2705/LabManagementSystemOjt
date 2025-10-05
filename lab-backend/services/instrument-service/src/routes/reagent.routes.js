@@ -1,4 +1,5 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import {
   createReagent,
   getReagents,
@@ -9,6 +10,14 @@ import {
 } from "../controllers/reagentController.js";
 
 const router = Router();
+
+const validateObjectId = (req, res, next) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ message: "Invalid ID format" });
+  }
+  next();
+};
+
 
 /**
  * @swagger
@@ -79,7 +88,7 @@ router.get("/", getReagents);
  *       404:
  *         description: Reagent not found
  */
-router.get("/:id", getReagentById);
+router.get("/:id", validateObjectId, getReagentById);
 
 /**
  * @swagger
@@ -109,7 +118,7 @@ router.get("/:id", getReagentById);
  *       404:
  *         description: Reagent not found
  */
-router.patch("/:id", updateReagent);
+router.patch("/:id", validateObjectId, updateReagent);
 
 /**
  * @swagger
@@ -129,7 +138,7 @@ router.patch("/:id", updateReagent);
  *       404:
  *         description: Reagent not found
  */
-router.delete("/:id", deleteReagent);
+router.delete("/:id", validateObjectId, deleteReagent);
 
 /**
  * @swagger
@@ -148,7 +157,7 @@ router.delete("/:id", deleteReagent);
  *                 type: array
  *                 items:
  *                   type: string
- *                   example: 651234abcd1234abcd5678ef
+ *                   example: [651234abcd1234abcd5678ef, 651234abcd1234abcd5678f0]
  *     responses:
  *       200:
  *         description: List of reagents
