@@ -4,11 +4,19 @@ import Patient from "../models/Patient.js";
 
 // Create 
 export const createRecordService = async (data) => {
-    
+
 
     // validate
     if (!data.patientId) throw new Error("patientId is required");
     if (!data.diagnosis) throw new Error("diagnosis is required");
+
+    if (data.testResults?.length > 0) {
+        for (const [index, tr] of data.testResults.entries()) {
+            if (!tr.testType || tr.testType.trim() === "") {
+                throw new Error(`Test result #${index + 1} is missing testType`);
+            }
+        }
+    }
 
 
     const patient = await Patient.findById(data.patientId);
@@ -19,11 +27,11 @@ export const createRecordService = async (data) => {
 };
 
 // Get all medical records with search, sort, filter
-export const getAllRecordsService = async ({ 
-    page = 1, 
-    limit = 10, 
-    search, 
-    sortBy = "visitDate",   
+export const getAllRecordsService = async ({
+    page = 1,
+    limit = 10,
+    search,
+    sortBy = "visitDate",
     sortOrder = "desc",
     testType,
     instrument,
@@ -34,32 +42,32 @@ export const getAllRecordsService = async ({
 
     // 🔍 Search by patient name, patientId, diagnosis
     if (search) {
-    const regex = new RegExp(search, "i");
+        const regex = new RegExp(search, "i");
 
 
-    const patientMatches = await Patient.find({ fullName: regex }).select("_id");
-    const patientIds = patientMatches.map(p => p._id);
+        const patientMatches = await Patient.find({ fullName: regex }).select("_id");
+        const patientIds = patientMatches.map(p => p._id);
 
-    query.$or = [
-        { patientId: { $in: patientIds } }
-    ];
+        query.$or = [
+            { patientId: { $in: patientIds } }
+        ];
 
 
-    if (/^[0-9a-fA-F]{24}$/.test(search)) {
-        query.$or.push({ patientId: search });
+        if (/^[0-9a-fA-F]{24}$/.test(search)) {
+            query.$or.push({ patientId: search });
+        }
+
+
+        if (!isNaN(Date.parse(search))) {
+            const date = new Date(search);
+            const nextDay = new Date(date);
+            nextDay.setDate(date.getDate() + 1);
+
+            query.$or.push({
+                visitDate: { $gte: date, $lt: nextDay }
+            });
+        }
     }
-
-   
-    if (!isNaN(Date.parse(search))) {
-        const date = new Date(search);
-        const nextDay = new Date(date);
-        nextDay.setDate(date.getDate() + 1);
-
-        query.$or.push({
-            visitDate: { $gte: date, $lt: nextDay }
-        });
-    }
-}
 
 
     // 📅 Filter by Date range
@@ -103,12 +111,12 @@ export const getAllRecordsService = async ({
 
     // Nếu sort theo name hoặc age → sort lại ngoài JS
     if (sortBy === "name") {
-        records.sort((a, b) => 
+        records.sort((a, b) =>
             sortDir * a.patientId.fullName.localeCompare(b.patientId.fullName)
         );
     } else if (sortBy === "age") {
-        const getAge = dob => dob ? Math.floor((Date.now() - new Date(dob)) / (365*24*60*60*1000)) : 0;
-        records.sort((a, b) => 
+        const getAge = dob => dob ? Math.floor((Date.now() - new Date(dob)) / (365 * 24 * 60 * 60 * 1000)) : 0;
+        records.sort((a, b) =>
             sortDir * (getAge(a.patientId.dateOfBirth) - getAge(b.patientId.dateOfBirth))
         );
     }
@@ -149,7 +157,7 @@ export const getRecordDetailService = async (patientId, queryParams, user) => {
         records = records.filter(record => {
             const visitDate = new Date(record.visitDate);
             return (!startDate || visitDate >= new Date(startDate)) &&
-                   (!endDate   || visitDate <= new Date(endDate));
+                (!endDate || visitDate <= new Date(endDate));
         });
     }
 
@@ -173,7 +181,7 @@ export const getRecordDetailService = async (patientId, queryParams, user) => {
         };
     })
 
-    .filter(record => record.testResults.length > 0); // dont take medicalrecord that dont have testresult
+        .filter(record => record.testResults.length > 0); // dont take medicalrecord that dont have testresult
 
     // Log access 
     const userId = user?.username || user?.id || "anonymous";
@@ -210,6 +218,15 @@ export const updateRecordService = async (id, data, user) => {
         throw new Error("Diagnosis cannot be empty");
     }
 
+    if (testResults !== undefined && Array.isArray(testResults)) {
+        for (const [index, tr] of testResults.entries()) {
+            if (!tr.testType || tr.testType.trim() === "") {
+                throw new Error(`Test result #${index + 1} is missing testType`);
+            }
+        }
+        record.testResults = testResults;
+    }
+
     // Update patient info
     if (patientInfo) {
         await Patient.findByIdAndUpdate(record.patientId, patientInfo, { new: true });
@@ -229,7 +246,7 @@ export const deleteRecordService = async (id, user) => {
     const record = await MedicalRecord.findById(id);
     if (!record || record.isDeleted) throw new Error("Medical record not found");
 
-   
+
     // TODO: Prevent deletion if patient has pending test orders
 
 

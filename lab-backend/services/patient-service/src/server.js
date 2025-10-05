@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 import path from "path";
 dotenv.config({
-path: path.resolve(process.cwd(), "patient-service/.env")
+path: path.resolve(process.cwd(), "patient-service/../.env")
 })
 
 import { connectDB } from "./config/db.js";
