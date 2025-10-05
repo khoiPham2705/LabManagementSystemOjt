@@ -5,7 +5,7 @@ import {
   getConfigById,
   updateConfig,
   deleteConfig,
-   getConfigsByIdsController
+  getConfigsByIdsController
 } from "../controllers/configController.js";
 
 const router = Router();
@@ -131,7 +131,39 @@ router.patch("/:id", updateConfig);
  */
 router.delete("/:id", deleteConfig);
 
-
+/**
+ * @swagger
+ * /config/byIds:
+ *   post:
+ *     summary: Find multiple configurations by their IDs
+ *     tags: [Configs]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - ids
+ *             properties:
+ *               ids:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of Configuration IDs
+ *                 example: [651234abcd1234abcd5678ef, 651234abcd1234abcd5678f0]
+ *     responses:
+ *       200:
+ *         description: List of found configurations
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Config'
+ *       400:
+ *         description: Invalid ID format or one or more IDs do not exist.
+ */
 router.post("/byIds", getConfigsByIdsController);
 
 export default router;
