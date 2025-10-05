@@ -16,7 +16,7 @@ const options = {
     ],
   },
 
- apis: ["./src/routes/*.js"],
+ apis: [".patient-service/src/routes/*.js"],
 
 };
 
