@@ -1,11 +1,13 @@
 import dotenv from "dotenv";
 import path from "path";
-dotenv.config({
-path: path.resolve(process.cwd(), "patient-service/.env")
-})
-
 import { connectDB } from "./config/db.js";
 import { createApp } from "./app.js";
+
+dotenv.config({
+  path: path.resolve(process.cwd(), "patient-service/.env"),
+});
+
+
 
 const start = async () => {
   await connectDB(process.env.MONGODB_URI, process.env.DB_NAME);
