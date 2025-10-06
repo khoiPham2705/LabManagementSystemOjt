@@ -16,17 +16,17 @@ const items = [
 export default function SidePanel() {
   const [miniMode, setMiniMode] = useState(false);
 
-  function toggleMini() {
-    setMiniMode((a) => !a);
-  }
+  // function toggleMini() {
+  //   setMiniMode((a) => !a);
+  // }
 
-  const clss = ["side-panel flex coll py-2 pl-4"];
+  const clss = ["side-panel flex coll py-2 pl-4 bg-base-200"];
   if (miniMode) {
     clss.push("mini");
   }
 
   return (
-    <div className={clss.join(" ")} onDoubleClickCapture={toggleMini}>
+    <div className={clss.join(" ")}>
       <SidebarLogos />
 
       <div className="h-0.5 w-3/8 m-auto bg-base-content/10 mb-2"></div>

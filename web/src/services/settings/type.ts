@@ -1,4 +1,14 @@
-export interface I_Configuration<T> {
+export interface I_ConfigEvents<T> {
+  value: T;
+}
+
+export interface I_ConfigEventEmitter<T, D = I_ConfigEvents<T>> {
+  on<E extends keyof D>(event: E, listener: (v: D[E]) => void): void;
+  off<E extends keyof D>(event: E, listener: (v: D[E]) => void): void;
+  emit<E extends keyof D>(event: E, value: D[E]): void;
+}
+
+export interface I_Configuration<T> extends I_ConfigEventEmitter<T> {
   name: string;
   description: string;
   icon: string;

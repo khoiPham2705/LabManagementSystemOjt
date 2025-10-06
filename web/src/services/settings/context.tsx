@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { I_SettingsProvider } from "./type";
 
 type T_AppSettingContext = I_SettingsProvider<string, string>;
@@ -18,15 +18,6 @@ export function useSettings() {
 export function AppSettingsProvider(
   props: React.PropsWithChildren<{ settings: T_AppSettingContext }>
 ) {
-  useEffect(() => {
-    const themeConf = props.settings.get("app_theme");
-
-    if (themeConf) {
-      const theme = themeConf.getValue();
-      document.documentElement.setAttribute("data-theme", theme);
-    }
-  }, [props.settings]);
-
   return (
     <AppSettingsContext.Provider value={props.settings}>
       {props.children}

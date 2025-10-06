@@ -1,14 +1,16 @@
+import { Icon } from "@components/icons/google";
 import type React from "react";
 
 type T_Props = {
   loading?: boolean;
   loadingPlaceholder?: string;
+  icon?: string;
 } & React.ComponentProps<"button">;
 
 export function Button(props: T_Props) {
-  const { children, className = "", loading, loadingPlaceholder, ...rest } = props;
+  const { children, className = "", loading, loadingPlaceholder, icon, ...rest } = props;
 
-  const clss = ["btn text-base h-auto font-[400]", className];
+  const clss = ["btn h-auto font-[400]", className];
 
   if (loading) {
     clss.push("btn-disabled");
@@ -22,7 +24,10 @@ export function Button(props: T_Props) {
           {loadingPlaceholder}
         </div>
       ) : (
-        children
+        <>
+          {children}
+          {!icon || <Icon name={icon} />}
+        </>
       )}
     </button>
   );

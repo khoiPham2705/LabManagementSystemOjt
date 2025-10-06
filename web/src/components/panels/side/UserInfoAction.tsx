@@ -2,9 +2,12 @@ import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
 import { useToaster } from "@components/toaster";
 
+import { useAppData } from "@services/data/context";
+import SettingsSlidePanel from "../slide-panels/SettingsSlidePanel";
+
 import useNav from "@hooks/useNav";
 
-import { useAppData } from "@services/data/context";
+import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel/context";
 
 function SigningOut() {
   return (
@@ -60,12 +63,12 @@ export default function UserInfoActions() {
   }
 
   return (
-    <div className="m-2 bg-base-100 rounded-xl user-actions overflow-hidden">
+    <div className="m-2 bg-base-100 rounded-field user-actions overflow-hidden">
       <div className="px-4 py-4 info">
         <div className="flex aictr gap-4 spbtw">
           <div className="text">
-            <div>{email}</div>
-            <div className="text-xs">{fullName}</div>
+            <div>{fullName}</div>
+            <div className="text-xs">{email}</div>
           </div>
           <Icon name="account_circle" size={30} />
         </div>
@@ -74,15 +77,28 @@ export default function UserInfoActions() {
       <div className="border-b-1 border-base-content/20 mini-hidden"></div>
 
       <div className="*:py-3 *:rounded-none *:gap-4">
-        <Button className="w-full btn-ghost" onClick={nav("/settings")}>
-          <div className="text">Settings & Preferences</div>
-          <Icon name="settings" />
-        </Button>
+        <ToggleSettings />
         <Button className="w-full btn-error btn-soft" onClick={logout}>
           <div className="text">Sign out</div>
           <Icon name="logout" />
         </Button>
       </div>
     </div>
+  );
+}
+
+function ToggleSettings() {
+  const slideP = useSlideProps();
+
+  return (
+    <>
+      <Button className="w-full btn-ghost" onClick={slideP.open}>
+        <div className="text">Settings & Preferences</div>
+        <Icon name="settings" />
+      </Button>
+      <SlidePanelWrapper controller={slideP} defaultWidth="70%">
+        <SettingsSlidePanel />
+      </SlidePanelWrapper>
+    </>
   );
 }

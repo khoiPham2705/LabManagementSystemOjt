@@ -49,7 +49,7 @@ type T_FormProps<T extends T_FieldValidData> = {
   onAfterSubmit?: () => void;
 };
 
-export default function useFormFields<T extends T_FieldValidData>(props: T_FormProps<T>) {
+export function useFormFields<T extends T_FieldValidData>(props: T_FormProps<T>) {
   const {
     fields,
     options,
