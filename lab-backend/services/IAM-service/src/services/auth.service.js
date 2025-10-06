@@ -7,6 +7,7 @@ import Otp from '../models/Otp.js';
 import HttpError from '../ultis/HttpError.js';
 import { sendMail } from '../services/mail.service.js';
 import { randomBytes } from 'crypto';
+import mongoose from 'mongoose';
 const TOKEN_AGE = 60 * 60 * 24 * 7; // 7 ngày
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION_MS = 24 * 60 * 60 * 1000; // 1 ngày
@@ -251,6 +252,125 @@ export const createUser = async ({
     const e = new Error(message);
     e.status = status; 
     e.error = error;     
+    throw e;
+  }
+};
+
+export const updateUser = async (
+  id,
+  { fullName, email, identifyNumber, gender, phoneNumber, dateOfBirth, address }
+) => {
+  try {
+    if (!mongoose.isValidObjectId(id)) {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = { id: "Invalid id" };
+      throw e;
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      const e = new Error("User not found");
+      e.status = 404;
+      e.error = { id: "User not found" };
+      throw e;
+    }
+
+    if (email !== undefined && email !== user.email) {
+      const normalizedEmail = String(email).trim().toLowerCase();
+      const exists = await User.exists({
+        email: normalizedEmail,
+        _id: { $ne: user._id },
+      });
+      if (exists) {
+        const e = new Error("Conflict");
+        e.status = 409;
+        e.error = { email: "email is already in use" };
+        throw e;
+      }
+      user.email = normalizedEmail;
+    }
+
+    if (fullName !== undefined)       user.fullName       = String(fullName).trim();
+    if (identifyNumber !== undefined) user.identifyNumber = String(identifyNumber).trim();
+    if (gender !== undefined)         user.gender         = gender;
+    if (phoneNumber !== undefined)    user.phoneNumber    = String(phoneNumber).trim();
+    if (address !== undefined)        user.address        = String(address).trim();
+
+    const manualErrors = {};
+    let hasValidDOBToAssign = false;
+    let parsedDOB;
+
+    if (dateOfBirth !== undefined) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
+        manualErrors.dateOfBirth = "dateOfBirth must be in YYYY-MM-DD format";
+      } else {
+        parsedDOB = new Date(dateOfBirth);
+        if (isNaN(parsedDOB.getTime())) {
+          manualErrors.dateOfBirth = "dateOfBirth is invalid date";
+        } else {
+          hasValidDOBToAssign = true;
+        }
+      }
+    }
+
+    try {
+      await user.validate();
+    } catch (ve) {
+      if (ve?.name === "ValidationError" && ve.errors) {
+        for (const [field, e] of Object.entries(ve.errors)) {
+          if (!manualErrors[field]) {
+            manualErrors[field] = e.message || "Invalid value";
+          }
+        }
+      } else {
+        throw ve;
+      }
+    }
+
+    if (Object.keys(manualErrors).length > 0) {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = manualErrors;
+      throw e;
+    }
+
+    if (hasValidDOBToAssign) {
+      user.dateOfBirth = parsedDOB;
+    }
+
+    await user.save();
+    return { message: "User updated successfully" };
+  } catch (err) {
+    if (err?.error && err?.status) throw err;
+
+    const error = {};
+    let status = 400;
+    let message = "Validation failed";
+
+    if (err?.name === "ValidationError" && err.errors) {
+      for (const [field, e] of Object.entries(err.errors)) {
+        error[field] = e.message || "Invalid value";
+      }
+    } else if (err?.code === 11000) {
+      Object.keys(err.keyValue || {}).forEach((k) => {
+        error[k] = `${k} is already in use`;
+      });
+      status = 409;
+      message = "Conflict";
+    } else if (err?.name === "CastError") {
+      if (err.path === "dateOfBirth") {
+        error.dateOfBirth = "dateOfBirth must be in YYYY-MM-DD format";
+      } else {
+        error[err.path || "id"] = `Invalid ${err.path || "id"}`;
+      }
+    } else {
+      throw err;
+    }
+
+    const e = new Error(message);
+    e.status = status;
+    e.error = error;
     throw e;
   }
 };

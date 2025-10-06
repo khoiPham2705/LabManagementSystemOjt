@@ -1,4 +1,17 @@
 import Instrument from "../models/InstrumentData.js";
+import instrumentClient from "../clients/instrumentClient.js";
+/**
+ * convert Mongoose document to JS object using toObject();
+ * 
+ */
+const attachReagents = (instrument, reagents) => {
+const instrumentObj = instrument.toObject({virtauls: true});
+instrumentObj.reagents = reagents;
+return instrumentObj;
+
+}
+
+
 
 /**
  * Create a new instrument
@@ -10,46 +23,100 @@ export const createInstrument = async (instrumentData) => {
   const instrument = new Instrument({
     name: instrumentData.name,
     status: instrumentData.status || "Ready",
-    reagents: instrumentData.reagentIds || [],       // must be array of ObjectIds
-    configurations: instrumentData.configIds || [],  // must be array of ObjectIds
+    reagentIds: instrumentData.reagentIds || [],
+    configurations: instrumentData.configIds || [],
+     lastModeChange: {
+    previous: null,
+    new: instrumentData.status || "Ready",
+    reason: "Initial creation",
+    user: instrumentData.createdBy || "system",
+    time: new Date(),
+  },
   });
 
- await instrument.save();
-   return await Instrument.findById(instrument._id)
-    .populate("reagents")
-    .populate("configurations");
+  await instrument.save();
+  return getInstrumentById(instrument._id);
 };
 
 /**
- * Get all instruments (populate references)
+ * Get all instruments (with reagent details + populated configs)
  */
 export const getInstruments = async () => {
-  return await Instrument.find()
+  const instruments = await Instrument.find()
     .sort({ createdAt: -1 })
-    .populate("reagents")
     .populate("configurations");
+
+  const expandInstruments = await Promise.all(
+    instruments.map(async (instrument) => {
+      let reagents = [];
+      if (instrument.reagentIds?.length > 0) {
+        try {
+          const response = await instrumentClient.post("/reagent/batch", {
+            ids: instrument.reagentIds,
+          });
+          reagents = response.data;
+        } catch (err) {
+          console.error(
+            `Error fetching reagents for instrument ${instrument._id}:`,
+            err.message
+          );
+        }
+      }
+      return attachReagents(instrument, reagents);
+    })
+  );
+
+  return expandInstruments;
 };
 
 /**
- * Get one instrument by id (populate references)
+ * Get one instrument by id (with reagent details + configs)
  */
 export const getInstrumentById = async (id) => {
-  return await Instrument.findById(id)
-    .populate("reagents")
-    .populate("configurations");
+  const instrument = await Instrument.findById(id).populate("configurations");
+  if (!instrument) return null;
+
+  let reagents = [];
+  if (instrument.reagentIds?.length > 0) {
+    try {
+      const response = await instrumentClient.post("/reagent/batch", {
+        ids: instrument.reagentIds,
+      });
+      reagents = response.data;
+    } catch (err) {
+      console.error(
+        `Error fetching reagents for instrument ${instrument._id}:`,
+        err.message
+      );
+    }
+  }
+
+  return attachReagents(instrument, reagents);
 };
 
 /**
  * Update instrument fields (name, status, reagents, configs)
  */
-export const updateInstrument = async (id, updateData) => {
-  const updated = await Instrument.findByIdAndUpdate(id, updateData, { new: true });
-  if (!updated) return null;
+export const updateInstrument = async (id, data) => {
+ const instrument = await Instrument.findById(id);
+  if (!instrument) throw new Error("Instrument not found");
+  if (data.name && data.name !== instrument.name) {
+    const duplicate = await Instrument.findOne({
+      _id: { $ne: id },
+      name: data.name,
+    });
+    if (duplicate) {
+      throw new Error("Instrument with this name already exists");
+    }
+  }
+  // Apply updates
+  if (data.name) instrument.name = data.name;
+  if (data.status) instrument.status = data.status;
+  if (data.reagentIds) instrument.reagentIds = data.reagentIds;
+  if (data.configIds) instrument.configurations = data.configIds; 
 
-
-  return await Instrument.findById(updated._id)
-    .populate("reagents")
-    .populate("configurations");
+  await instrument.save();
+  return getInstrumentById(instrument._id);
 };
 
 /**
@@ -72,7 +139,8 @@ export const changeInstrumentMode = async (id, mode, reason, userId) => {
     time: new Date(),
   };
 
-  return await instrument.save();
+  await instrument.save();
+  return getInstrumentById(instrument._id);
 };
 
 /**
@@ -83,14 +151,29 @@ export const deleteInstrument = async (id) => {
 };
 
 /**
- * Run blood sample analysis (stub - needs warehouse data)
+ * Run blood sample analysis (stub - needs warehouse + reagent data)
  */
 export const analyzeSample = async (instrumentId, testOrderId, barcode) => {
-  const instrument = await Instrument.findById(instrumentId).populate("reagents");
+  const instrument = await Instrument.findById(instrumentId);
   if (!instrument) throw new Error("Instrument not found");
 
-  // Check reagents exist
-  if (!instrument.reagents || instrument.reagents.length === 0) {
+  // Fetch reagents from reagent-service
+  let reagents = [];
+  if (instrument.reagentIds?.length > 0) {
+    try {
+      const response = await instrumentClient.post("/reagent/batch", {
+        ids: instrument.reagentIds,
+      });
+      reagents = response.data;
+    } catch (err) {
+      console.error(
+        `Error fetching reagents for instrument ${instrument._id}:`,
+        err.message
+      );
+    }
+  }
+
+  if (!reagents || reagents.length === 0) {
     throw new Error("No reagents linked. Cannot run analysis.");
   }
 
@@ -99,5 +182,6 @@ export const analyzeSample = async (instrumentId, testOrderId, barcode) => {
     message: `Sample with barcode ${barcode} is being analyzed.`,
     instrument: instrument._id,
     testOrder: testOrderId,
+    reagentsUsed: reagents.map((r) => r._id),
   };
 };

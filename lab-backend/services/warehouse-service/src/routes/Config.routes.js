@@ -1,14 +1,23 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import {
   createConfig,
   getConfigs,
   getConfigById,
   updateConfig,
   deleteConfig,
-   getConfigsByIdsController
+  getConfigsByIdsController
 } from "../controllers/configController.js";
 
 const router = Router();
+
+const validateObjectId = (req, res, next) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ message: "Invalid ID format" });
+  }
+  next();
+};
+
 
 /**
  * @swagger
@@ -28,17 +37,14 @@ const router = Router();
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
- *               value:
- *                 type: string
+ *             $ref: '#/components/schemas/ConfigInput'
  *     responses:
  *       201:
  *         description: Config created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Config'
  */
 router.post("/", createConfig);
 
@@ -51,6 +57,12 @@ router.post("/", createConfig);
  *     responses:
  *       200:
  *         description: List of configs
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Config'
  */
 router.get("/", getConfigs);
 
@@ -69,10 +81,14 @@ router.get("/", getConfigs);
  *     responses:
  *       200:
  *         description: Config details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Config'
  *       404:
  *         description: Config not found
  */
-router.get("/:id", getConfigById);
+router.get("/:id", validateObjectId, getConfigById);
 
 /**
  * @swagger
@@ -91,21 +107,18 @@ router.get("/:id", getConfigById);
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
- *               value:
- *                 type: string
+ *             $ref: '#/components/schemas/ConfigInput'
  *     responses:
  *       200:
  *         description: Config updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Config'
  *       404:
  *         description: Config not found
  */
-router.patch("/:id", updateConfig);
+router.patch("/:id", validateObjectId, updateConfig);
 
 /**
  * @swagger
@@ -125,9 +138,41 @@ router.patch("/:id", updateConfig);
  *       404:
  *         description: Config not found
  */
-router.delete("/:id", deleteConfig);
+router.delete("/:id", validateObjectId, deleteConfig);
 
-
+/**
+ * @swagger
+ * /config/byIds:
+ *   post:
+ *     summary: Find multiple configurations by their IDs
+ *     tags: [Configs]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - ids
+ *             properties:
+ *               ids:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of Configuration IDs
+ *                 example: [651234abcd1234abcd5678ef, 651234abcd1234abcd5678f0]
+ *     responses:
+ *       200:
+ *         description: List of found configurations
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Config'
+ *       400:
+ *         description: Invalid ID format or one or more IDs do not exist.
+ */
 router.post("/byIds", getConfigsByIdsController);
 
 export default router;

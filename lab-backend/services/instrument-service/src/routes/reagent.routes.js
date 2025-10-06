@@ -1,13 +1,23 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import {
   createReagent,
   getReagents,
   getReagentById,
   updateReagent,
   deleteReagent,
+  getReagentsByIdsController,
 } from "../controllers/reagentController.js";
 
 const router = Router();
+
+const validateObjectId = (req, res, next) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({ message: "Invalid ID format" });
+  }
+  next();
+};
+
 
 /**
  * @swagger
@@ -27,19 +37,14 @@ const router = Router();
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
- *               catalogNumber:
- *                 type: string
- *               manufacturer:
- *                 type: string
+ *             $ref: '#/components/schemas/ReagentInput'
  *     responses:
  *       201:
  *         description: Reagent created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Reagent'
  */
 router.post("/", createReagent);
 
@@ -52,6 +57,12 @@ router.post("/", createReagent);
  *     responses:
  *       200:
  *         description: List of reagents
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Reagent'
  */
 router.get("/", getReagents);
 
@@ -70,10 +81,14 @@ router.get("/", getReagents);
  *     responses:
  *       200:
  *         description: Reagent details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Reagent'
  *       404:
  *         description: Reagent not found
  */
-router.get("/:id", getReagentById);
+router.get("/:id", validateObjectId, getReagentById);
 
 /**
  * @swagger
@@ -92,23 +107,18 @@ router.get("/:id", getReagentById);
  *       content:
  *         application/json:
  *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               description:
- *                 type: string
- *               catalogNumber:
- *                 type: string
- *               manufacturer:
- *                 type: string
+ *             $ref: '#/components/schemas/ReagentInput'
  *     responses:
  *       200:
  *         description: Reagent updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Reagent'
  *       404:
  *         description: Reagent not found
  */
-router.patch("/:id", updateReagent);
+router.patch("/:id", validateObjectId, updateReagent);
 
 /**
  * @swagger
@@ -128,6 +138,37 @@ router.patch("/:id", updateReagent);
  *       404:
  *         description: Reagent not found
  */
-router.delete("/:id", deleteReagent);
+router.delete("/:id", validateObjectId, deleteReagent);
+
+/**
+ * @swagger
+ * /reagent/batch:
+ *   post:
+ *     summary: Put multiple reagents in an array and find them by ID
+ *     tags: [Reagents]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               ids:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   example: [651234abcd1234abcd5678ef, 651234abcd1234abcd5678f0]
+ *     responses:
+ *       200:
+ *         description: List of reagents
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Reagent'
+ */
+router.post("/batch", getReagentsByIdsController);
+
 
 export default router;

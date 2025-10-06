@@ -40,7 +40,7 @@ const PatientSchema = new mongoose.Schema(
         },
         lastTestDate: { type: Date }
     },
-    { timestamps: true }
+    { timestamps: true, versionKey: false }
 )
 
 export default mongoose.model("Patient", PatientSchema);

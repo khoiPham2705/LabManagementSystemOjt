@@ -12,12 +12,8 @@ const instrumentSchema = new Schema(
       default: "Ready",
     },
     
-reagents: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Reagent", // reference to Reagent model
-      },
-    ],
+ reagentIds: [{ type: String }],
+
 
 
 

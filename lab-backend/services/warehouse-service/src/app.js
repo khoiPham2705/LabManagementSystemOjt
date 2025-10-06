@@ -27,6 +27,14 @@ export const createApp = (clientUrl) => {
   app.use('/api/instrument', instrumentRoutes );
   // Swagger
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-
+  
+app.use((err, req, res, next) => {
+    if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+      return res.status(400).json({
+        message: "Invalid styntax",
+      });
+    }
+    next(err);
+  });
   return app;
 };

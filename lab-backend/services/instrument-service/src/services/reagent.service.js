@@ -5,6 +5,13 @@ import mongoose from "mongoose";
  * Create new reagent
  */
 export const createReagent = async (data) => {
+   const duplicate = await Reagent.findOne({
+    name: data.name,
+    lotNumber: data.lotNumber,
+  });
+  if (duplicate) {
+    throw new Error("A reagent with the same name and lot number already exists");
+  }
   const reagent = new Reagent(data);
   return await reagent.save();
 };
@@ -27,7 +34,24 @@ export const getReagentById = async (id) => {
  * Update reagent by ID
  */
 export const updateReagent = async (id, data) => {
-  return await Reagent.findByIdAndUpdate(id, data, { new: true });
+ const reagent = await Reagent.findById(id);
+  if (!reagent) throw new Error("Reagent not found");
+  const isNameChanged = data.name && data.name !== reagent.name;
+  const isLotChanged = data.lotNumber && data.lotNumber !== reagent.lotNumber;
+
+  if (isNameChanged || isLotChanged) {
+    const duplicate = await Reagent.findOne({
+      _id: { $ne: id },
+      name: data.name || reagent.name,
+      lotNumber: data.lotNumber || reagent.lotNumber,
+    });
+
+    if (duplicate) {
+      throw new Error("A reagent with the same name and lot number already exists");
+    }
+  }
+
+  return await Reagent.findByIdAndUpdate(id, data, { new: true, runValidators: true });
 };
 
 /**

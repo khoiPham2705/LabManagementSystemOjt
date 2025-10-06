@@ -14,10 +14,10 @@ const options = {
         url: "http://localhost:3030/api", 
       },
     ],
+
   },
 
-  apis: ["./src/routes/*.js"],
-
+  apis: ["./instrument-service/src/routes/*.js", "./instrument-service/src/config/swagger.schema.js"],
 };
 
 const swaggerSpec = swaggerJsdoc(options);
