@@ -101,7 +101,7 @@ export const getAllRecordsService = async ({
         sortQuery[sortBy] = sortDir;
     }
 
-    // 🔎 Query DB
+    //  Query DB
     const records = await MedicalRecord.find(query)
         .populate("patientId", "fullName dateOfBirth gender")
         .skip((page - 1) * limit)
@@ -123,7 +123,7 @@ export const getAllRecordsService = async ({
 
     const total = await MedicalRecord.countDocuments(query);
 
-    //  Log access
+    // Log access
     const userId = user?.username || user?.id || "anonymous";
     await MedicalRecord.updateMany(
         { _id: { $in: records.map(r => r._id) } },
