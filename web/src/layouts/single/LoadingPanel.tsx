@@ -12,7 +12,7 @@ export default function LoadingPanel(props: T_Props) {
 
   return (
     <div className="h-full p-4 bg-base-100">
-      <div className="h-full flex aictr jcctr coll gap-16 bg-base-300 rounded-2xl">
+      <div className="h-full flex aictr jcctr coll gap-16 bg-base-300 rounded-field">
         {!props.showLogo || <DynamicTextLogo width={240} />}
         <div className="flex gap-4">
           {props.loader ?? <div className={loadingClss}></div>}

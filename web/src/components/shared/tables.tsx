@@ -74,7 +74,7 @@ function getListRadius(indexes: number[]) {
     }
 
     if (start === end) {
-      list[start] = "rounded-lg";
+      list[start] = "rounded-field";
     } else {
       list[start] = "rounded-t-lg";
       list[end] = "rounded-b-lg";
@@ -99,7 +99,7 @@ function getListRadius(indexes: number[]) {
  */
 
 const CLSS = {
-  t: "scrollbar my-table select-none text-sm rounded-lg overflow-hidden h-full flex coll",
+  t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll",
 
   hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100",
   hrc: "h-full border-r-1 border-base-content/10",

@@ -7,11 +7,42 @@ import LoadingPanel from "@layouts/single/LoadingPanel";
 import ApplicationRoutes from "@routes/index";
 
 import { useAppData } from "@services/data/context";
+import { useSettings } from "@services/settings/context";
+import { useEffect } from "react";
 
 function App() {
+  const settings = useSettings();
   const { auth } = useAppData();
 
   const state = auth.getAuthState();
+
+  function handleThemeChange(value: string) {
+    document.documentElement.setAttribute("data-theme", value);
+  }
+
+  function handleFontChange(value: string) {
+    document.documentElement.style.fontFamily = value;
+  }
+
+  function handleFontSize(value: string) {
+    document.documentElement.style.fontSize = value;
+  }
+
+  useEffect(() => {
+    const theme = settings.get("app_theme");
+    const font = settings.get("font_family");
+    const size = settings.get("font_size");
+
+    theme?.on("value", handleThemeChange);
+    font?.on("value", handleFontChange);
+    size?.on("value", handleFontSize);
+
+    return () => {
+      theme?.off("value", handleThemeChange);
+      font?.off("value", handleFontChange);
+      size?.off("value", handleFontSize);
+    };
+  }, [settings]);
 
   switch (state) {
     case "NO_AUTH":

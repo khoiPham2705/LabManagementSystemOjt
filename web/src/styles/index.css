@@ -3,6 +3,11 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
+:root {
+  --font-default: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Wingdings";
+}
+
 #root,
 body,
 html {
@@ -11,11 +16,6 @@ html {
   margin: 0px;
 
   color: var(--color-base-content);
-
-  font-size: var(--font-size);
-
-  --font-sans: "SF Text Pro";
-  --font-mono: "JetBrains Mono";
 
   text-rendering: geometricPrecision;
 
@@ -42,10 +42,6 @@ input:-webkit-autofill:active {
 
 .side-panel {
   @apply overflow-hidden;
-
-  zoom: 0.9;
-  width: 340px;
-  background-color: var(--color-base-200);
 
   .text {
     @apply text-left opacity-100 flex-1;

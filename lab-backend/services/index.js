@@ -6,6 +6,7 @@ const services = [
   { name: "warehouse-service", path: "./warehouse-service/src/server.js" },
   { name: "IAM-service", path: "./IAM-service/src/server.js" },
   { name: "patient-service", path: "./patient-service/src/server.js" },
+  { name: "test-order-service", path: "./test-order-service/src/server.js" },
   // { name: "warehouse-service", path: "./warehouse-service/src/server.js" },
 
 
