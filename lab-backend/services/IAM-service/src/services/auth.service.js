@@ -171,6 +171,14 @@ export const changePassword = async (id, { oldPassword, newPassword, confirmPass
       throw e;
     }
 
+    if (newPassword.length < 8) {
+      const e = new Error("New password must be at least 8 characters long");
+      e.status = 400;
+      e.error = { newPassword: "New password must be at least 8 characters long" };
+      throw e;
+    }
+
+
     const isCorrectOld = await bcrypt.compare(oldPassword, user.passwordHash);
     if (!isCorrectOld) {
       const e = new Error("Old password is incorrect");
@@ -333,6 +341,7 @@ export const updateUser = async (
   id,
   { fullName, email, identifyNumber, gender, phoneNumber, dateOfBirth, address }
 ) => {
+  //Trong SRS không có udpate trường Role
   try {
     if (!mongoose.isValidObjectId(id)) {
       const e = new Error("Validation failed");

@@ -112,30 +112,34 @@ router.post("/logout", requireAuth, postLogout);
  * @swagger
  * /auth/change-password:
  *   put:
- *     tags: [Authentication]
+ *     tags: [Auth]
  *     summary: Change user password
- *     description: Requires old password, new password, and confirm password. The new password must be different from the old one.
+ *     description: Requires the old password, new password, and confirm password. The new password must be different from the old one.
  *     security:
  *       - bearerAuth: []
- *     parameters:
- *       - in: query
- *         name: oldPassword
- *         required: true
- *         schema:
- *           type: string
- *         description: Current password
- *       - in: query
- *         name: newPassword
- *         required: true
- *         schema:
- *           type: string
- *         description: New password (must be different from old)
- *       - in: query
- *         name: confirmPassword
- *         required: true
- *         schema:
- *           type: string
- *         description: Must match newPassword
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - oldPassword
+ *               - newPassword
+ *               - confirmPassword
+ *             properties:
+ *               oldPassword:
+ *                 type: string
+ *                 description: Current password
+ *                 example: OldPass123!
+ *               newPassword:
+ *                 type: string
+ *                 description: New password (must be different from old)
+ *                 example: NewPass456!
+ *               confirmPassword:
+ *                 type: string
+ *                 description: Must match newPassword
+ *                 example: NewPass456!
  *     responses:
  *       200:
  *         description: Password updated successfully
@@ -165,9 +169,9 @@ router.post("/logout", requireAuth, postLogout);
  *                     oldPassword: "Old password is incorrect"
  *                     newPassword: "New password must be different from old password"
  *       401:
- *         description: Unauthorized
+ *         description: Unauthorized (no valid token provided)
  *       403:
- *         description: Forbidden
+ *         description: Forbidden (user not allowed to change password)
  */
 
 router.put("/change-password", requireAuth, putChangePassword);

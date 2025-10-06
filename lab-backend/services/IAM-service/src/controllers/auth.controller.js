@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import * as auth from "../services/auth.service.js";
 import { getCryptor } from "../ultis/CryptrKey.js";
 
