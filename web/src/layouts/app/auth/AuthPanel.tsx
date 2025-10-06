@@ -6,7 +6,7 @@ export default function AuthorizationPanel() {
   return (
     <div className="w-full h-full bg-base-200">
       <div
-        className="flex h-full *:h-full *:flex *:aictr rounded-2xl overflow-hidden"
+        className="flex h-full *:h-full *:flex *:aictr rounded-field overflow-hidden"
         style={{
           // backgroundImage: `url("${url}")`,
           backgroundSize: "contain",

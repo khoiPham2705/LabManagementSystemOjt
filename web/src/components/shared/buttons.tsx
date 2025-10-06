@@ -25,8 +25,8 @@ export function Button(props: T_Props) {
         </div>
       ) : (
         <>
-          {!icon || <Icon name={icon} />}
           {children}
+          {!icon || <Icon name={icon} />}
         </>
       )}
     </button>

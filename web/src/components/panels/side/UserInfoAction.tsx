@@ -63,12 +63,12 @@ export default function UserInfoActions() {
   }
 
   return (
-    <div className="m-2 bg-base-100 rounded-xl user-actions overflow-hidden">
+    <div className="m-2 bg-base-100 rounded-field user-actions overflow-hidden">
       <div className="px-4 py-4 info">
         <div className="flex aictr gap-4 spbtw">
           <div className="text">
-            <div>{email}</div>
-            <div className="text-xs">{fullName}</div>
+            <div>{fullName}</div>
+            <div className="text-xs">{email}</div>
           </div>
           <Icon name="account_circle" size={30} />
         </div>
@@ -96,7 +96,7 @@ function ToggleSettings() {
         <div className="text">Settings & Preferences</div>
         <Icon name="settings" />
       </Button>
-      <SlidePanelWrapper controller={slideP}>
+      <SlidePanelWrapper controller={slideP} defaultWidth="70%">
         <SettingsSlidePanel />
       </SlidePanelWrapper>
     </>

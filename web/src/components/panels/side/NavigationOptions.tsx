@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, type To } from "react-router";
+import { useLocation, type To } from "react-router";
 
 import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
@@ -26,7 +26,7 @@ export default function NavigationOptions({ options: items }: { options: T_NavIt
   }
 
   return (
-    <div className="content flex coll *:flex-1 *:gap-4 *:py-2.5 gap-1">
+    <div className="content flex coll *:flex-1 *:gap-4">
       {items.map(({ path, icon, name, exact }) => {
         const clss = ["btn-primary btn-ghost text-md font-medium"];
 

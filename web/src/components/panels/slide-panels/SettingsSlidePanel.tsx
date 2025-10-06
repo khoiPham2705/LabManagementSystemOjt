@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { SelectOptions } from "@components/shared/selects";
+import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
 
@@ -67,7 +67,7 @@ function ConfigDisplay(props: T_ConfigDisplay) {
         {/* <div className="text-sm text-base-content/60">Default: {defOpt?.name}</div> */}
       </div>
 
-      <div className="flex aictr gap-2">
+      <div className="flex aictr jcend gap-2 flex-1">
         <div className="tooltip tooltip-left" data-tip="Restore to default">
           {isDefaultValue || (
             <Button
@@ -77,8 +77,8 @@ function ConfigDisplay(props: T_ConfigDisplay) {
             />
           )}
         </div>
-        <div className="min-w-60">
-          <SelectOptions
+        <div className="max-w-100 flex-1 **:[.field]:h-12">
+          <Select
             options={options}
             disableSearch={options.length < 5}
             state={[local, setLocal]}

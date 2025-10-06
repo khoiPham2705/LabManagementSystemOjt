@@ -20,7 +20,7 @@ export default function SidePanel() {
   //   setMiniMode((a) => !a);
   // }
 
-  const clss = ["side-panel flex coll py-2 pl-4"];
+  const clss = ["side-panel flex coll py-2 pl-4 bg-base-200"];
   if (miniMode) {
     clss.push("mini");
   }

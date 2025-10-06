@@ -6,6 +6,9 @@ import { useSettings } from "@services/settings/context";
 const ICON: Record<string, string> = {
   "lab-dark": "dark_mode",
   "lab-light": "light_mode",
+  "modern-light": "drone_2",
+  "cyber-dark": "code",
+  "nature-light": "temp_preferences_eco",
 };
 
 export default function ToggleTheme() {

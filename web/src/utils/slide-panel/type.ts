@@ -10,4 +10,7 @@ export interface I_SlidePanel {
   rendering?: boolean;
 }
 
-export type T_SlidePanelProps = React.PropsWithChildren<{ controller: I_SlidePanel }>;
+export type T_SlidePanelProps = React.PropsWithChildren<{
+  controller: I_SlidePanel;
+  defaultWidth?: string;
+}>;

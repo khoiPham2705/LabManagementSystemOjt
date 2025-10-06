@@ -3,12 +3,13 @@ import { createContext, useContext, useRef, useState } from "react";
 import { Button } from "@components/shared/buttons";
 
 import type { I_SlidePanel, T_SlidePanelProps } from "./type";
+import { Icon } from "@components/icons/google";
 
 type T_SlideContext = I_SlidePanel;
 
 const CLSS = {
   wrapper: "fixed top-0 left-0 w-full h-full flex jcend z-5",
-  panel: "h-full bg-base-300 flex rounded-l-xl overflow-hidden",
+  panel: "h-full bg-base-100 flex rounded-l-field overflow-hidden",
 };
 
 const SlidePanelContext = createContext<T_SlideContext | null>(null);
@@ -77,45 +78,55 @@ export function SlidePanelWrapper(props: T_SlidePanelProps) {
   // return function Wrapper(props: React.PropsWithChildren) {
   return (
     <SlidePanelContext.Provider value={props.controller}>
-      <ChildrenWrapper>{props.children}</ChildrenWrapper>
+      <ChildrenWrapper defaultWidth={props.defaultWidth}>
+        {props.children}
+      </ChildrenWrapper>
     </SlidePanelContext.Provider>
   );
   // };
 }
 
-function ChildrenWrapper(props: React.PropsWithChildren) {
-  const panel = useSlidePanel();
+function ChildrenWrapper(props: React.PropsWithChildren<{ defaultWidth?: string }>) {
+  const {
+    active,
+    rendering,
+    fullscreen: full,
+    toggleFullscreen,
+    close,
+  } = useSlidePanel();
 
   return (
     <div
       className={CLSS.wrapper}
       style={{
-        backgroundColor: `rgba(0,0,0,${panel.active ? 0.5 : 0})`,
+        backgroundColor: `rgba(0,0,0,${active ? 0.5 : 0})`,
         transition: "background-color 0.3s",
-        pointerEvents: panel.rendering ? "auto" : "none",
+        pointerEvents: rendering ? "auto" : "none",
       }}
     >
       <div
         className={CLSS.panel}
         style={{
-          width: panel.fullscreen ? "calc(100% - 64px)" : "60%",
-          transform: panel.active ? "" : "translateX(100%)",
+          width: full ? "calc(100% - 64px)" : props.defaultWidth ?? "60%",
+          transform: active ? "" : "translateX(100%)",
           transition: "all 0.4s ease",
         }}
       >
-        {!panel.rendering || (
+        {!rendering || (
           <>
-            <div className="flex coll p-5 gap-4 *:w-14 *:h-14 *:btn-soft bg-base-200">
-              <Button
-                icon="close"
-                className="btn-error"
-                onClick={() => panel.close(450)}
-              />
-              <Button
-                icon="fullscreen"
-                className="btn-primary"
-                onClick={panel.toggleFullscreen}
-              />
+            <div className="flex coll p-5 gap-4 *:w-14 *:h-14 *:btn-soft bg-base-300">
+              <Button icon="close" className="btn-error" onClick={() => close(450)} />
+              <Button className="btn-primary" onClick={toggleFullscreen}>
+                {
+                  <Icon
+                    name="arrow_back_ios_new"
+                    style={{
+                      transform: `rotate(${full ? -180 : 0}deg)`,
+                      transition: "transform 0.4s",
+                    }}
+                  />
+                }
+              </Button>
             </div>
 
             {props.children}

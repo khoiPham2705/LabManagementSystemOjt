@@ -1,8 +1,7 @@
-import useFormFields from "@components/shared/forms";
-
-import { Icon } from "@components/icons/google";
-import { Button } from "@components/shared/buttons";
+import { useFormFields } from "@components/shared/forms";
 import { useToaster } from "@components/toaster";
+import { Button } from "@components/shared/buttons";
+import { Icon } from "@components/icons/google";
 
 import { useAppData } from "@services/data/context";
 
@@ -52,7 +51,7 @@ export default function LoginFormPanel() {
   });
 
   return (
-    <div className="w-full p-12 pt-24 flex coll gap-8 rounded-2xl bg-base-300">
+    <div className="w-full p-12 pt-24 flex coll gap-8 rounded-field bg-base-300">
       <div className="flex aictr spbtw">
         <div>
           <div className="text-4xl font-bold">SIGN IN</div>
