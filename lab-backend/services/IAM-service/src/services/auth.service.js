@@ -133,6 +133,79 @@ export const login = async ({ email, password, remember = false }) => {
   return { token, user: sanitize(user), isPasswordExpired };
 };
 
+export const changePassword = async (id, { oldPassword, newPassword, confirmPassword }) => {
+  try {
+    if (!mongoose.isValidObjectId(id)) {
+      const e = new Error("Invalid user id");
+      e.status = 400;
+      e.error = { id: "Invalid user id" };
+      throw e;
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      const e = new Error("User not found");
+      e.status = 404;
+      e.error = { id: "User not found" };
+      throw e;
+    }
+
+    if (!oldPassword) {
+      const e = new Error("Old password is required");
+      e.status = 400;
+      e.error = { oldPassword: "Old password is required" };
+      throw e;
+    }
+
+    if (!newPassword) {
+      const e = new Error("New password is required");
+      e.status = 400;
+      e.error = { newPassword: "New password is required" };
+      throw e;
+    }
+
+    if (!confirmPassword) {
+      const e = new Error("Confirm password is required");
+      e.status = 400;
+      e.error = { confirmPassword: "Confirm password is required" };
+      throw e;
+    }
+
+    const isCorrectOld = await bcrypt.compare(oldPassword, user.passwordHash);
+    if (!isCorrectOld) {
+      const e = new Error("Old password is incorrect");
+      e.status = 400;
+      e.error = { oldPassword: "Old password is incorrect" };
+      throw e;
+    }
+
+    if (newPassword !== confirmPassword) {
+      const e = new Error("Passwords do not match");
+      e.status = 400;
+      e.error = { confirmPassword: "Confirm password does not match new password" };
+      throw e;
+    }
+
+    const isSame = await bcrypt.compare(newPassword, user.passwordHash);
+    if (isSame) {
+      const e = new Error("New password must be different from old password");
+      e.status = 400;
+      e.error = { newPassword: "New password must be different from old password" };
+      throw e;
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.passwordChangedAt = new Date();
+    await user.save();
+
+    return { message: "Password updated successfully" };
+  } catch (err) {
+    if (err?.status && err?.error) throw err;
+    throw err;
+  }
+};
+
+
 
 //Forgot password
 export const forgotPassword = async ({ email }) => {

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { postLogin, postLogout, getMe, postCreateUser, getAllUser, postForgetPassword, postVerifyOTP, getUserById, putUpdateUser } from "../controllers/auth.controller.js";
+import { postLogin, postLogout, getMe, postCreateUser, getAllUser, postForgetPassword, postVerifyOTP, getUserById, putUpdateUser, putChangePassword } from "../controllers/auth.controller.js";
 import requireAuth from '../middlewares/requireAuth.js'
 import { requirePrivilege } from "../middlewares/requirePrivilege.js";
 const router = Router();
@@ -107,6 +107,71 @@ router.get("/me", requireAuth, getMe);
  *         description: Account disabled
  */
 router.post("/logout", requireAuth, postLogout);
+
+/**
+ * @swagger
+ * /auth/change-password:
+ *   put:
+ *     tags: [Authentication]
+ *     summary: Change user password
+ *     description: Requires old password, new password, and confirm password. The new password must be different from the old one.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: oldPassword
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Current password
+ *       - in: query
+ *         name: newPassword
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: New password (must be different from old)
+ *       - in: query
+ *         name: confirmPassword
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Must match newPassword
+ *     responses:
+ *       200:
+ *         description: Password updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Password updated successfully
+ *       400:
+ *         description: Validation errors
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Validation failed
+ *                 error:
+ *                   type: object
+ *                   additionalProperties:
+ *                     type: string
+ *                   example:
+ *                     oldPassword: "Old password is incorrect"
+ *                     newPassword: "New password must be different from old password"
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden
+ */
+
+router.put("/change-password", requireAuth, putChangePassword);
+
 router.post("/forget-password",  postForgetPassword);
 router.post("/verify-otp", postVerifyOTP);
 
