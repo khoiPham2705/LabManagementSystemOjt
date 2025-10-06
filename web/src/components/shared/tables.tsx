@@ -264,8 +264,12 @@ export function MyTable<T>(props: T_TableProps<T>) {
       <div className={merge(CLSS.t, className)} ref={selfRef} tabIndex={0}>
         <div className="section-body overflow-y-scroll flex-1">
           <div className={merge(CLSS.hr, headerClassName)}>
-            {headers.map(({ children, className, ...rest }) => (
-              <div {...rest} className={merge(CLSS.hrc, className, columnClassName)}>
+            {headers.map(({ children, className, ...rest }, i) => (
+              <div
+                {...rest}
+                className={merge(CLSS.hrc, className, columnClassName)}
+                key={"h-col" + i}
+              >
                 {children}
               </div>
             ))}
@@ -289,14 +293,16 @@ export function MyTable<T>(props: T_TableProps<T>) {
                 onClick={(e) => handleRowClick(e, rowIndex)}
                 onDoubleClickCapture={(e) => handleRowDoubleClick(e, rowIndex)}
                 onContextMenu={(e) => handleRowContextMenu(e, rowIndex)}
+                key={"r-" + rowIndex}
               >
-                {columns.map(({ className, render, style, width, ...rest }) => (
+                {columns.map(({ className, render, style, width, ...rest }, colIndex) => (
                   <div
                     {...getWidthAndMergeWithDefaults(width, {
                       className: merge(CLSS.rc, className, columnClassName),
                       style,
                     })}
                     {...rest}
+                    key={"r-col-" + colIndex}
                   >
                     <div className={merge(CLSS.rccw, "")}>{render(item, rowIndex)}</div>
                   </div>
