@@ -160,7 +160,9 @@ router.delete("/:id", validateObjectId, deleteConfig);
  *                 items:
  *                   type: string
  *                 description: Array of Configuration IDs
- *                 example: [651234abcd1234abcd5678ef, 651234abcd1234abcd5678f0]
+ *                 example:
+ *                   - "651234abcd1234abcd5678ef"
+ *                   - "651234abcd1234abcd5678f0"
  *     responses:
  *       200:
  *         description: List of found configurations

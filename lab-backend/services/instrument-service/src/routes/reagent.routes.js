@@ -142,9 +142,9 @@ router.delete("/:id", validateObjectId, deleteReagent);
 
 /**
  * @swagger
- * /reagent/batch:
+  * /reagent/batch:
  *   post:
- *     summary: Put multiple reagents in an array and find them by ID
+ *     summary: Find multiple reagents by their IDs
  *     tags: [Reagents]
  *     requestBody:
  *       required: true
@@ -152,12 +152,17 @@ router.delete("/:id", validateObjectId, deleteReagent);
  *         application/json:
  *           schema:
  *             type: object
+ *             required:
+ *               - ids
  *             properties:
  *               ids:
  *                 type: array
  *                 items:
  *                   type: string
- *                   example: [651234abcd1234abcd5678ef, 651234abcd1234abcd5678f0]
+ *                 description: Array of Reagent document IDs
+ *                 example:
+ *                   - "651234abcd1234abcd5678ef"
+ *                   - "651234abcd1234abcd5678f0"
  *     responses:
  *       200:
  *         description: List of reagents
