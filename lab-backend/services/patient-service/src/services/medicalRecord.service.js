@@ -40,7 +40,7 @@ export const getAllRecordsService = async ({
 }, user) => {
     let query = { isDeleted: false };
 
-    // 🔍 Search by patient name, patientId, diagnosis
+    //  Search by patient name, patientId, diagnosis
     if (search) {
         const regex = new RegExp(search, "i");
 
@@ -70,32 +70,32 @@ export const getAllRecordsService = async ({
     }
 
 
-    // 📅 Filter by Date range
+    //  Filter by Date range
     if (startDate || endDate) {
         query.visitDate = {};
         if (startDate) query.visitDate.$gte = new Date(startDate);
         if (endDate) query.visitDate.$lte = new Date(endDate);
     }
 
-    // 🧪 Filter by testType
+    //  Filter by testType
     if (testType) {
         query["testResults.testType"] = { $regex: new RegExp(testType, "i") };
     }
 
-    // 🧪 Filter by instrument
+    //  Filter by instrument
     if (instrument) {
         query["testResults.instrumentUsed"] = { $regex: new RegExp(instrument, "i") };
     }
 
-    // ⏬ Sorting
+    //  Sorting
     const sortDir = sortOrder === "asc" ? 1 : -1;
     let sortQuery = {};
 
     if (sortBy === "name") {
-        // sort theo tên → phải aggregate (vì populate không sort được trực tiếp)
+
         sortQuery = { "patientId.fullName": sortDir };
     } else if (sortBy === "age") {
-        // sort theo tuổi → tính từ dateOfBirth
+
         sortQuery = { "patientId.dateOfBirth": sortDir };
     } else {
         sortQuery[sortBy] = sortDir;
@@ -107,9 +107,9 @@ export const getAllRecordsService = async ({
         .skip((page - 1) * limit)
         .limit(Number(limit))
         .sort(sortQuery)
-        .lean();  // convert to plain object để sort ngoài JS nếu cần
+        .lean();  
 
-    // Nếu sort theo name hoặc age → sort lại ngoài JS
+
     if (sortBy === "name") {
         records.sort((a, b) =>
             sortDir * a.patientId.fullName.localeCompare(b.patientId.fullName)
@@ -123,7 +123,7 @@ export const getAllRecordsService = async ({
 
     const total = await MedicalRecord.countDocuments(query);
 
-    // 📜 Log access
+    //  Log access
     const userId = user?.username || user?.id || "anonymous";
     await MedicalRecord.updateMany(
         { _id: { $in: records.map(r => r._id) } },
@@ -245,9 +245,6 @@ export const updateRecordService = async (id, data, user) => {
 export const deleteRecordService = async (id, user) => {
     const record = await MedicalRecord.findById(id);
     if (!record || record.isDeleted) throw new Error("Medical record not found");
-
-
-    // TODO: Prevent deletion if patient has pending test orders
 
 
     //  Audit logging
