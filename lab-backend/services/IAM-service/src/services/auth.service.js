@@ -284,58 +284,112 @@ export const forgotReset = async ({ resetToken, newPassword }) => {
 
 
 //-------------------------------CRUD-------------------------------
-//  Create new user
 export const createUser = async ({
-  fullName, email, password, identifyNumber, gender, phoneNumber, role, dateOfBirth, address
+  fullName,
+  email,
+  password,
+  identifyNumber,
+  gender,
+  phoneNumber,
+  role,
+  dateOfBirth,
+  address,
 }) => {
   try {
-    const passwordHash = await bcrypt.hash(password, 10);
+    const error = {};
 
-    await User.create({
+    const exist = await User.findOne({ email });
+    if (exist) {
+      error.email = "Email is already in use";
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+={}[\]|\\:;"'<>,.?/~`]).{8,}$/;
+
+    if (!passwordRegex.test(password)) {
+      error.password =
+        "Password must be at least 8 characters and include lowercase, uppercase, number, and special character";
+    }
+
+    if (!mongoose.isValidObjectId(role)) {
+      error.role = "Invalid Role";
+    }
+
+    const passwordHash =  await bcrypt.hash(password, 10);
+
+    const user = new User({
       fullName,
       email,
       passwordHash,
       identifyNumber,
       phoneNumber,
       gender,
-      role,           
+      role,
       address,
       dateOfBirth,
     });
-    return { message: "User created successfully" };
-    
-  } catch (err) {
-    const error = {};
-    let status = 400;
-    let message = "Validation failed";
 
-    if (err?.name === "ValidationError" && err.errors) {
-      for (const [field, e] of Object.entries(err.errors)) {
-        error[field] = e.message || "Invalid value";
+    // 🔹 Validate schema cục bộ (không insert)
+    const validationErr = user.validateSync();
+    if (validationErr?.errors) {
+      for (const [field, e] of Object.entries(validationErr.errors)) {
+        // ✅ Bắt lỗi "CastError" và viết lại thông báo thân thiện
+        if (e.name === "CastError") {
+          if (field === "role") {
+            error[field] = "Invalid role ID format";
+          } else if (field === "dateOfBirth") {
+            error[field] = "dateOfBirth must be in YYYY-MM-DD format";
+          } else {
+            error[field] = `Invalid value for ${field}`;
+          }
+        } else {
+          error[field] = e.message || "Invalid value";
+        }
       }
     }
-    // Trùng unique
-    else if (err?.code === 11000) {
-      Object.keys(err.keyValue || {}).forEach(k => {
-        error[k] = `${k} is already in use`;
-      });
-      status = 409;
-      message = "Conflict";
-    }
-    // role sai 
-    else if (err?.name === "CastError") {
-      error[err.path || "id"] = `Invalid ${err.path || "id"}`;
-    }
-    else {
-      throw err;
+
+    // 🔹 Nếu có lỗi => ném ra
+    if (Object.keys(error).length > 0) {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = error;
+      throw e;
     }
 
-    const e = new Error(message);
-    e.status = status; 
-    e.error = error;     
-    throw e;
+    // 🔹 Nếu hợp lệ => lưu DB thật
+    await user.save();
+
+    return { message: "User created successfully" };
+  } catch (err) {
+    // ✅ Bắt lỗi duplicate key (email trùng, v.v.)
+    if (err?.code === 11000) {
+      const e = new Error("Conflict");
+      e.status = 409;
+      e.error = {};
+      Object.keys(err.keyValue || {}).forEach((k) => {
+        e.error[k] = `${k} is already in use`;
+      });
+      throw e;
+    }
+
+    // ✅ Bắt lỗi CastError phát sinh ngoài validateSync (nếu có)
+    if (err?.name === "CastError") {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = {};
+      if (err.path === "role") {
+        e.error.role = "Invalid role ID format";
+      } else if (err.path === "dateOfBirth") {
+        e.error.dateOfBirth = "dateOfBirth must be in YYYY-MM-DD format";
+      } else {
+        e.error[err.path] = `Invalid value for ${err.path}`;
+      }
+      throw e;
+    }
+
+    throw err;
   }
 };
+
 
 export const updateUser = async (
   id,

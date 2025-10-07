@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import * as auth from "../services/auth.service.js";
 import { getCryptor } from "../ultis/CryptrKey.js";
+import User from "../models/User.js";
 
 export const COOKIE_NAME = "token";
 const ONE_DAY = 1000 * 60 * 60 * 24;
@@ -43,7 +44,7 @@ export const postLogin = async (req, res, next) => {
 
 // LOGOUT
 export const postLogout = async (req, res) => {
-  res.cookie(COOKIE_NAME, "", {
+  res.cookie(COOKIE_NAME, "", { 
     ...baseCookieOpts,
     maxAge: 0,
     expires: new Date(0),
@@ -100,33 +101,13 @@ export const putChangePassword = async (req, res, next) => {
 //CRUD
 export const postCreateUser = async (req, res, next) => {
   try {
-    const {
-      fullName,
-      email,
-      password,
-      identifyNumber,
-      phoneNumber,
-      gender,
-      role,
-      dateOfBirth,
-      address,
-    } = req.body ?? {};
-    const message = await auth.createUser({
-      fullName,
-      email,
-      password,
-      identifyNumber,
-      phoneNumber,
-      gender,
-      role,
-      dateOfBirth,
-      address,
-    });
-    res.json({ message });
+    const result = await auth.createUser(req.body);
+    res.json(result);
   } catch (error) {
     next(error);
   }
 };
+
 
 export const putUpdateUser = async (req, res, next) => {
   try {
@@ -181,7 +162,7 @@ export const getUserById= async(req, res, next) => {
     const { id } = req.params;
     if (!id || id.trim() === '') 
       throw new Errors.status(401).json("Id is null")
-    const data = await User.findById(id?.trim()).select('-passwordHash').populate('role');
+    const data = await User.findById(id).select('-passwordHash').populate('role');
     return res.json({ success: true, data });
   } catch (err) {
     next(err);
