@@ -1,6 +1,6 @@
 export interface I_SlidePanel {
   open(): void;
-  close(renderOffDelay: number): void;
+  close(renderOffDelay?: number): void;
   toggleFullscreen(): void;
 
   toggle(): void;
