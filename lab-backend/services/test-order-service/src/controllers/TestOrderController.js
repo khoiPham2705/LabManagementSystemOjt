@@ -37,7 +37,7 @@ export const updateTestOrder = async (req, res) => {
         const result = await testOrderService.updateTestOrderService(req.params.id, req.body);
         res.json({ message: "Test Order updated successfully", record: updateTestOrder });
     } catch (err) {
-
+        res.json({ message: "Test order not found"});
         res.status(400).json({ error: err.message });
     }
 };
