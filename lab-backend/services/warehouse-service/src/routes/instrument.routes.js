@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { validateObjectId } from "../middleware/errorHandler.js";
 import {
   createInstrument,
   getInstruments,
@@ -7,19 +8,10 @@ import {
   updateInstrument,
   deleteInstrument,
 } from "../controllers/instrumentController.js";
-import mongoose from "mongoose";
+
 
 const router = Router();
 
-/**
- * Middleware to validate Mongo ObjectId
- */
-const validateObjectId = (req, res, next) => {
-  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-    return res.status(400).json({ message: "Invalid ID format" });
-  }
-  next();
-};
 
 /**
  * @swagger

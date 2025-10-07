@@ -35,7 +35,7 @@ export const getReagentById = async (id) => {
  */
 export const updateReagent = async (id, data) => {
  const reagent = await Reagent.findById(id);
-  if (!reagent) throw new Error("Reagent not found");
+  if (!reagent) return null;
   const isNameChanged = data.name && data.name !== reagent.name;
   const isLotChanged = data.lotNumber && data.lotNumber !== reagent.lotNumber;
 
