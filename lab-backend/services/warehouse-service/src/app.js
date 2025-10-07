@@ -8,7 +8,7 @@ import configRoutes from "./routes/config.routes.js";
 
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
-
+import reagentHistoryRoutes from "./routes/reagentHistory.routes.js";
 export const createApp = (clientUrl) => {
   const app = express();
 
@@ -25,6 +25,7 @@ export const createApp = (clientUrl) => {
  
   app.use("/api/config", configRoutes);
   app.use('/api/instrument', instrumentRoutes );
+  app.use("/api/reagentshistory", reagentHistoryRoutes);
   // Swagger
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   
