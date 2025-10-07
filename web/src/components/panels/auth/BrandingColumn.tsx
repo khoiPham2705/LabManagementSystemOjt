@@ -19,7 +19,7 @@ export default function BrandingColumn() {
         style={{
           backgroundImage: "url('preview/stock_lab.png')",
         }}
-        className="w-full flex-1 rounded-2xl"
+        className="w-full flex-1 rounded-field"
       ></div>
 
       <div className="text-base-content text-center text-sm">

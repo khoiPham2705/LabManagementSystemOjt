@@ -5,6 +5,11 @@ import mongoose from "mongoose";
  * Create new configuration
  */
 export const createConfig = async (data) => {
+ const duplicate = await Config.findOne({ name: data.name });
+
+  if (duplicate) {
+    throw new Error("A configuration with the same name already exists");
+  }
   const config = new Config(data);
   return await config.save();
 };
@@ -27,6 +32,19 @@ export const getConfigById = async (id) => {
  * Update configuration by ID
  */
 export const updateConfig = async (id, data) => {
+  const config = await Config.findById(id);
+  if (!config) return null;
+  if (data.name && data.name !== config.name) {
+    const duplicate = await Config.findOne({
+      _id: { $ne: id },
+      name: data.name,
+    });
+
+    if (duplicate) {
+      throw new Error("A configuration with the same name already exists");
+    }
+  }
+
   return await Config.findByIdAndUpdate(id, data, { new: true });
 };
 

@@ -2,7 +2,7 @@ const img_urls = ["account_list.jpg", "role_settings.jpg", "instr_model_list.jpg
 
 const ImgProps = (index = 0) => {
   return {
-    className: "outline-1 outline-white/40 rounded-2xl brightness-70 z-0",
+    className: "outline-1 outline-white/40 rounded-field brightness-70 z-0",
     src: "/preview/" + img_urls[index],
   };
 };

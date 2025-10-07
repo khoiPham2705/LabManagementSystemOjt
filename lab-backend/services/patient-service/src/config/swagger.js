@@ -11,12 +11,12 @@ const options = {
     },
     servers: [
       {
-        url: "http://localhost:5001/api", 
+        url: `http://localhost:${process.env.PORT || 5001}/api`,
       },
     ],
   },
 
-  apis: ["./src/routes/*.js"],
+ apis: ["./patient-service/src/routes/*.js"],
 
 };
 

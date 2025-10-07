@@ -7,6 +7,7 @@ import Otp from '../models/Otp.js';
 import HttpError from '../ultis/HttpError.js';
 import { sendMail } from '../services/mail.service.js';
 import { randomBytes } from 'crypto';
+import mongoose from 'mongoose';
 const TOKEN_AGE = 60 * 60 * 24 * 7; // 7 ngày
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION_MS = 24 * 60 * 60 * 1000; // 1 ngày
@@ -132,6 +133,89 @@ export const login = async ({ email, password, remember = false }) => {
   return { token, user: sanitize(user), isPasswordExpired };
 };
 
+export const changePassword = async (id, { oldPassword, newPassword, confirmPassword }) => {
+  try {
+    if (!mongoose.isValidObjectId(id)) {
+      const e = new Error("Invalid user id");
+      e.status = 400;
+      e.error = { id: "Invalid user id" };
+      throw e;
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      const e = new Error("User not found");
+      e.status = 404;
+      e.error = { id: "User not found" };
+      throw e;
+    }
+
+    if (!oldPassword) {
+      const e = new Error("Old password is required");
+      e.status = 400;
+      e.error = { oldPassword: "Old password is required" };
+      throw e;
+    }
+
+    if (!newPassword) {
+      const e = new Error("New password is required");
+      e.status = 400;
+      e.error = { newPassword: "New password is required" };
+      throw e;
+    }
+
+    if (!confirmPassword) {
+      const e = new Error("Confirm password is required");
+      e.status = 400;
+      e.error = { confirmPassword: "Confirm password is required" };
+      throw e;
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+={}[\]|\\:;"'<>,.?/~`]).{8,}$/;
+
+    if (!passwordRegex.test(newPassword) || newPassword.length < 8) {
+     const e = new Error("Password must include lowercase, uppercase, number, and special character");
+     e.status = 400;
+     e.error = { newPassword: "Password must be at least 8 character and include lowercase, uppercase, number, and special character" };
+     throw e;
+    }
+
+
+    const isCorrectOld = await bcrypt.compare(oldPassword, user.passwordHash);
+    if (!isCorrectOld) {
+      const e = new Error("Old password is incorrect");
+      e.status = 400;
+      e.error = { oldPassword: "Old password is incorrect" };
+      throw e;
+    }
+
+    if (newPassword !== confirmPassword) {
+      const e = new Error("Passwords do not match");
+      e.status = 400;
+      e.error = { confirmPassword: "Confirm password does not match new password" };
+      throw e;
+    }
+
+    const isSame = await bcrypt.compare(newPassword, user.passwordHash);
+    if (isSame) {
+      const e = new Error("New password must be different from old password");
+      e.status = 400;
+      e.error = { newPassword: "New password must be different from old password" };
+      throw e;
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.passwordChangedAt = new Date();
+    await user.save();
+
+    return { message: "Password updated successfully" };
+  } catch (err) {
+    if (err?.status && err?.error) throw err;
+    throw err;
+  }
+};
+
+
 
 //Forgot password
 export const forgotPassword = async ({ email }) => {
@@ -202,27 +286,202 @@ export const forgotReset = async ({ resetToken, newPassword }) => {
 
 
 //-------------------------------CRUD-------------------------------
-//  Create new user
 export const createUser = async ({
-  fullName, email, password, identifyNumber, gender, phoneNumber, role, dateOfBirth, address
+  fullName,
+  email,
+  password,
+  identifyNumber,
+  gender,
+  phoneNumber,
+  role,
+  dateOfBirth,
+  address,
 }) => {
   try {
-    const passwordHash = await bcrypt.hash(password, 10);
+    const error = {};
 
-    await User.create({
+    const exist = await User.findOne({ email });
+    if (exist) {
+      error.email = "Email is already in use";
+    }
+
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+={}[\]|\\:;"'<>,.?/~`]).{8,}$/;
+
+    if (!passwordRegex.test(password)) {
+      error.password =
+        "Password must be at least 8 characters and include lowercase, uppercase, number, and special character";
+    }
+
+    if (!mongoose.isValidObjectId(role)) {
+      error.role = "Invalid Role";
+    }
+
+    const passwordHash =  await bcrypt.hash(password, 10);
+
+    const user = new User({
       fullName,
       email,
       passwordHash,
       identifyNumber,
       phoneNumber,
       gender,
-      role,           
+      role,
       address,
       dateOfBirth,
     });
+
+    // 🔹 Validate schema cục bộ (không insert)
+    const validationErr = user.validateSync();
+    if (validationErr?.errors) {
+      for (const [field, e] of Object.entries(validationErr.errors)) {
+        // ✅ Bắt lỗi "CastError" và viết lại thông báo thân thiện
+        if (e.name === "CastError") {
+          if (field === "role") {
+            error[field] = "Invalid role ID format";
+          } else if (field === "dateOfBirth") {
+            error[field] = "dateOfBirth must be in YYYY-MM-DD format";
+          } else {
+            error[field] = `Invalid value for ${field}`;
+          }
+        } else {
+          error[field] = e.message || "Invalid value";
+        }
+      }
+    }
+
+    // 🔹 Nếu có lỗi => ném ra
+    if (Object.keys(error).length > 0) {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = error;
+      throw e;
+    }
+
+    // 🔹 Nếu hợp lệ => lưu DB thật
+    await user.save();
+
     return { message: "User created successfully" };
-    
   } catch (err) {
+    // ✅ Bắt lỗi duplicate key (email trùng, v.v.)
+    if (err?.code === 11000) {
+      const e = new Error("Conflict");
+      e.status = 409;
+      e.error = {};
+      Object.keys(err.keyValue || {}).forEach((k) => {
+        e.error[k] = `${k} is already in use`;
+      });
+      throw e;
+    }
+
+    // ✅ Bắt lỗi CastError phát sinh ngoài validateSync (nếu có)
+    if (err?.name === "CastError") {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = {};
+      if (err.path === "role") {
+        e.error.role = "Invalid role ID format";
+      } else if (err.path === "dateOfBirth") {
+        e.error.dateOfBirth = "dateOfBirth must be in YYYY-MM-DD format";
+      } else {
+        e.error[err.path] = `Invalid value for ${err.path}`;
+      }
+      throw e;
+    }
+
+    throw err;
+  }
+};
+
+
+export const updateUser = async (
+  id,
+  { fullName, email, identifyNumber, gender, phoneNumber, dateOfBirth, address }
+) => {
+  //Trong SRS không có udpate trường Role
+  try {
+    if (!mongoose.isValidObjectId(id)) {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = { id: "Invalid id" };
+      throw e;
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      const e = new Error("User not found");
+      e.status = 404;
+      e.error = { id: "User not found" };
+      throw e;
+    }
+
+    if (email !== undefined && email !== user.email) {
+      const normalizedEmail = String(email).trim().toLowerCase();
+      const exists = await User.exists({
+        email: normalizedEmail,
+        _id: { $ne: user._id },
+      });
+      if (exists) {
+        const e = new Error("Conflict");
+        e.status = 409;
+        e.error = { email: "email is already in use" };
+        throw e;
+      }
+      user.email = normalizedEmail;
+    }
+
+    if (fullName !== undefined)       user.fullName       = String(fullName).trim();
+    if (identifyNumber !== undefined) user.identifyNumber = String(identifyNumber).trim();
+    if (gender !== undefined)         user.gender         = gender;
+    if (phoneNumber !== undefined)    user.phoneNumber    = String(phoneNumber).trim();
+    if (address !== undefined)        user.address        = String(address).trim();
+
+    const manualErrors = {};
+    let hasValidDOBToAssign = false;
+    let parsedDOB;
+
+    if (dateOfBirth !== undefined) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
+        manualErrors.dateOfBirth = "dateOfBirth must be in YYYY-MM-DD format";
+      } else {
+        parsedDOB = new Date(dateOfBirth);
+        if (isNaN(parsedDOB.getTime())) {
+          manualErrors.dateOfBirth = "dateOfBirth is invalid date";
+        } else {
+          hasValidDOBToAssign = true;
+        }
+      }
+    }
+
+    try {
+      await user.validate();
+    } catch (ve) {
+      if (ve?.name === "ValidationError" && ve.errors) {
+        for (const [field, e] of Object.entries(ve.errors)) {
+          if (!manualErrors[field]) {
+            manualErrors[field] = e.message || "Invalid value";
+          }
+        }
+      } else {
+        throw ve;
+      }
+    }
+
+    if (Object.keys(manualErrors).length > 0) {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = manualErrors;
+      throw e;
+    }
+
+    if (hasValidDOBToAssign) {
+      user.dateOfBirth = parsedDOB;
+    }
+
+    await user.save();
+    return { message: "User updated successfully" };
+  } catch (err) {
+    if (err?.error && err?.status) throw err;
+
     const error = {};
     let status = 400;
     let message = "Validation failed";
@@ -231,26 +490,25 @@ export const createUser = async ({
       for (const [field, e] of Object.entries(err.errors)) {
         error[field] = e.message || "Invalid value";
       }
-    }
-    // Trùng unique
-    else if (err?.code === 11000) {
-      Object.keys(err.keyValue || {}).forEach(k => {
+    } else if (err?.code === 11000) {
+      Object.keys(err.keyValue || {}).forEach((k) => {
         error[k] = `${k} is already in use`;
       });
       status = 409;
       message = "Conflict";
-    }
-    // role sai 
-    else if (err?.name === "CastError") {
-      error[err.path || "id"] = `Invalid ${err.path || "id"}`;
-    }
-    else {
+    } else if (err?.name === "CastError") {
+      if (err.path === "dateOfBirth") {
+        error.dateOfBirth = "dateOfBirth must be in YYYY-MM-DD format";
+      } else {
+        error[err.path || "id"] = `Invalid ${err.path || "id"}`;
+      }
+    } else {
       throw err;
     }
 
     const e = new Error(message);
-    e.status = status; 
-    e.error = error;     
+    e.status = status;
+    e.error = error;
     throw e;
   }
 };

@@ -14,6 +14,8 @@ import type {
   T_UserDetails,
 } from "./type";
 
+import { getEncryptor } from "@utils/cryptor";
+
 export default class IAMProvider implements I_IAMProvider {
   private emitter = new EventEmitter();
 

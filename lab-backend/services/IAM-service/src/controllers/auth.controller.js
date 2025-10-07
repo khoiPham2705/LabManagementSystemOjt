@@ -1,5 +1,7 @@
+import mongoose from "mongoose";
 import * as auth from "../services/auth.service.js";
 import { getCryptor } from "../ultis/CryptrKey.js";
+import User from "../models/User.js";
 
 export const COOKIE_NAME = "token";
 const ONE_DAY = 1000 * 60 * 60 * 24;
@@ -42,7 +44,7 @@ export const postLogin = async (req, res, next) => {
 
 // LOGOUT
 export const postLogout = async (req, res) => {
-  res.cookie(COOKIE_NAME, "", {
+  res.cookie(COOKIE_NAME, "", { 
     ...baseCookieOpts,
     maxAge: 0,
     expires: new Date(0),
@@ -56,7 +58,6 @@ export const getMe = async (req, res) => {
   return res.json({ user: req.user });
 };
 
-//======================================================================
 // Forgot password - send OTP
 export const postForgetPassword = async (req, res, next) => {
   try {
@@ -78,35 +79,72 @@ export const postVerifyOTP = async (req, res, next) => {
   }
 };
 
+export const putChangePassword = async (req, res, next) => {
+  try {
+    const  id  = req.user.id;
+    const { oldPassword, newPassword, confirmPassword } = req.body ?? {};
+    const result = await auth.changePassword(id, { oldPassword, newPassword, confirmPassword });
+    return res.json(result);
+  } catch (err) {
+    if (err?.error) {
+      return res.status(err.status || 400).json({
+        message: err.message,
+        error: err.error
+      });
+    }
+    next(err);
+  }
+};
+
+
 //======================================================================
 //CRUD
 export const postCreateUser = async (req, res, next) => {
   try {
-    const {
-      fullName,
-      email,
-      password,
-      identifyNumber,
-      phoneNumber,
-      gender,
-      role,
-      dateOfBirth,
-      address,
-    } = req.body ?? {};
-    const message = await auth.createUser({
-      fullName,
-      email,
-      password,
-      identifyNumber,
-      phoneNumber,
-      gender,
-      role,
-      dateOfBirth,
-      address,
-    });
-    res.json({ message });
+    const result = await auth.createUser(req.body);
+    res.json(result);
   } catch (error) {
     next(error);
+  }
+};
+
+
+export const putUpdateUser = async (req, res, next) => {
+  try {
+    const { id } = req.params || {};
+    if (!id) {
+      return res.status(400).json({
+        message: "Validation failed",
+        error: { id: "User id is required" }
+      });
+    }
+
+    const updates = {};
+    if (req.body.fullName !== undefined)      
+      updates.fullName= req.body.fullName;
+    if (req.body.email !== undefined)         
+      updates.email = req.body.email;
+    if (req.body.identifyNumber !== undefined)
+      updates.identifyNumber = req.body.identifyNumber;
+    if (req.body.phoneNumber !== undefined)   
+      updates.phoneNumber = req.body.phoneNumber;
+    if (req.body.gender !== undefined)        
+      updates.gender = req.body.gender;
+    if (req.body.dateOfBirth !== undefined)   
+      updates.dateOfBirth = req.body.dateOfBirth;
+    if (req.body.address !== undefined)       
+      updates.address = req.body.address;
+
+    const result = await auth.updateUser(id, updates);
+    return res.json(result);
+  } catch (err) {
+    if (err?.error) {
+      return res.status(err.status || 400).json({
+        message: err.message || "Validation failed",
+        error: err.error
+      });
+    }
+    next(err);
   }
 };
 
@@ -119,12 +157,27 @@ export const getAllUser = async (req, res, next) => {
   }
 };
 
-export const getUserById= async(req, res, next) => {
+export const getUserById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!id || id.trim() === '') 
-      throw new Errors.status(401).json("Id is null")
-    const data = await User.findById(id?.trim()).select('-passwordHash').populate('role');
+
+    if (!mongoose.isValidObjectId(id)) {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = { id: "Invalid ID format" };
+      throw e;
+    }
+
+    const data = await User.findById(id)
+      .select("-passwordHash")
+      .populate("role");
+
+    if (!data) {
+      const e = new Error("User not found");
+      e.status = 404;
+      throw e;
+    }
+
     return res.json({ success: true, data });
   } catch (err) {
     next(err);

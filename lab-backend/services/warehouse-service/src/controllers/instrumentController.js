@@ -38,7 +38,7 @@ export const getInstruments = async (req, res) => {
 };
 
 /**
- * Update instrument (generic)
+ * Update instrument
  */
 export const updateInstrument = async (req, res) => {
   try {
@@ -69,7 +69,8 @@ export const changeMode = async (req, res) => {
  */
 export const deleteInstrument = async (req, res) => {
   try {
-    await instrumentService.deleteInstrument(req.params.id);
+   const deleted = await instrumentService.deleteInstrument(req.params.id);
+   if(!deleted) return res.status(404).json({ message: " Instrument not found" });
     res.json({ message: "Instrument deleted" });
   } catch (err) {
     res.status(400).json({ message: err.message });

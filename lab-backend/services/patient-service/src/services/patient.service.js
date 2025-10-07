@@ -20,7 +20,7 @@ export const getPatientByIdService = async (id) => {
 
 // Update
 export const updatePatientService = async (id, data) => {
-    const patient = await Patient.findByIdAndUpdate(id, data, { new: true });
+    const patient = await Patient.findByIdAndUpdate(id, data, { new: true, runValidators: true });
     if (!patient) throw new Error("Patient not found");
     return patient;
 };

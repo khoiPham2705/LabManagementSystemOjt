@@ -51,14 +51,17 @@ export type T_Subscription = { unsubscribe(): void };
 
 export type T_CreateUserProps = {
   fullName: string;
+  dateOfBirth: string;
+  gender: string;
+
+  identifyNumber: string;
+  phoneNumber: string;
+
+  address: string;
+
   email: string;
   password: string;
-  identifyNumber: string;
-  gender: string;
-  phoneNumber: string;
   role: string;
-  dateOfBirth: string;
-  address: string;
 };
 
 export interface T_Page<T> {

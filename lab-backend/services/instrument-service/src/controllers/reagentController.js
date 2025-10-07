@@ -1,5 +1,5 @@
 import * as reagentService from "../services/reagent.service.js";
-
+import mongoose from "mongoose";
 export const createReagent = async (req, res) => {
   try {
     const saved = await reagentService.createReagent(req.body);
@@ -23,7 +23,7 @@ export const getReagentById = async (req, res) => {
     const reagent = await reagentService.getReagentById(req.params.id);
     if (!reagent) return res.status(404).json({ message: "Reagent not found" });
     res.json(reagent);
-  } catch (err) {
+  } catch (err){
     res.status(400).json({ message: err.message });
   }
 };
@@ -51,12 +51,30 @@ export const deleteReagent = async (req, res) => {
 export const getReagentsByIdsController = async (req, res) => {
   try {
     const { ids } = req.body;
+ if (typeof ids === "string") {
+      ids = ids
+        .split(",")                 
+        .map((id) => id.trim())   
+        .filter((id) => id.length); 
+    }
+
     if (!Array.isArray(ids) || ids.length === 0) {
-      return res.status(400).json({ message: "ids array is required" });
+      return res.status(400).json({ message: "Ids array is required" });
+    }
+    //Check if user input invalid id
+    const invalidIds = ids.filter(
+      (id) => !id || !mongoose.Types.ObjectId.isValid(id)
+    );
+
+    if (invalidIds.length > 0) {
+      return res
+        .status(400)
+        .json({ message: "Reagent not found" });
     }
     const reagents = await reagentService.getReagentsByIds(ids);
     res.json(reagents);
-  } catch (err) {
+  } catch (err){
     res.status(500).json({ message: err.message });
   }
 };
+
