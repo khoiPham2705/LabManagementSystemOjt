@@ -8,6 +8,7 @@ import ApplicationRoutes from "@routes/index";
 
 import { useAppData } from "@services/data/context";
 import { useSettings } from "@services/settings/context";
+import { importFont } from "@utils/fonts";
 import { useEffect } from "react";
 
 function App() {
@@ -21,7 +22,11 @@ function App() {
   }
 
   function handleFontChange(value: string) {
-    document.documentElement.style.fontFamily = value;
+    if (!value.startsWith("var")) {
+      importFont(value);
+    }
+
+    document.body.style.fontFamily = value;
   }
 
   function handleFontSize(value: string) {

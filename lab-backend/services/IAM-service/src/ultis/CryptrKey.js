@@ -10,11 +10,13 @@ export function getCryptor(expiresAfterSecond = 3) {
   return {
     key,
     encrypt(str) {
+      return btoa(str);
       return (
         btoa(`${str}@${key}`).slice(0, -1).split("").reverse().join("") + "="
       );
     },
     decrypt(raw = "") {
+      return atob(raw);
       const str = atob(raw.slice(0, -1).split("").reverse().join("") + "=");
       const [pass, fixed, rotate] = str.split("@");
 

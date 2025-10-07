@@ -64,7 +64,7 @@ export function useSlideProps(openDef = false): I_SlidePanel {
   return value;
 }
 
-function useSlidePanel() {
+export function useSlidePanel() {
   const data = useContext(SlidePanelContext);
 
   if (!data) {

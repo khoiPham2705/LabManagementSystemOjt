@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 
+import { SlidePanelHeader } from "@components/slide-panels/SlidePanelHeader";
 import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
 
 import { useSettings } from "@services/settings/context";
 import type { I_Configuration } from "@services/settings/type";
-
-import { SlidePanelHeader } from "./utils";
 
 export default function SettingsSlidePanel() {
   const settings = useSettings();

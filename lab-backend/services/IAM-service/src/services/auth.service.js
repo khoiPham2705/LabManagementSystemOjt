@@ -312,9 +312,6 @@ export const createUser = async ({
         "Password must be at least 8 characters and include lowercase, uppercase, number, and special character";
     }
 
-    if (!mongoose.isValidObjectId(role)) {
-      error.role = "Invalid Role";
-    }
 
     const passwordHash =  await bcrypt.hash(password, 10);
 
@@ -330,11 +327,9 @@ export const createUser = async ({
       dateOfBirth,
     });
 
-    // 🔹 Validate schema cục bộ (không insert)
     const validationErr = user.validateSync();
     if (validationErr?.errors) {
       for (const [field, e] of Object.entries(validationErr.errors)) {
-        // ✅ Bắt lỗi "CastError" và viết lại thông báo thân thiện
         if (e.name === "CastError") {
           if (field === "role") {
             error[field] = "Invalid role ID format";
@@ -349,7 +344,6 @@ export const createUser = async ({
       }
     }
 
-    // 🔹 Nếu có lỗi => ném ra
     if (Object.keys(error).length > 0) {
       const e = new Error("Validation failed");
       e.status = 400;
@@ -357,12 +351,10 @@ export const createUser = async ({
       throw e;
     }
 
-    // 🔹 Nếu hợp lệ => lưu DB thật
     await user.save();
 
     return { message: "User created successfully" };
   } catch (err) {
-    // ✅ Bắt lỗi duplicate key (email trùng, v.v.)
     if (err?.code === 11000) {
       const e = new Error("Conflict");
       e.status = 409;
@@ -373,7 +365,6 @@ export const createUser = async ({
       throw e;
     }
 
-    // ✅ Bắt lỗi CastError phát sinh ngoài validateSync (nếu có)
     if (err?.name === "CastError") {
       const e = new Error("Validation failed");
       e.status = 400;
