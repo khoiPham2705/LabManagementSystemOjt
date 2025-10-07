@@ -17,9 +17,13 @@ export type T_CompLoader = {
 };
 
 export type T_Data<T, E = any> = {
-  state: "loading" | "error" | "done";
+  state: "reloading" | "loading" | "error" | "done";
   data: T | null;
   error: E | null;
 };
 
-export type T_Context = { data: T_Data<any> | null; reload(): Date; timestamp: Date };
+export type T_Context = {
+  data: T_Data<any> | null;
+  reload(reloading?: boolean): string; // ISO Timestamp (-RELOAD);
+  timestamp: string; // ISO Timestamp (-RELOAD);
+};

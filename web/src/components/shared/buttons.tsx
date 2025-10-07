@@ -10,7 +10,7 @@ type T_Props = {
 export function Button(props: T_Props) {
   const { children, className = "", loading, loadingPlaceholder, icon, ...rest } = props;
 
-  const clss = ["btn h-auto font-[400]", className];
+  const clss = ["btn h-auto font-[400] shadow-md", className];
 
   if (loading) {
     clss.push("btn-disabled");

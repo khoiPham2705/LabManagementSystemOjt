@@ -102,7 +102,7 @@ const CLSS = {
   t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll",
 
   hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100",
-  hrc: "h-full border-r-1 border-base-content/10",
+  hrc: "h-full border-r-1 border-base-content/10 line-clamp-1",
 
   r: "flex hover:bg-base-content/20 p-2 rounded-group",
   rc: "min-w-0 whitespace-nowrap line-ellipsis overflow-hidden",
@@ -264,8 +264,12 @@ export function MyTable<T>(props: T_TableProps<T>) {
       <div className={merge(CLSS.t, className)} ref={selfRef} tabIndex={0}>
         <div className="section-body overflow-y-scroll flex-1">
           <div className={merge(CLSS.hr, headerClassName)}>
-            {headers.map(({ children, className, ...rest }) => (
-              <div {...rest} className={merge(CLSS.hrc, className, columnClassName)}>
+            {headers.map(({ children, className, ...rest }, i) => (
+              <div
+                {...rest}
+                className={merge(CLSS.hrc, className, columnClassName)}
+                key={"h-col" + i}
+              >
                 {children}
               </div>
             ))}
@@ -289,14 +293,16 @@ export function MyTable<T>(props: T_TableProps<T>) {
                 onClick={(e) => handleRowClick(e, rowIndex)}
                 onDoubleClickCapture={(e) => handleRowDoubleClick(e, rowIndex)}
                 onContextMenu={(e) => handleRowContextMenu(e, rowIndex)}
+                key={"r-" + rowIndex}
               >
-                {columns.map(({ className, render, style, width, ...rest }) => (
+                {columns.map(({ className, render, style, width, ...rest }, colIndex) => (
                   <div
                     {...getWidthAndMergeWithDefaults(width, {
                       className: merge(CLSS.rc, className, columnClassName),
                       style,
                     })}
                     {...rest}
+                    key={"r-col-" + colIndex}
                   >
                     <div className={merge(CLSS.rccw, "")}>{render(item, rowIndex)}</div>
                   </div>
