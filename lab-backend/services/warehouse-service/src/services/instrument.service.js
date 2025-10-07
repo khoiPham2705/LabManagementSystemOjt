@@ -3,7 +3,7 @@ import instrumentClient from "../clients/instrumentClient.js";
 import {validateArrayObjectIds} from "../middleware/errorHandler.js"
 /**
  * convert Mongoose document to JS object using toObject();
- * 
+ * reagents: []
  */
 const attachReagents = (instrument, reagents) => {
 const instrumentObj = instrument.toObject({virtuals: true});

@@ -25,7 +25,7 @@ export const createApp = (clientUrl) => {
  
   app.use("/api/config", configRoutes);
   app.use('/api/instrument', instrumentRoutes );
-  app.use("/api/reagents/history", reagentHistoryRoutes);
+  app.use("/api/reagentshistory", reagentHistoryRoutes);
   // Swagger
   app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   
