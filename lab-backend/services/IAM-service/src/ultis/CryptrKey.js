@@ -11,25 +11,24 @@ export function getCryptor(expiresAfterSecond = 3) {
     key,
     encrypt(str) {
       return (
-        // btoa(`${str}@${key}`).slice(0, -1).split("").reverse().join("") + "="
-        str
+        btoa(`${str}@${key}`).slice(0, -1).split("").reverse().join("") + "="
       );
     },
     decrypt(raw = "") {
-      // const str = atob(raw.slice(0, -1).split("").reverse().join("") + "=");
-      // const [pass, fixed, rotate] = str.split("@");
+      const str = atob(raw.slice(0, -1).split("").reverse().join("") + "=");
+      const [pass, fixed, rotate] = str.split("@");
 
-      // if (keyFixed !== fixed) {
-      //   throw new Error("$F_INVALID");
-      // }
+      if (keyFixed !== fixed) {
+        throw new Error("$F_INVALID");
+      }
 
-      // const diff = new Date().getTime() - parseInt(rotate);
+      const diff = new Date().getTime() - parseInt(rotate);
 
-      // if (diff <= 0 || diff > expiresAfterSecond * 1000) {
-      //   throw new Error("$R_INVALID");
-      // }
+      if (diff <= 0 || diff > expiresAfterSecond * 1000) {
+        throw new Error("$R_INVALID");
+      }
 
-      return raw;
+      return pass;
     },
   };
 }
