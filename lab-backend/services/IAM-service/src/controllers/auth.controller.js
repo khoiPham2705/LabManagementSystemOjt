@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import * as auth from "../services/auth.service.js";
 import { getCryptor } from "../ultis/CryptrKey.js";
 
@@ -56,7 +57,6 @@ export const getMe = async (req, res) => {
   return res.json({ user: req.user });
 };
 
-//======================================================================
 // Forgot password - send OTP
 export const postForgetPassword = async (req, res, next) => {
   try {
@@ -77,6 +77,24 @@ export const postVerifyOTP = async (req, res, next) => {
     next(error);
   }
 };
+
+export const putChangePassword = async (req, res, next) => {
+  try {
+    const { id } = req.user.id;
+    const { oldPassword, newPassword, confirmPassword } = req.body ?? {};
+    const result = await auth.changePassword(id, { oldPassword, newPassword, confirmPassword });
+    return res.json(result);
+  } catch (err) {
+    if (err?.error) {
+      return res.status(err.status || 400).json({
+        message: err.message,
+        error: err.error
+      });
+    }
+    next(err);
+  }
+};
+
 
 //======================================================================
 //CRUD

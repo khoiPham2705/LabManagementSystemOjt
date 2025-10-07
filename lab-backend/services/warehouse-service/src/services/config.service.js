@@ -33,8 +33,7 @@ export const getConfigById = async (id) => {
  */
 export const updateConfig = async (id, data) => {
   const config = await Config.findById(id);
-  if (!config) throw new Error("Configuration not found");
-
+  if (!config) return null;
   if (data.name && data.name !== config.name) {
     const duplicate = await Config.findOne({
       _id: { $ne: id },

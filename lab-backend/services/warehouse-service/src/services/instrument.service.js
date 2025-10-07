@@ -1,17 +1,33 @@
 import Instrument from "../models/InstrumentData.js";
 import instrumentClient from "../clients/instrumentClient.js";
+import mongoose from "mongoose";
 /**
  * convert Mongoose document to JS object using toObject();
  * 
  */
 const attachReagents = (instrument, reagents) => {
-const instrumentObj = instrument.toObject({virtauls: true});
+const instrumentObj = instrument.toObject({virtuals: true});
 instrumentObj.reagents = reagents;
 return instrumentObj;
 
 }
 
+const validateObjectIds = (ids, fieldName) => {
+  if (!Array.isArray(ids)) {
+    throw new Error(`${fieldName} must be an array`);
+  }
 
+  if (ids.length === 0) {
+    throw new Error(`${fieldName} cannot be empty`);
+  }
+
+  const invalid = ids.filter((id) => !mongoose.Types.ObjectId.isValid(id));
+  if (invalid.length > 0) {
+    throw new Error(`Invalid ${fieldName}`);
+  }
+
+  return ids;
+};
 
 /**
  * Create a new instrument
@@ -20,11 +36,20 @@ export const createInstrument = async (instrumentData) => {
   const existing = await Instrument.findOne({ name: instrumentData.name });
   if (existing) throw new Error("Instrument with this name already exists");
 
+let reagentIds = [];
+  let configIds = [];
+
+  if (instrumentData.reagentIds) {
+    reagentIds = validateObjectIds(instrumentData.reagentIds, "reagentIds");
+  }
+
+  if (instrumentData.configIds) {
+    configIds = validateObjectIds(instrumentData.configIds, "configIds");
+  }
+  
   const instrument = new Instrument({
     name: instrumentData.name,
     status: instrumentData.status || "Ready",
-    reagentIds: instrumentData.reagentIds || [],
-    configurations: instrumentData.configIds || [],
      lastModeChange: {
     previous: null,
     new: instrumentData.status || "Ready",
@@ -99,7 +124,7 @@ export const getInstrumentById = async (id) => {
  */
 export const updateInstrument = async (id, data) => {
  const instrument = await Instrument.findById(id);
-  if (!instrument) throw new Error("Instrument not found");
+ if(!instrument) return null;
   if (data.name && data.name !== instrument.name) {
     const duplicate = await Instrument.findOne({
       _id: { $ne: id },
@@ -109,6 +134,15 @@ export const updateInstrument = async (id, data) => {
       throw new Error("Instrument with this name already exists");
     }
   }
+
+ if (data.reagentIds) {
+    data.reagentIds = validateObjectIds(data.reagentIds, "reagentIds");
+  }
+  if (data.configIds) {
+    data.configIds = validateObjectIds(data.configIds, "configIds");
+  }
+
+
   // Apply updates
   if (data.name) instrument.name = data.name;
   if (data.status) instrument.status = data.status;

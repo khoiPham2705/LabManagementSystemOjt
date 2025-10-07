@@ -1,5 +1,5 @@
 import { Router } from "express";
-import mongoose from "mongoose";
+import { validateObjectId } from "../middleware/errorHandler.js";
 import {
   createConfig,
   getConfigs,
@@ -10,13 +10,6 @@ import {
 } from "../controllers/configController.js";
 
 const router = Router();
-
-const validateObjectId = (req, res, next) => {
-  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-    return res.status(400).json({ message: "Invalid ID format" });
-  }
-  next();
-};
 
 
 /**
@@ -160,7 +153,9 @@ router.delete("/:id", validateObjectId, deleteConfig);
  *                 items:
  *                   type: string
  *                 description: Array of Configuration IDs
- *                 example: [651234abcd1234abcd5678ef, 651234abcd1234abcd5678f0]
+ *                 example:
+ *                   - "651234abcd1234abcd5678ef"
+ *                   - "651234abcd1234abcd5678f0"
  *     responses:
  *       200:
  *         description: List of found configurations
