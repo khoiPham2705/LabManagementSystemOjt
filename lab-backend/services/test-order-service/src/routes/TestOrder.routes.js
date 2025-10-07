@@ -146,6 +146,60 @@ router.get("/:id", testOrderController.getTestOrderDetail);
 /**
  * @swagger
  * /test-orders/{id}:
+ *   put:
+ *     summary: Update an existing patient test order
+ *     tags: [TestOrders]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Test order ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               patientName:
+ *                 type: string
+ *               dateOfBirth:
+ *                 type: string
+ *                 format: date
+ *               gender:
+ *                 type: string
+ *                 enum: [Male, Female]
+ *               address:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *                 format: email
+ *             example:
+ *               patientName: "Nguyen Van CDEFGH"
+ *               dateOfBirth: "2000-10-07"
+ *               gender: "Female"
+ *               address: "789 Tran Hung Dao"
+ *               phone: "09023918233"
+ *               email: "nguyenb@example.com"
+ *     responses:
+ *       200:
+ *         description: Test order updated successfully
+ *       400:
+ *         description: Invalid input data
+ *       404:
+ *         description: Test order not found
+ */
+router.put("/:id", testOrderController.updateTestOrder);
+
+
+
+/**
+ * @swagger
+ * /test-orders/{id}:
  *   delete:
  *     summary: Delete patient test order by ID
  *     tags: [TestOrders]

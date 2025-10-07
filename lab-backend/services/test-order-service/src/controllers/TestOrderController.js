@@ -27,8 +27,19 @@ export const getTestOrderDetail = async (req, res) => {
     const detail = await testOrderService.getTestOrderDetailService(req.params.id, req.user);
     res.status(200).json(detail);
   } catch (err) {
+    res.json({ message: "Test order not found"});
     res.status(404).json({ error: err.message });
   }
+};
+
+export const updateTestOrder = async (req, res) => {
+    try {
+        const result = await testOrderService.updateTestOrderService(req.params.id, req.body);
+        res.json({ message: "Test Order updated successfully", record: updateTestOrder });
+    } catch (err) {
+
+        res.status(400).json({ error: err.message });
+    }
 };
 
 export const deleteTestOrder = async (req, res) => {
@@ -36,6 +47,7 @@ export const deleteTestOrder = async (req, res) => {
     const result = await testOrderService.deleteTestOrderService(req.params.id, req.user);
     res.status(200).json(result);
   } catch (err) {
+    res.json({ message: "Test order not found"});
     res.status(404).json({ error: err.message });
   }
 };
