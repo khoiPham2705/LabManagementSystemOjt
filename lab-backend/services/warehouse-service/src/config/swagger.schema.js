@@ -65,12 +65,12 @@
  *           type: array
  *           items:
  *             type: string
- *           example: ["651234abcd1234abcd5678ef"]
+ *           example: ["651234abcd1234abcd5678ef", "651234abcd1234abcd5678ef"]
  *         configIds:
  *           type: array
  *           items:
  *             type: string
- *           example: ["651234abcd1234abcd5678ef"]
+ *           example: ["651234abcd1234abcd5678ef", "651234abcd1234abcd5678ef"]
  *
  *     Config:
  *       type: object

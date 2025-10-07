@@ -6,7 +6,7 @@ const router = Router();
 
 /**
  * @swagger
- * /api/reagents/history/supply:
+ * /api/reagentshistory/supply:
  *   post:
  *     summary: Log a new reagent supply
  *     tags: [ReagentHistory]
@@ -28,7 +28,7 @@ router.post("/supply", createReagentSupply);
 
 /**
  * @swagger
- * /api/reagents/history/usage:
+ * /api/reagentshistory/usage:
  *   post:
  *     summary: Log reagent usage
  *     tags: [ReagentHistory]
