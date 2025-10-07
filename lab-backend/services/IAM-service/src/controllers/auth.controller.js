@@ -81,7 +81,7 @@ export const postVerifyOTP = async (req, res, next) => {
 
 export const putChangePassword = async (req, res, next) => {
   try {
-    const { id } = req.user.id;
+    const  id  = req.user.id;
     const { oldPassword, newPassword, confirmPassword } = req.body ?? {};
     const result = await auth.changePassword(id, { oldPassword, newPassword, confirmPassword });
     return res.json(result);
@@ -157,12 +157,27 @@ export const getAllUser = async (req, res, next) => {
   }
 };
 
-export const getUserById= async(req, res, next) => {
+export const getUserById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!id || id.trim() === '') 
-      throw new Errors.status(401).json("Id is null")
-    const data = await User.findById(id).select('-passwordHash').populate('role');
+
+    if (!mongoose.isValidObjectId(id)) {
+      const e = new Error("Validation failed");
+      e.status = 400;
+      e.error = { id: "Invalid ID format" };
+      throw e;
+    }
+
+    const data = await User.findById(id)
+      .select("-passwordHash")
+      .populate("role");
+
+    if (!data) {
+      const e = new Error("User not found");
+      e.status = 404;
+      throw e;
+    }
+
     return res.json({ success: true, data });
   } catch (err) {
     next(err);

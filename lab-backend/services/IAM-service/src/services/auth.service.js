@@ -171,11 +171,13 @@ export const changePassword = async (id, { oldPassword, newPassword, confirmPass
       throw e;
     }
 
-    if (newPassword.length < 8) {
-      const e = new Error("New password must be at least 8 characters long");
-      e.status = 400;
-      e.error = { newPassword: "New password must be at least 8 characters long" };
-      throw e;
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_\-+={}[\]|\\:;"'<>,.?/~`]).{8,}$/;
+
+    if (!passwordRegex.test(newPassword) || newPassword.length < 8) {
+     const e = new Error("Password must include lowercase, uppercase, number, and special character");
+     e.status = 400;
+     e.error = { newPassword: "Password must be at least 8 character and include lowercase, uppercase, number, and special character" };
+     throw e;
     }
 
 
