@@ -6,6 +6,14 @@ import RouteErrorPanel from "@layouts/single/RouteErrorPanel";
 
 import type { T_Context, T_Data, T_ElementProps } from "./type";
 
+const RELOAD_PREFIX = "-RELOAD";
+
+const stamp = (reloading?: boolean) =>
+  new Date().toISOString() + (reloading ? RELOAD_PREFIX : "");
+
+const getState = (dateStr: string) =>
+  dateStr.endsWith(RELOAD_PREFIX) ? "reloading" : "loading";
+
 const CustomRouteContext = createContext<T_Context | null>(null);
 
 export function useRouteData<T>() {
@@ -45,7 +53,7 @@ export function CustomRouteElement(props: T_ElementProps) {
   const pathname = location.pathname;
 
   const [data, setData] = useState<T_Data<any> | null>(null);
-  const [timestamp, setTimestamp] = useState(new Date());
+  const [timestamp, setTimestamp] = useState(stamp());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,17 +67,23 @@ export function CustomRouteElement(props: T_ElementProps) {
       }
     }
 
-    setData({ state: "loading", error: null, data: null });
+    const state = getState(timestamp);
+
+    setData((d) => ({
+      data: state === "loading" ? null : d?.data ?? null,
+      state,
+      error: null,
+    }));
+
     load();
 
     return () => {
-      setData(null);
       controller.abort();
     };
   }, [loader, pathname, timestamp]);
 
-  const reload = useCallback(() => {
-    const newDate = new Date();
+  const reload = useCallback((reloading?: boolean) => {
+    const newDate = stamp(reloading);
     setTimestamp(newDate);
     return newDate;
   }, []);
