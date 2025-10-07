@@ -13,6 +13,21 @@ import { useCreateUserForm } from "@hooks/forms";
 import { useSlidePanel } from "@utils/slide-panel/context";
 import { parseErrorMessage } from "@utils/parsers";
 import { useRouteData } from "@utils/routes";
+import { AxiosError } from "axios";
+
+function getResError(error: any) {
+  if (error instanceof AxiosError) {
+    const { data } = error.response || {};
+
+    if ("message" in data && data.message === "Validation failed") {
+      if ("error" in data) {
+        return data.error as any;
+      }
+    }
+  }
+
+  return null;
+}
 
 export default function CreateUserPanel() {
   const panel = useSlidePanel();
@@ -25,12 +40,20 @@ export default function CreateUserPanel() {
     async handleSubmit(value) {
       try {
         await auth.createUser(value);
-        toaster.success("Create user successfully!");
 
+        toaster.success("Create user successfully!");
         panel.close();
+
         // Reloading panel (w/ reload tag)
         data.reload(true);
-      } catch (error) {
+      } catch (error: any) {
+        const msgErr = getResError(error);
+
+        if (msgErr) {
+          form.setError(msgErr);
+          return;
+        }
+
         toaster.error(parseErrorMessage(error));
       }
     },

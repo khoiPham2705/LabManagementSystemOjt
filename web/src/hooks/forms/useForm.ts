@@ -9,6 +9,8 @@ export type T_StateInfo = {
 export type I_StringTransformer<V = any> = (rawValue: string) => V;
 export type T_Validator<T> = (value: T) => string | null;
 
+export type T_FieldError<T extends T_ValidField> = Partial<Record<keyof T, string>>;
+
 export interface I_FormSubmitCallback<T> {
   handleSubmit?: (value: T) => Promise<void>;
 }
@@ -16,6 +18,8 @@ export interface I_FormSubmitCallback<T> {
 export interface T_UseFormData<T extends T_ValidField> {
   register<K extends keyof T>(name: K): T_StateInfo;
   submit(): Promise<void>;
+
+  setError: (props: T_FieldError<T>) => void;
 
   loading: boolean;
 }
@@ -32,7 +36,7 @@ export default function useForm<T extends T_ValidField>(
   const { defaultValues, transformers, validators } = props;
 
   const [__states, setStates] = useState<T>(defaultValues);
-  const [error, setError] = useState<Partial<Record<keyof T, string>>>({});
+  const [error, setError] = useState<T_FieldError<T>>({});
   const [loading, setLoading] = useState(false);
 
   function changeValue<K extends keyof T>(name: K, value: T[K]) {
@@ -109,6 +113,6 @@ export default function useForm<T extends T_ValidField>(
     }
   }
 
-  const data = { register, submit, loading };
+  const data = { register, submit, loading, setError };
   return data;
 }
