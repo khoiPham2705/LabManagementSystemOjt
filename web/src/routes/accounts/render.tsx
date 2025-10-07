@@ -62,7 +62,7 @@ export function AccountsRender() {
             { header: "Email Address", render: (item) => item["email"], width: "auto" },
             {
               header: "Phone Number",
-              render: (item) => "(+84)" + item.phoneNumber.slice(1),
+              render: (item) => item.phoneNumber.slice(0),
               width: "w-34",
             },
             {

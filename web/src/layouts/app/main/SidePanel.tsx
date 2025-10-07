@@ -3,6 +3,8 @@ import UserInfoActions from "@components/panels/side/UserInfoAction";
 import SidebarLogos from "@components/panels/side/SidebarLogos";
 import { useState } from "react";
 import LoginCredentialExpiration from "@components/panels/side/LoginCredentialExpiration";
+import { Button } from "@components/shared/buttons";
+import { Icon } from "@components/icons/google";
 
 const items = [
   { icon: "experiment", name: "Laboratory", path: "/laboratory" },
@@ -25,9 +27,18 @@ export default function SidePanel() {
     clss.push("mini");
   }
 
+  function toggleMini() {
+    setMiniMode((c) => !c);
+  }
+
   return (
     <div className={clss.join(" ")}>
-      <SidebarLogos />
+      <div className="flex aictr spbtw">
+        <SidebarLogos />
+        <Button className="w-10! h-10! btn-soft mr-2!" onClick={toggleMini}>
+          <Icon name="chevron_left" className={miniMode ? "-rotate-180" : ""} />
+        </Button>
+      </div>
 
       <div className="h-0.5 w-3/8 m-auto bg-base-content/10 mb-2"></div>
 
