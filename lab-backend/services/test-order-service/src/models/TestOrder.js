@@ -2,13 +2,14 @@ import mongoose from "mongoose";
 
 const TestOrderSchema = new mongoose.Schema(
     {
-        patientId: { type: mongoose.Schema.Types.ObjectId, ref: "Patient", require: true },
+        patientId: { type: mongoose.Schema.Types.ObjectId, ref: "Patient", required: true },
 
         patientName: { type: String },
         dateOfBirth: { type: Date },
         age: { type: Number },
         gender: { type: String, enum: ["Male", "Female"] },
         phone: { type: String },
+        email: { type: String, required: true },
         address: { type: String },
 
         status: {
@@ -18,22 +19,28 @@ const TestOrderSchema = new mongoose.Schema(
         },
 
 
-        testTypes: [
-            { type: String, required: true }
-        ],
+        testTypes: [{ type: String, required: true }],
 
         // Audit
-        createLog: [
+        createdBy: { type: String, required: true },
+        updatedBy: { type: String },
+        updateHistory: [
             {
-                createdBy: { type: String, required: true },
-                createdAt: { type: Date, default: Date.now },
+                updatedBy: String,
+                updatedAt: { type: Date, default: Date.now },
+                changedFields: [String],
             },
         ],
         runBy: { type: String },
         runAt: { type: Date },
 
-        comment: { type: [String], default: [] }
+        comment: { type: [String], default: [] },
 
+
+        // Soft delete
+        isDeleted: { type: Boolean, default: false },
+        deletedAt: { type: Date },
+        deletedBy: { type: String },
 
         // testResults: [
         //     { type: mongoose.Schema.Types.ObjectId, ref: "TestResult" }
