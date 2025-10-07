@@ -15,9 +15,6 @@ const instrumentSchema = new Schema(
  reagentIds: [{ type: String }],
 
 
-
-
-        // Configurations: references from warehouse-service
     configurations: [{ type: mongoose.Schema.Types.ObjectId, ref: "Config" }],
 
     lastModeChange: {

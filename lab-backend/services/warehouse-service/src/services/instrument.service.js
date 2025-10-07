@@ -1,6 +1,6 @@
 import Instrument from "../models/InstrumentData.js";
 import instrumentClient from "../clients/instrumentClient.js";
-import mongoose from "mongoose";
+import {validateArrayObjectIds} from "../middleware/errorHandler.js"
 /**
  * convert Mongoose document to JS object using toObject();
  * 
@@ -12,22 +12,6 @@ return instrumentObj;
 
 }
 
-const validateObjectIds = (ids, fieldName) => {
-  if (!Array.isArray(ids)) {
-    throw new Error(`${fieldName} must be an array`);
-  }
-
-  if (ids.length === 0) {
-    throw new Error(`${fieldName} cannot be empty`);
-  }
-
-  const invalid = ids.filter((id) => !mongoose.Types.ObjectId.isValid(id));
-  if (invalid.length > 0) {
-    throw new Error(`Invalid ${fieldName}`);
-  }
-
-  return ids;
-};
 
 /**
  * Create a new instrument
@@ -40,16 +24,18 @@ let reagentIds = [];
   let configIds = [];
 
   if (instrumentData.reagentIds) {
-    reagentIds = validateObjectIds(instrumentData.reagentIds, "reagentIds");
+    reagentIds = validateArrayObjectIds(instrumentData.reagentIds, "reagentIds");
   }
 
   if (instrumentData.configIds) {
-    configIds = validateObjectIds(instrumentData.configIds, "configIds");
+    configIds = validateArrayObjectIds(instrumentData.configIds, "configIds");
   }
   
   const instrument = new Instrument({
     name: instrumentData.name,
     status: instrumentData.status || "Ready",
+    reagentIds,
+    configurations: configIds,
      lastModeChange: {
     previous: null,
     new: instrumentData.status || "Ready",
@@ -136,10 +122,10 @@ export const updateInstrument = async (id, data) => {
   }
 
  if (data.reagentIds) {
-    data.reagentIds = validateObjectIds(data.reagentIds, "reagentIds");
+    data.reagentIds = validateArrayObjectIds(data.reagentIds, "reagentIds");
   }
   if (data.configIds) {
-    data.configIds = validateObjectIds(data.configIds, "configIds");
+    data.configIds = validateArrayObjectIds(data.configIds, "configIds");
   }
 
 
