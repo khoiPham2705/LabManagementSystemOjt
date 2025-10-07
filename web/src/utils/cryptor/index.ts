@@ -7,6 +7,7 @@ export async function getEncryptor(_expiresAfterSecond = 3) {
 
   return {
     encrypt(str: string) {
+      return btoa(str);
       return btoa(`${str}@${key}`).slice(0, -1).split("").reverse().join("") + "=";
     },
   };
