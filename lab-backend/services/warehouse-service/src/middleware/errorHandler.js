@@ -5,3 +5,20 @@ export const validateObjectId = (req, res, next) => {
   }
   next();
 };
+
+export const validateArrayObjectIds = (ids, fieldName) => {
+  if (!Array.isArray(ids)) {
+    throw new Error(`${fieldName} must be an array`);
+  }
+
+  if (ids.length === 0) {
+    throw new Error(`${fieldName} cannot be empty`);
+  }
+
+  const invalid = ids.filter((id) => !mongoose.Types.ObjectId.isValid(id));
+  if (invalid.length > 0) {
+    throw new Error(`Invalid ${fieldName}`);
+  }
+
+  return ids;
+};
