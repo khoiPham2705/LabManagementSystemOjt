@@ -12,8 +12,107 @@ const router = Router();
  *       type: apiKey
  *       in: cookie
  *       name: token
- */
 
+ *
+ *   schemas:
+ *     User:
+ *       type: object
+ *       properties:
+ *         _id:
+ *           type: string
+ *           example: "66f1f2e0c8f0a1b2c3d4e5f6"
+ *         fullName:
+ *           type: string
+ *           example: "Tran Minh Thong"
+ *         email:
+ *           type: string
+ *           format: email
+ *           example: "thong@example.com"
+ *         identifyNumber:
+ *           type: string
+ *           example: "0123456789"
+ *         phoneNumber:
+ *           type: string
+ *           example: "0983123456"
+ *         gender:
+ *           type: string
+ *           enum: [MALE, FEMALE]
+ *           example: "MALE"
+ *         role:
+ *           type: object
+ *           properties:
+ *             _id:
+ *               type: string
+ *               example: "66f1f2e0c8f0a1b2c3d4e5f7"
+ *             roleName:
+ *               type: string
+ *               example: "Admin"
+ *             roleCode:
+ *               type: string
+ *               example: "ADMIN"
+ *         dateOfBirth:
+ *           type: string
+ *           format: date
+ *           example: "1999-05-01"
+ *         address:
+ *           type: string
+ *           example: "Thu Duc, HCM"
+ *         isActive:
+ *           type: boolean
+ *           example: true
+ *         isLocked:
+ *           type: boolean
+ *           example: false
+ *         createdAt:
+ *           type: string
+ *           format: date-time
+ *           example: "2025-10-07T10:00:00.000Z"
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ *           example: "2025-10-07T10:30:00.000Z"
+ *       required:
+ *         - fullName
+ *         - email
+ *         - role
+ *         - phoneNumber
+ *         - identifyNumber
+ *         - address
+ *         - dateOfBirth
+ *         - gender
+ *
+ *     UpdateUserRequest:
+ *       type: object
+ *       properties:
+ *         fullName:
+ *           type: string
+ *         email:
+ *           type: string
+ *         phoneNumber:
+ *           type: string
+ *         gender:
+ *           type: string
+ *           enum: [MALE, FEMALE]
+ *         dateOfBirth:
+ *           type: string
+ *           format: date
+ *         address:
+ *           type: string
+ *
+ *     ErrorResponse:
+ *       type: object
+ *       properties:
+ *         message:
+ *           type: string
+ *           example: "Validation failed"
+ *         error:
+ *           type: object
+ *           additionalProperties:
+ *             type: string
+ *           example:
+ *             email: "Email is invalid"
+ *             role: "Invalid role"
+ */
 
 /**
  * @swagger
@@ -54,7 +153,6 @@ const router = Router();
  */
 router.post("/login", postLogin);
 
-
 /**
  * @swagger
  * /auth/me:
@@ -80,8 +178,6 @@ router.post("/login", postLogin);
  */
 router.get("/me", requireAuth, getMe);
 
-
-//swagger cho logout
 /**
  * @swagger
  * /auth/logout:
@@ -114,7 +210,7 @@ router.post("/logout", requireAuth, postLogout);
  *   put:
  *     tags: [Auth]
  *     summary: Change user password
- *     description: Requires the old password, new password, and confirm password. The new password must be different from the old one.
+ *     description: Requires old password, new password, and confirm password.
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -130,15 +226,12 @@ router.post("/logout", requireAuth, postLogout);
  *             properties:
  *               oldPassword:
  *                 type: string
- *                 description: Current password
  *                 example: OldPass123!
  *               newPassword:
  *                 type: string
- *                 description: New password (must be different from old)
  *                 example: NewPass456!
  *               confirmPassword:
  *                 type: string
- *                 description: Must match newPassword
  *                 example: NewPass456!
  *     responses:
  *       200:
@@ -153,33 +246,16 @@ router.post("/logout", requireAuth, postLogout);
  *                   example: Password updated successfully
  *       400:
  *         description: Validation errors
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: Validation failed
- *                 error:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
- *                   example:
- *                     oldPassword: "Old password is incorrect"
- *                     newPassword: "New password must be different from old password"
  *       401:
- *         description: Unauthorized (no valid token provided)
+ *         description: Unauthorized
  *       403:
- *         description: Forbidden (user not allowed to change password)
+ *         description: Forbidden
  */
-
 router.put("/change-password", requireAuth, putChangePassword);
 
-router.post("/forget-password",  postForgetPassword);
+router.post("/forget-password", postForgetPassword);
 router.post("/verify-otp", postVerifyOTP);
 
-// CRUD
 /**
  * @swagger
  * /auth/create-user:
@@ -207,86 +283,39 @@ router.post("/verify-otp", postVerifyOTP);
  *             properties:
  *               fullName:
  *                 type: string
- *                 example: "Tran Minh Thong"
  *               email:
  *                 type: string
  *                 format: email
- *                 example: "thong@example.com"
  *               password:
  *                 type: string
- *                 minLength: 6
  *                 example: "P@ssw0rd!"
  *               identifyNumber:
  *                 type: string
- *                 description: "9–12 digits"
  *                 example: "0123456789"
  *               gender:
  *                 type: string
  *                 enum: [MALE, FEMALE]
  *               phoneNumber:
  *                 type: string
- *                 example: "0983123456"
  *               role:
  *                 type: string
- *                 description: "Role ID (Mongo ObjectId)"
- *                 example: "66f1f2e0c8f0a1b2c3d4e5f6"
+ *                 description: Role ID (Mongo ObjectId)
  *               dateOfBirth:
  *                 type: string
  *                 format: date
- *                 example: "1999-05-01"
  *               address:
  *                 type: string
- *                 maxLength: 200
- *                 example: "Thu Duc, HCM"
  *     responses:
- *       '200':
- *         description: User created successfully 
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: "User created successfully"
- *       '400':
+ *       200:
+ *         description: User created successfully
+ *       400:
  *         description: Validation failed
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: "Validation failed"
- *                 error:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
- *                   example:
- *                     email: "Email is invalid"
- *                     password: "Password is required"
- *                     role: "Invalid role"
- *       '401':
+ *       401:
  *         description: Unauthorized
- *       '403':
- *         description: Forbidden (missing privileges)
- *       '409':
+ *       403:
+ *         description: Forbidden
+ *       409:
  *         description: Conflict (duplicate keys)
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: "Conflict"
- *                 error:
- *                   type: object
- *                   additionalProperties:
- *                     type: string
- *                   example:
- *                     email: "email is already in use"
  */
 router.post("/create-user", requireAuth, requirePrivilege("user.create"), postCreateUser);
 
@@ -295,71 +324,31 @@ router.post("/create-user", requireAuth, requirePrivilege("user.create"), postCr
  * /auth/update-user/{id}:
  *   put:
  *     tags: [CRUD]
- *     summary: Update a user's profile
+ *     summary: Update user
  *     description: Requires privilege `user.modify`.
  *     security:
- *       - cookieAuth: []       
+ *       - cookieAuth: []
  *     parameters:
  *       - name: id
  *         in: path
  *         required: true
- *         description: MongoDB ObjectId of the user
  *         schema:
  *           type: string
- *           pattern: "^[a-fA-F0-9]{24}$"
  *     requestBody:
- *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             $ref: '#/components/schemas/UpdateUserRequest'
- *           examples:
- *             valid:
- *               summary: Valid update
- *               value:
- *                 email: "newmail@example.com"
- *                 fullName: "Nguyen Van A"
- *                 dateOfBirth: "2003-01-01"
- *                 gender: "FEMALE"
- *                 phoneNumber: "0123456789"
- *                 address: "123 Nguyen Thai Son, Go Vap, HCM"
- *             invalidDate:
- *               summary: Invalid date format
- *               value:
- *                 dateOfBirth: "2003-1a"
  *     responses:
  *       200:
  *         description: Updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: "User updated successfully"
  *       400:
- *         description: Validation failed (DOB format/manual + Mongoose schema)
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ErrorResponse'
- *             examples:
- *               invalidDOBFormat:
- *                 value:
- *                   message: "Validation failed"
- *                   error:
- *                     dateOfBirth: "dateOfBirth must be in YYYY-MM-DD format"
- *       401:
- *         description: Unauthorized (missing/invalid cookie)
- *       403:
- *         description: Forbidden (missing privileges or account disabled/locked)
+ *         description: Validation failed
  *       404:
  *         description: User not found
  *       409:
- *         description: Conflict (duplicate keys)
+ *         description: Conflict
  */
-
 router.put("/update-user/:id", putUpdateUser);
 
 /**
@@ -387,6 +376,8 @@ router.put("/update-user/:id", putUpdateUser);
  *               properties:
  *                 user:
  *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Invalid ID format
  *       404:
  *         description: User not found
  *       401:
@@ -394,9 +385,8 @@ router.put("/update-user/:id", putUpdateUser);
  *       403:
  *         description: Account disabled
  */
-router.get("/getUserById/:id", requireAuth, requirePrivilege('user.view'), getUserById);
+router.get("/getUserById/:id", requireAuth, requirePrivilege("user.view"), getUserById);
 
-
-router.get("/getAllUser", requireAuth, requirePrivilege('user.view'), getAllUser); //EXAMPLE: http://localhost:5000/api/auth/getAllUser?page=1&limit=10&q=thong&roleCode=ADMIN&gender=MALE&isActive=true&sort=createdAt:desc
+router.get("/getAllUser", requireAuth, requirePrivilege("user.view"), getAllUser);
 
 export default router;
