@@ -32,10 +32,11 @@ export default function useForm<T extends T_ValidField>(
   const { defaultValues, transformers, validators } = props;
 
   const [__states, setStates] = useState<T>(defaultValues);
+  const [error, setError] = useState<Partial<Record<keyof T, string>>>({});
   const [loading, setLoading] = useState(false);
 
   function changeValue<K extends keyof T>(name: K, value: T[K]) {
-    console.log("Changing value of", name, "to", value);
+    // console.log("Changing value of", name, "to", value);
 
     setStates((val) => {
       const old = { ...val };
@@ -49,7 +50,7 @@ export default function useForm<T extends T_ValidField>(
       let value = rawValue as T[keyof T];
 
       if (transformers[name]) {
-        console.log("Found transformer for", name);
+        // console.log("Found transformer for", name);
 
         value = transformers[name](rawValue);
       }
@@ -61,11 +62,42 @@ export default function useForm<T extends T_ValidField>(
   function register(name: keyof T) {
     return {
       onValue: getValueChange(name),
+      error: error[name] ?? "",
     };
+  }
+
+  function validate() {
+    let valid = true;
+
+    const nlist = { ...error };
+
+    for (const field in validators) {
+      // console.log("Validating", field);
+
+      const validator = validators[field];
+      if (!validator) continue;
+
+      const error = validator(__states[field]) ?? "";
+
+      if (error) {
+        valid = false;
+      }
+
+      nlist[field] = error;
+    }
+
+    setError(nlist);
+
+    return valid;
   }
 
   async function submit() {
     if (!props.handleSubmit) return;
+
+    const valid = validate();
+    if (!valid) {
+      return;
+    }
 
     try {
       setLoading(true);

@@ -1,6 +1,6 @@
 import { useRouteData } from "@utils/routes";
 
-import CreateUserPanel from "@components/panels/slide-panels/CreateUserPanel";
+import CreateUserPanel from "@layouts/slide-panels/CreateUserPanel";
 
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
@@ -19,7 +19,15 @@ export function AccountsRender() {
 
   return (
     <div className="content-wrapper">
-      <div className="p-4 mt-4 flex jcend">
+      <div className="p-4 mt-4 flex aiend spbtw">
+        <div>
+          {loaded.state !== "reloading" || (
+            <div className="p-2 flex aictr gap-4 text-sm">
+              <span className="loading loading-sm"></span>
+              Syncing data with server . . .
+            </div>
+          )}
+        </div>
         <Button className="btn btn-primary py-2" icon="add" onClick={slideProps.open}>
           New User
         </Button>
@@ -50,8 +58,8 @@ export function AccountsRender() {
               },
               width: "w-28",
             },
-            { header: "Email Address", render: (item) => item["email"], width: "auto" },
             { header: "Full Name", render: (item) => item["fullName"], width: "auto" },
+            { header: "Email Address", render: (item) => item["email"], width: "auto" },
             {
               header: "Phone Number",
               render: (item) => "(+84)" + item.phoneNumber.slice(1),

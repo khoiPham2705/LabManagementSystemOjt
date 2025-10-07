@@ -18,12 +18,26 @@ const defaultValues: T_CreateUserProps = {
   role: "",
 };
 
+function notBlank(fieldName = "Field") {
+  return (v: string) => (v.length === 0 ? `${fieldName} must not be blank!` : "");
+}
+
 export default function useCreateUserForm(
   props: I_FormSubmitCallback<T_CreateUserProps>
 ) {
   const form = useForm({
     defaultValues,
-    validators: {},
+    validators: {
+      phoneNumber: notBlank("Phone number"),
+      fullName: notBlank("Full name"),
+      address: notBlank("Home address"),
+      identifyNumber: notBlank("Identify number"),
+      dateOfBirth: notBlank("Date of Birth"),
+      email: notBlank("Email address"),
+      password: notBlank("Password"),
+      gender: notBlank("Gender"),
+      role: notBlank("User Role"),
+    },
     transformers: {
       phoneNumber: (v) => removeSpaces(v),
       dateOfBirth: (v) => format(v, "MM-dd-yyyy"),

@@ -1,27 +1,44 @@
 import { SlidePanelHeader } from "@components/slide-panels/SlidePanelHeader";
 
+import { useToaster } from "@components/toaster";
 import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
 import { Input } from "@components/shared/inputs";
 import { Icon } from "@components/icons/google";
 
+import { useAppData } from "@services/data/context";
+
 import { useCreateUserForm } from "@hooks/forms";
-import type { T_CreateUserProps } from "@services/data/iam/type";
+
+import { useSlidePanel } from "@utils/slide-panel/context";
+import { parseErrorMessage } from "@utils/parsers";
+import { useRouteData } from "@utils/routes";
 
 export default function CreateUserPanel() {
-  const form = useCreateUserForm();
+  const panel = useSlidePanel();
+  const data = useRouteData();
 
-  async function onSubmitValid(data: T_CreateUserProps) {
-    console.log(data);
-  }
+  const toaster = useToaster();
+  const { auth } = useAppData();
 
-  async function onSubmitInvalid() {
-    console.error("INVALID SUBMISSION!");
-  }
+  const form = useCreateUserForm({
+    async handleSubmit(value) {
+      try {
+        await auth.createUser(value);
+        toaster.success("Create user successfully!");
 
-  async function submit() {
-    alert("Submitting info . . .");
-    form.handleSubmit(onSubmitValid, onSubmitInvalid)();
+        panel.close();
+        // Reloading panel (w/ reload tag)
+        data.reload(true);
+      } catch (error) {
+        toaster.error(parseErrorMessage(error));
+      }
+    },
+  });
+
+  async function submitPressed() {
+    // console.log("Submitting info . . .");
+    await form.submit();
   }
 
   return (
@@ -88,7 +105,7 @@ export default function CreateUserPanel() {
         <Select
           {...form.register("role")}
           label="User Role"
-          options={[{ value: "ADMIN", name: "Administrator" }]}
+          options={[{ value: "68dcec96ab506cfea0d7f52e", name: "Administrator" }]}
         />
 
         <Input
@@ -99,7 +116,11 @@ export default function CreateUserPanel() {
         />
 
         <div className="mt-8" style={{ gridColumn: "1 / -1" }}>
-          <Button className="btn-primary btn-soft py-4 w-full" onClick={submit}>
+          <Button
+            className="btn-primary btn-soft py-4 w-full"
+            onClick={submitPressed}
+            loading={form.loading}
+          >
             <Icon name="send" />
             Submit Info
           </Button>

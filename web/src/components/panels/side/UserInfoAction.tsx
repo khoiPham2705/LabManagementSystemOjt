@@ -3,7 +3,7 @@ import { Button } from "@components/shared/buttons";
 import { useToaster } from "@components/toaster";
 
 import { useAppData } from "@services/data/context";
-import SettingsSlidePanel from "../slide-panels/SettingsSlidePanel";
+import SettingsSlidePanel from "../../../layouts/slide-panels/SettingsSlidePanel";
 
 import useNav from "@hooks/useNav";
 
@@ -56,10 +56,6 @@ export default function UserInfoActions() {
     } catch (err: any) {
       toaster.error(<ErrorToast error={err} />, 5000);
     }
-  }
-
-  function nav(path: string) {
-    return () => navigate(path);
   }
 
   return (

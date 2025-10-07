@@ -11,14 +11,15 @@ type T_SelectOptions = {
   label?: string;
   state?: [string, (c: string) => void];
   className?: string;
+  error?: string;
 
   onValue?: (value: string) => void;
 };
 
-const DEF_SEL_VAL = "select_an_option";
+const DEF_SEL_VAL = "";
 
 export function Select(props: T_SelectOptions) {
-  const { options = [], disableSearch, label, className = "", onValue } = props;
+  const { options = [], disableSearch, label, className = "", onValue, error } = props;
 
   const [__value, __setValue] = props.state ?? useState(DEF_SEL_VAL);
   const [query, setQuery] = useState("");
@@ -55,7 +56,13 @@ export function Select(props: T_SelectOptions) {
       <label className="text-sm ml-1">{label}</label>
 
       <div className="dropdown dropdown-bottom dropdown-end w-full">
-        <div tabIndex={0} className="input h-9.5 m-1 w-full field cursor-default">
+        <div
+          tabIndex={0}
+          className={
+            "input h-9.5 m-1 w-full field cursor-default shadow-md" +
+            (error ? " input-error" : "")
+          }
+        >
           <div className="flex-1 text-left!">{cur ? cur.name : "Select an value"}</div>
           <Icon name="arrow_drop_down" />
         </div>
@@ -102,6 +109,10 @@ export function Select(props: T_SelectOptions) {
             );
           })}
         </div>
+      </div>
+
+      <div className="text-xs text-error pt-2">
+        <span className="">{!error || "* " + error}</span>
       </div>
     </div>
   );

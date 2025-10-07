@@ -23,7 +23,7 @@ export function useRouteData<T>() {
     throw new Error("useRouteData must be used within it's provided context!");
   }
 
-  return { ...ctx, data: ctx.data?.data as T };
+  return { ...ctx, data: ctx.data?.data as T, state: ctx.data?.state };
 }
 
 export function useRouteError() {
