@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
+
 import { Icon } from "@components/icons/google";
-import { useState } from "react";
 
 type T_Option = { name?: string; sub?: string; value: string };
 
@@ -10,15 +11,22 @@ type T_SelectOptions = {
   label?: string;
   state?: [string, (c: string) => void];
   className?: string;
+
+  onValue?: (value: string) => void;
 };
 
 const DEF_SEL_VAL = "select_an_option";
 
 export function Select(props: T_SelectOptions) {
-  const { options = [], disableSearch, label, className = "" } = props;
+  const { options = [], disableSearch, label, className = "", onValue } = props;
 
   const [__value, __setValue] = props.state ?? useState(DEF_SEL_VAL);
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (!onValue) return;
+    onValue(__value);
+  }, [__value]);
 
   function shouldAppear(_name = "", _sub = "") {
     if (disableSearch) return true;

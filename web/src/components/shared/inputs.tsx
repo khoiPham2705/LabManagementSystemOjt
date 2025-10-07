@@ -8,7 +8,11 @@ type T_TextInputProps = {
   placeholder?: string;
 
   type?: React.HTMLInputTypeAttribute;
-} & React.ComponentProps<"div">;
+
+  onChange?: React.ChangeEventHandler;
+  onInput?: React.FormEventHandler;
+  onValue?: (value: string) => void;
+} & Omit<React.ComponentProps<"div">, "onChange" | "onInput">;
 
 export function Input(props: T_TextInputProps) {
   const {
@@ -18,6 +22,9 @@ export function Input(props: T_TextInputProps) {
     icon,
     placeholder,
     className,
+    onChange,
+    onInput,
+    onValue,
     type = "text",
     ...rest
   } = props;
@@ -29,6 +36,25 @@ export function Input(props: T_TextInputProps) {
     clss.push("*:[.input]:input-error");
   }
 
+  function handleChange(e: any) {
+    handleValue(e);
+
+    if (!onChange) return;
+    onChange(e);
+  }
+
+  function handleInput(e: any) {
+    handleValue(e);
+
+    if (!onInput) return;
+    onInput(e);
+  }
+
+  function handleValue(e: any) {
+    if (!onValue) return;
+    onValue(e.target.value);
+  }
+
   return (
     <div className={clss.join(" ")} {...rest}>
       <label htmlFor={title} className="text-sm ml-1 mb-1 inline-block">
@@ -37,7 +63,13 @@ export function Input(props: T_TextInputProps) {
 
       <div className="input h-11 outline-0! w-full field">
         <div className="flex aictr pl-1">{!icon || <Icon name={icon} />}</div>
-        <input placeholder={placeholder} name={title} type={type} />
+        <input
+          placeholder={placeholder}
+          name={title}
+          type={type}
+          onChange={handleChange}
+          onInput={handleInput}
+        />
       </div>
 
       <div className="text-xs text-error pt-2">
