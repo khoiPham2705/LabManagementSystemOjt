@@ -3,9 +3,7 @@ import { Button } from "@components/shared/buttons";
 import { useToaster } from "@components/toaster";
 
 import { useAppData } from "@services/data/context";
-import SettingsSlidePanel from "../../../layouts/slide-panels/SettingsSlidePanel";
-
-import useNav from "@hooks/useNav";
+import SettingsSlidePanel from "@layouts/slide-panels/app-settings";
 
 import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel/context";
 
@@ -29,7 +27,6 @@ function ErrorToast({ error }: { error: any }) {
 
 export default function UserInfoActions() {
   const toaster = useToaster();
-  const navigate = useNav();
 
   const { auth } = useAppData();
 

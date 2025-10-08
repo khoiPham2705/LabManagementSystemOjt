@@ -1,8 +1,8 @@
-import AuthorizationPanel from "@layouts/app/auth/AuthPanel";
+import AuthorizationPanel from "@layouts/app/auth/auth-panel";
 
-import MainPanel from "@layouts/app/main/MainPanel";
-import SidePanel from "@layouts/app/main/SidePanel";
-import LoadingPanel from "@layouts/single/LoadingPanel";
+import MainPanel from "@layouts/app/main/main-panel";
+import SidePanel from "@layouts/app/main/side-panel";
+import LoadingPanel from "@layouts/single/loading-panel";
 
 import ApplicationRoutes from "@routes/index";
 

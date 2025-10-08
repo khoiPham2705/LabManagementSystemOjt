@@ -1,8 +1,10 @@
-import NavigationOptions from "@components/panels/side/NavigationOptions";
-import UserInfoActions from "@components/panels/side/UserInfoAction";
-import SidebarLogos from "@components/panels/side/SidebarLogos";
 import { useState } from "react";
-import LoginCredentialExpiration from "@components/panels/side/LoginCredentialExpiration";
+
+import LoginCredentialExpiration from "@components/panels/side/credential-expiration";
+import NavigationOptions from "@components/panels/side/navigate-options";
+import UserInfoActions from "@components/panels/side/user-info-actions";
+import SidebarLogos from "@components/panels/side/sidebar-logo";
+
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
 

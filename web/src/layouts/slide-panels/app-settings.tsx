@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { SlidePanelHeader } from "@components/slide-panels/SlidePanelHeader";
+import SlidePanelHeader from "@components/slide-panels/sp-header";
+
 import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
