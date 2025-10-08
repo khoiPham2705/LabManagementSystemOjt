@@ -1,4 +1,6 @@
-import { SlidePanelHeader } from "@components/slide-panels/SlidePanelHeader";
+import { AxiosError } from "axios";
+
+import SlidePanelHeader from "@components/slide-panels/sp-header";
 
 import { useToaster } from "@components/toaster";
 import { Select } from "@components/shared/selects";
@@ -10,10 +12,9 @@ import { useAppData } from "@services/data/context";
 
 import { useCreateUserForm } from "@hooks/forms";
 
-import { useSlidePanel } from "@utils/slide-panel/context";
 import { parseErrorMessage } from "@utils/parsers";
+import { useSlidePanel } from "@utils/slide-panel/context";
 import { useRouteData } from "@utils/routes";
-import { AxiosError } from "axios";
 
 function getResError(error: any) {
   if (error instanceof AxiosError) {

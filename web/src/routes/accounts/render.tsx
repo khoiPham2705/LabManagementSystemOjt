@@ -1,18 +1,17 @@
-import { useRouteData } from "@utils/routes";
+import CreateUserPanel from "@layouts/slide-panels/create-user";
 
-import CreateUserPanel from "@layouts/slide-panels/CreateUserPanel";
-
+import { FilterButton, SearchInput } from "@components/search";
+import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
-import { MyTable } from "@components/shared/tables";
 
 import type { T_Page, T_UserDetails } from "@services/data/iam/type";
 
 import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel/context";
+import { useRouteData } from "@utils/routes";
+import { parsePhoneNum } from "@utils/parsers";
 
 import { calculateAge, format } from "./utils";
-import { parsePhoneNum } from "@utils/parsers";
-import { SearchInput } from "@components/shared/inputs";
 
 export function AccountsRender() {
   const slideProps = useSlideProps();

@@ -1,6 +1,6 @@
 import { Icon } from "@components/icons/google";
 
-export function SlidePanelHeader({
+export default function SlidePanelHeader({
   icon,
   title,
   description,

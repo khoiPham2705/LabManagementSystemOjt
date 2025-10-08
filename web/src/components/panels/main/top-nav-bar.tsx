@@ -1,7 +1,7 @@
 import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
 import { TabMenu } from "@components/shared/tabs";
-import useNav from "@hooks/useNav";
+import useNav from "@hooks/use-nav";
 
 import { useHeader } from "@utils/header";
 

@@ -1,7 +1,7 @@
 import { createContext, useContext, useRef } from "react";
 
-import useSelectedIndexes from "@hooks/useSelectableIndex";
-import useKeyboardSignals from "@hooks/useKeyboard";
+import useSelectedIndexes from "@hooks/use-selectable-index";
+import useKeyboardSignals from "@hooks/use-keyboard";
 
 type T_ColumnProps<T> = {
   render(item: T, index: number): React.ReactNode;

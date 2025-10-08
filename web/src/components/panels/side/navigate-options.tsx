@@ -1,8 +1,9 @@
 import { useLocation, type To } from "react-router";
 
-import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
-import useNav from "@hooks/useNav";
+import { Icon } from "@components/icons/google";
+
+import useNav from "@hooks/use-nav";
 
 type T_NavItem = {
   icon: string;

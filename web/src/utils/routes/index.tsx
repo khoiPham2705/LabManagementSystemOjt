@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router";
 
-import LoadingPanel from "@layouts/single/LoadingPanel";
-import RouteErrorPanel from "@layouts/single/RouteErrorPanel";
+import LoadingPanel from "@layouts/single/loading-panel";
+import RouteErrorPanel from "@layouts/single/route-error-panel";
 
 import type { T_Context, T_Data, T_ElementProps } from "./type";
 
