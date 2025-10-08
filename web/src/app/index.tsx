@@ -1,4 +1,4 @@
-import AuthorizationPanel from "@layouts/app/auth/AuthPanel";
+import AuthorizationPanel from "@layouts/app/auth/auth-panel";
 
 import MainPanel from "@layouts/app/main/main-panel";
 import SidePanel from "@layouts/app/main/side-panel";
