@@ -3,8 +3,8 @@ import { format } from "date-fns";
 import { removeSpaces } from "@utils/string";
 import type { T_CreateUserProps } from "@services/data/iam/type";
 
-import { useForm } from "./";
-import type { I_FormSubmitCallback } from "./useForm";
+import { useForm } from ".";
+import type { I_FormSubmitCallback } from "./use-form";
 
 const defaultValues: T_CreateUserProps = {
   fullName: "",

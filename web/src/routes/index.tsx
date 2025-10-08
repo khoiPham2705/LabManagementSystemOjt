@@ -1,7 +1,8 @@
 import { Route, Routes } from "react-router";
 
+import BuidlingInProgressPanel from "@layouts/single/in-progress";
+
 import AccountsRouteItem from "./accounts";
-import BuidlingInProgressPanel from "@layouts/single/InProgress";
 
 export default function ApplicationRoutes() {
   return (

@@ -1,7 +1,7 @@
 import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
 import { TabMenu } from "@components/shared/tabs";
-import useNav from "@hooks/useNav";
+import useNav from "@hooks/use-nav";
 
 import { useHeader } from "@utils/header";
 
@@ -24,11 +24,6 @@ export default function TopNavigationBar() {
       </div>
 
       <TabMenu tabs={header.info.tabs} tabMinWidth={100} />
-
-      <div className="rounded-box-border px-3">
-        <Icon name="search" className="text-base-content/60" />
-        <input className="outline-none py-3 px-2 text-sm" placeholder="Search" />
-      </div>
     </div>
   );
 }

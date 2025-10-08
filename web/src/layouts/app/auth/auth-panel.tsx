@@ -1,6 +1,6 @@
-import LoginFormPanel from "@components/panels/auth/LoginFormPanel";
-import BrandingColumn from "@components/panels/auth/BrandingColumn";
-import ToggleTheme from "@components/panels/auth/ToggleTheme";
+import LoginFormPanel from "@components/panels/auth/login-form";
+import BrandingColumn from "@components/panels/auth/branding-column";
+import ToggleTheme from "@components/panels/auth/theme-toggle";
 
 export default function AuthorizationPanel() {
   return (
