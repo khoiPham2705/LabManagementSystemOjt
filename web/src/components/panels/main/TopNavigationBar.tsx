@@ -24,11 +24,6 @@ export default function TopNavigationBar() {
       </div>
 
       <TabMenu tabs={header.info.tabs} tabMinWidth={100} />
-
-      <div className="rounded-box-border px-3">
-        <Icon name="search" className="text-base-content/60" />
-        <input className="outline-none py-3 px-2 text-sm" placeholder="Search" />
-      </div>
     </div>
   );
 }

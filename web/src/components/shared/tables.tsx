@@ -1,7 +1,5 @@
 import { createContext, useContext, useRef } from "react";
 
-import { Icon } from "@components/icons/google";
-
 import useSelectedIndexes from "@hooks/useSelectableIndex";
 import useKeyboardSignals from "@hooks/useKeyboard";
 
