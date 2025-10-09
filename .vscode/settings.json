@@ -5,5 +5,7 @@
   "java.project.outputPath": "target/classes",
   "java.project.referencedLibraries": [
     "src/main/resources"
-  ]
+  ],
+  "java.configuration.updateBuildConfiguration": "interactive",
+  "java.compile.nullAnalysis.mode": "automatic"
 }
