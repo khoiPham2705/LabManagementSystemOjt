@@ -2,6 +2,10 @@ package com.labmanagement.instrument.controller;
 
 import com.labmanagement.instrument.model.Reagent;
 import com.labmanagement.instrument.service.ReagentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
@@ -12,12 +16,17 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/reagents")
+@Tag(name = "Reagents", description = "CRUD operations for laboratory reagents")
 public class ReagentController {
 
     @Autowired
     private ReagentService reagentService;
 
-    //Create Reagent
+    @Operation(summary = "Create new reagent", description = "Add a new reagent record to the database.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Reagent created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input data")
+    })
     @PostMapping
     public ResponseEntity<?> createReagent(@RequestBody Reagent reagent) {
         try {
@@ -28,7 +37,7 @@ public class ReagentController {
         }
     }
 
-    //Get All Reagents
+    @Operation(summary = "Get all reagents", description = "Fetch all reagents from the database.")
     @GetMapping
     public ResponseEntity<?> getReagents() {
         try {
@@ -39,7 +48,7 @@ public class ReagentController {
         }
     }
 
-    //Get by ID
+    @Operation(summary = "Get reagent by ID", description = "Retrieve a reagent by its unique ID.")
     @GetMapping("/{id}")
     public ResponseEntity<?> getReagentById(@PathVariable String id) {
         try {
@@ -54,7 +63,7 @@ public class ReagentController {
         }
     }
 
-    //Update Reagent
+    @Operation(summary = "Update reagent", description = "Update an existing reagent by its ID.")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateReagent(@PathVariable String id, @RequestBody Reagent updatedReagent) {
         try {
@@ -67,7 +76,7 @@ public class ReagentController {
         }
     }
 
-    //Delete Reagent
+    @Operation(summary = "Delete reagent", description = "Delete a reagent from the database using its ID.")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteReagent(@PathVariable String id) {
         try {
@@ -80,16 +89,14 @@ public class ReagentController {
         }
     }
 
-    //Get multiple reagents by IDs
+    @Operation(summary = "Get multiple reagents by IDs", description = "Retrieve a list of reagents matching multiple IDs.")
     @PostMapping("/batch")
     public ResponseEntity<?> getReagentsByIds(@RequestBody IdRequest request) {
         try {
             List<String> ids = request.getIds();
-
             if (ids == null || ids.isEmpty()) {
                 return ResponseEntity.badRequest().body(error("Ids array is required"));
             }
-
             List<Reagent> reagents = reagentService.getReagentsByIds(ids);
             return ResponseEntity.ok(reagents);
         } catch (IllegalArgumentException e) {
@@ -99,7 +106,6 @@ public class ReagentController {
         }
     }
 
-    //Utility response format
     private static record ErrorResponse(String message) {}
     private static record SuccessResponse(String message) {}
 
@@ -111,7 +117,6 @@ public class ReagentController {
         return new SuccessResponse(msg);
     }
 
-    //Inner DTO for /batch endpoint
     public static class IdRequest {
         private List<String> ids;
 
