@@ -59,7 +59,7 @@ export function Select(props: T_SelectOptions) {
         <div
           tabIndex={0}
           className={
-            "input h-9.5 m-1 w-full field cursor-default shadow-md" +
+            "input h-9.5 m-1 w-full field cursor-default shadow-sm" +
             (error ? " input-error" : "")
           }
         >

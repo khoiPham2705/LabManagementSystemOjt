@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
 
 import useSelectedIndexes from "@hooks/use-selectable-index";
 import useKeyboardSignals from "@hooks/use-keyboard";
@@ -97,9 +97,9 @@ function getListRadius(indexes: number[]) {
  */
 
 const CLSS = {
-  t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll",
+  t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll outline-0",
 
-  hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100",
+  hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100 z-1",
   hrc: "h-full border-r-1 border-base-content/10 line-clamp-1",
 
   r: "flex hover:bg-base-content/20 p-2 rounded-group",
@@ -159,41 +159,35 @@ export function MyTable<T>(props: T_TableProps<T>) {
   const AIs = useSelectedIndexes();
   const keyboard = useKeyboardSignals(
     {
-      "ctrl+a": () => AIs.selectRange(0, arr.length),
+      "ctrl+a": () => AIs.selectRange(0, renderArr.length),
       escape: () => AIs.clear(),
       arrowup: () => {
         AIs.set(Math.max(0, AIs.lastIndex - 1));
       },
       arrowdown: () => {
-        AIs.set(Math.min(arr.length - 1, AIs.lastIndex + 1));
+        AIs.set(Math.min(renderArr.length - 1, AIs.lastIndex + 1));
       },
       pageup: () => {
         AIs.set(0);
       },
       pagedown: () => {
-        AIs.set(arr.length - 1);
+        AIs.set(renderArr.length - 1);
       },
       "shift+arrowup": () => {
         AIs.add(Math.max(0, Math.min(...AIs.list) - 1));
       },
       "shift+arrowdown": () => {
-        AIs.add(Math.min(arr.length - 1, Math.max(...AIs.list) + 1));
+        AIs.add(Math.min(renderArr.length - 1, Math.max(...AIs.list) + 1));
       },
       "shift+pageup": () => {
         AIs.selectRange(0, AIs.lastIndex);
       },
       "shift+pagedown": () => {
-        AIs.selectRange(AIs.lastIndex, arr.length - 1);
+        AIs.selectRange(AIs.lastIndex, renderArr.length - 1);
       },
     },
     selfRef.current
   );
-
-  const headers = columns.map(({ header, render: _, style, width, ...rest }) => ({
-    ...getWidthAndMergeWithDefaults(width, { style }),
-    children: header,
-    ...rest,
-  }));
 
   const rowRadius = getListRadius(AIs.list);
 
@@ -257,6 +251,15 @@ export function MyTable<T>(props: T_TableProps<T>) {
     onRowContextMenu(customE);
   }
 
+  const renderArr = useMemo(() => arr, [arr]);
+  const renderCol = useMemo(() => columns, [columns]);
+
+  const headers = renderCol.map(({ header, render: _, style, width, ...rest }) => ({
+    ...getWidthAndMergeWithDefaults(width, { style }),
+    children: header,
+    ...rest,
+  }));
+
   return (
     <TableContext.Provider value={{ activeIndexes: AIs }}>
       <div className={merge(CLSS.t, className)} ref={selfRef} tabIndex={0}>
@@ -272,7 +275,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
               </div>
             ))}
           </div>
-          {arr.map((item, rowIndex) => {
+          {renderArr.map((item, rowIndex) => {
             const classModifier = [];
 
             if (rowIndex % 2 === 1) {
@@ -280,7 +283,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
             }
 
             if (AIs.isActive(rowIndex)) {
-              classModifier.push("bg-primary! text-primary-content!");
+              classModifier.push("bg-secondary/30!");
             }
 
             classModifier.push(rowRadius[rowIndex] ?? "");
@@ -328,7 +331,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
           <div className="h-4"></div> */}
           <div>
             <i className="text-sm">
-              Showing {arr.length} out of {arr.length} entries
+              Showing {renderArr.length} out of {renderArr.length} entries
             </i>
           </div>
         </div>

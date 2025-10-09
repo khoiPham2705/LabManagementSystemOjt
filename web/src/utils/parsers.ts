@@ -115,7 +115,7 @@ export function parsePhoneNum(pn: string): { code: string; number: string } {
   const phone = parsePhoneNumber(pn, "VN");
   if (phone) {
     res.code = phone.countryCallingCode ?? "";
-    res.number = phone.nationalNumber;
+    res.number = phone.nationalNumber.replace(/(.{3})/g, "$1 ");
   }
 
   return res;

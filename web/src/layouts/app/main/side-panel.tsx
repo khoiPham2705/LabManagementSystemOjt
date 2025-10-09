@@ -14,7 +14,7 @@ const items = [
   { icon: "fax", name: "Instruments & Devices", path: "/instruments" },
   { icon: "lab_panel", name: "Reagents", path: "/reagents" },
   { icon: "user_attributes", name: "Accounts & Roles", path: "/accounts" },
-  { icon: "dns", name: "System Monitor", path: "/monitor" },
+  { icon: "monitor_heart", name: "System Monitor", path: "/monitor" },
 ];
 
 export default function SidePanel() {

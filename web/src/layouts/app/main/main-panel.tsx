@@ -1,4 +1,4 @@
-import TopNavigationBar from "@components/panels/main/TopNavigationBar";
+import TopNavigationBar from "@components/panels/main/top-nav-bar";
 
 export default function MainPanel(props: React.PropsWithChildren) {
   return (
