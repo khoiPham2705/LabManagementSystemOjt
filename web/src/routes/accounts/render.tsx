@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import CreateUserPanel from "@layouts/slide-panels/create-user";
 
 import { FilterButton, SearchInput } from "@components/search";
+import { useAlertBanner } from "@components/alert-banner/context";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
@@ -10,12 +11,14 @@ import { Icon } from "@components/icons/google";
 import type { T_Page, T_Role, T_UserDetails } from "@services/data/iam/type";
 
 import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel/context";
+
 import { useRouteData } from "@utils/routes";
 import { parsePhoneNum } from "@utils/parsers";
 
 import { calculateAge, format } from "./utils";
 
 export function AccountsRender() {
+  const alert = useAlertBanner();
   const slideProps = useSlideProps();
 
   const data = useRouteData<T_Page<T_UserDetails>>();
@@ -24,6 +27,11 @@ export function AccountsRender() {
   function handleQuery(e: string) {
     setQuery(e);
   }
+
+  useEffect(() => {
+    const a = alert.show({ message: "Your data has been loaded!", type: "success" });
+    return () => a.remove();
+  }, []);
 
   const filtered = data.data.items.filter((item) => {
     const str = JSON.stringify(item).toLowerCase();
