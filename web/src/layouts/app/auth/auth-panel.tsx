@@ -1,8 +1,42 @@
 import LoginFormPanel from "@components/panels/auth/login-form";
 import BrandingColumn from "@components/panels/auth/branding-column";
 import ToggleTheme from "@components/panels/auth/theme-toggle";
+import { useAppData } from "@services/data/context";
+import { useEffect, useState } from "react";
+import { useAlertBanner } from "@components/alert-banner/context";
+import type { T_ServiceStatus } from "@services/data/type";
 
 export default function AuthorizationPanel() {
+  const abanner = useAlertBanner();
+  const { auth } = useAppData();
+
+  const [serviceStatus, setServiceStatus] = useState("UNKNOWN");
+
+  function handleStatChange(v: T_ServiceStatus) {
+    setServiceStatus(v);
+  }
+
+  useEffect(() => {
+    const sub = auth.onStatusChange(handleStatChange);
+    return () => sub.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (serviceStatus !== "OFFLINE") {
+      return;
+    }
+
+    const b = abanner.show({
+      type: "error",
+      message: "Connection Error: Cannot establish connection to the IAM service!",
+      permanent: true,
+    });
+
+    return () => {
+      b.remove();
+    };
+  }, [serviceStatus]);
+
   return (
     <div className="w-full h-full bg-base-200">
       <div

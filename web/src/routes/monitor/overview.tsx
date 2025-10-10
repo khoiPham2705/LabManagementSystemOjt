@@ -1,4 +1,3 @@
-import { Icon } from "@components/icons/google";
 import ServiceStatusCard from "@components/panels/monitor/service-status-card";
 
 const services = [
