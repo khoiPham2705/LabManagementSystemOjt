@@ -24,6 +24,11 @@ export default function TopNavigationBar() {
       </div>
 
       <TabMenu tabs={header.info.tabs} tabMinWidth={100} />
+
+      <div className="opacity-0">
+        <div>{header.info.title || "Title"}</div>
+        <div>{header.info.description || "Description"}</div>
+      </div>
     </div>
   );
 }
