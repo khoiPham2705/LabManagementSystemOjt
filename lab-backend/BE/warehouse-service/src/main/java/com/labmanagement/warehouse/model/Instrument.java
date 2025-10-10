@@ -6,7 +6,6 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.annotation.Transient;
 import java.util.Date;
 import java.util.List;
@@ -43,10 +42,10 @@ public class Instrument {
     )
     private List<String> reagentIds;
 
-    @DBRef
+    
     @Field("configurations")
     @Schema(description = "List of configuration objects linked to this instrument")
-    private List<Config> configurations;
+    private List<String> configurations;
 
     @Field("lastModeChange")
     @Schema(description = "Details about the last mode change event of this instrument")
@@ -85,8 +84,8 @@ public class Instrument {
     public List<String> getReagentIds() { return reagentIds; }
     public void setReagentIds(List<String> reagentIds) { this.reagentIds = reagentIds; }
 
-    public List<Config> getConfigurations() { return configurations; }
-    public void setConfigurations(List<Config> configurations) { this.configurations = configurations; }
+    public List<String> getConfigurations() { return configurations; }
+    public void setConfigurations(List<String> configurations) { this.configurations = configurations; }
 
     public ModeChange getLastModeChange() { return lastModeChange; }
     public void setLastModeChange(ModeChange lastModeChange) { this.lastModeChange = lastModeChange; }

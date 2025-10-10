@@ -11,7 +11,6 @@ import com.labmanagement.warehouse.repository.InstrumentRepository;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class InstrumentService {
@@ -26,7 +25,7 @@ public class InstrumentService {
      * Attach reagent details to an instrument
      */
     private Instrument attachReagents(Instrument instrument, List<Object> reagents) {
-        instrument.setReagents(reagents); // add a field List<Object> reagents in Instrument
+        instrument.setReagents(reagents);
         return instrument;
     }
 
@@ -38,23 +37,23 @@ public class InstrumentService {
             throw new IllegalArgumentException("Instrument with this name already exists");
         }
 
+        //Directly use String lists instead of Config objects
         List<String> reagentIds = instrumentData.getReagentIds() != null
                 ? instrumentData.getReagentIds()
                 : new ArrayList<>();
+
         List<String> configIds = instrumentData.getConfigurations() != null
-                ? instrumentData.getConfigurations().stream()
-                    .map(c -> c.getId())
-                    .collect(Collectors.toList())
+                ? instrumentData.getConfigurations()
                 : new ArrayList<>();
 
         ErrorHandler.validateArrayObjectIds(reagentIds, "reagentIds");
-        ErrorHandler.validateArrayObjectIds(configIds, "configIds");
+        ErrorHandler.validateArrayObjectIds(configIds, "configurations");
 
         Instrument instrument = Instrument.builder()
                 .name(instrumentData.getName())
                 .status(instrumentData.getStatus() != null ? instrumentData.getStatus() : "Ready")
                 .reagentIds(reagentIds)
-                .configurations(instrumentData.getConfigurations())
+                .configurations(configIds)
                 .lastModeChange(new Instrument.ModeChange(
                         null,
                         instrumentData.getStatus() != null ? instrumentData.getStatus() : "Ready",
@@ -62,6 +61,7 @@ public class InstrumentService {
                         instrumentData.getCreatedBy() != null ? instrumentData.getCreatedBy() : "system",
                         new java.util.Date()
                 ))
+                .createdBy(instrumentData.getCreatedBy())
                 .build();
 
         instrumentRepository.save(instrument);
@@ -79,7 +79,7 @@ public class InstrumentService {
             List<Object> reagents = new ArrayList<>();
             if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
                 try {
-                   reagents = instrumentClient.getClient()
+                    reagents = instrumentClient.getClient()
                             .post()
                             .uri("/reagent/batch")
                             .bodyValue(new IdRequest(instrument.getReagentIds()))
@@ -107,13 +107,13 @@ public class InstrumentService {
         List<Object> reagents = new ArrayList<>();
         if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
             try {
-               reagents = instrumentClient.getClient()
-                            .post()
-                            .uri("/reagent/batch")
-                            .bodyValue(new IdRequest(instrument.getReagentIds()))
-                            .retrieve()
-                            .bodyToMono(new ParameterizedTypeReference<List<Object>>() {})
-                            .block();
+                reagents = instrumentClient.getClient()
+                        .post()
+                        .uri("/reagent/batch")
+                        .bodyValue(new IdRequest(instrument.getReagentIds()))
+                        .retrieve()
+                        .bodyToMono(new ParameterizedTypeReference<List<Object>>() {})
+                        .block();
             } catch (WebClientResponseException e) {
                 System.err.println("Error fetching reagents for instrument " + instrument.getId() + ": " + e.getMessage());
             }
@@ -137,11 +137,15 @@ public class InstrumentService {
         }
 
         if (data.getStatus() != null) instrument.setStatus(data.getStatus());
+
         if (data.getReagentIds() != null) {
             ErrorHandler.validateArrayObjectIds(data.getReagentIds(), "reagentIds");
             instrument.setReagentIds(data.getReagentIds());
         }
+
+        //Treat configurations as list of String IDs
         if (data.getConfigurations() != null) {
+            ErrorHandler.validateArrayObjectIds(data.getConfigurations(), "configurations");
             instrument.setConfigurations(data.getConfigurations());
         }
 
@@ -153,7 +157,8 @@ public class InstrumentService {
      * Change instrument mode
      */
     public Instrument changeInstrumentMode(String id, String mode, String reason, String userId) {
-        Instrument instrument = instrumentRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Instrument not found"));
+        Instrument instrument = instrumentRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Instrument not found"));
 
         List<String> validModes = List.of("Ready", "Maintenance", "Inactive");
         if (!validModes.contains(mode)) throw new IllegalArgumentException("Invalid mode");
