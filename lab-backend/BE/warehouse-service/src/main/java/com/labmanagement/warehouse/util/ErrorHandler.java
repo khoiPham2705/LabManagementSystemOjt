@@ -17,9 +17,6 @@ public class ErrorHandler {
 
     /**
      * Validate a single ObjectId.
-     * 
-     * @param id The ID string to validate.
-     * @return ResponseEntity if invalid, or null if valid.
      */
     public static ResponseEntity<?> validateObjectId(String id) {
         if (!ObjectId.isValid(id)) {
@@ -32,10 +29,6 @@ public class ErrorHandler {
 
     /**
      * Validate a list of ObjectIds.
-     *
-     * @param ids List of IDs.
-     * @param fieldName Field name to display in error message.
-     * @return The same list if valid, or throws IllegalArgumentException.
      */
     public static List<String> validateArrayObjectIds(List<String> ids, String fieldName) {
         if (ids == null) {
@@ -55,6 +48,13 @@ public class ErrorHandler {
         }
 
         return ids;
+    }
+
+    /**
+     * Check if a given string is a valid MongoDB ObjectId.
+     */
+    public static boolean isValidObjectId(String id) {
+        return id != null && ObjectId.isValid(id);
     }
 
     // ---------- Helper record ----------

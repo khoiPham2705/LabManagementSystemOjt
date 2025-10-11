@@ -1,13 +1,16 @@
 package com.labmanagement.warehouse.controller;
 
-import com.labmanagement.warehouse.model.Config;
+import com.labmanagement.warehouse.dto.ConfigInputDTO;
+import com.labmanagement.warehouse.dto.ConfigOutputDTO;
 import com.labmanagement.warehouse.service.ConfigService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,99 +25,141 @@ public class ConfigController {
     @Autowired
     private ConfigService configService;
 
-    // Create a new config
-    @Operation(summary = "Create new configuration", description = "Add a new configuration record to the database.")
+    // CREATE
+    @Operation(summary = "Create a new configuration", description = "Add a new configuration record to the database.")
     @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Configuration created successfully"),
-        @ApiResponse(responseCode = "400", description = "Invalid input data")
+            @ApiResponse(responseCode = "201", description = "Configuration created successfully",
+                    content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Invalid input data or duplicate name")
     })
     @PostMapping
-    public ResponseEntity<?> createConfig(@RequestBody Config config) {
+    public ResponseEntity<?> createConfig(@Valid @RequestBody ConfigInputDTO input) {
         try {
-            Config saved = configService.createConfig(config);
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+            // Service handles DTO to Model mapping, saving, and uniqueness check
+            ConfigOutputDTO output = configService.createConfig(input);
+            return ResponseEntity.status(HttpStatus.CREATED).body(output);
+        } catch (IllegalArgumentException e) {
+            // Catching the duplicate name error thrown by the service
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error("Failed to create configuration: " + e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error("Failed to create configuration: " + e.getMessage()));
         }
     }
 
-    // Get all configs
-    @Operation(summary = "Get all configurations", description = "Fetch all configuration records from the database.")
+    // READ ALL
+    @Operation(summary = "Get all configurations", description = "Retrieve all configuration records from the database.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "List of configurations",
+                    content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class)))
+    })
     @GetMapping
-    public ResponseEntity<?> getAllConfigs() {
-        try {
-            List<Config> configs = configService.getAllConfigs();
-            return ResponseEntity.ok(configs);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(error("Failed to fetch configurations: " + e.getMessage()));
-        }
+    public ResponseEntity<List<ConfigOutputDTO>> getAllConfigs() {
+        // Service already returns List<ConfigOutputDTO>, so no re-mapping is needed.
+        List<ConfigOutputDTO> configs = configService.getAllConfigs();
+        return ResponseEntity.ok(configs);
     }
 
-    // Get config by ID
+    // READ BY ID
     @Operation(summary = "Get configuration by ID", description = "Retrieve a configuration by its unique ID.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Configuration found"),
+        @ApiResponse(responseCode = "400", description = "Invalid ID format"),
+        @ApiResponse(responseCode = "404", description = "Configuration not found")
+    })
     @GetMapping("/{id}")
     public ResponseEntity<?> getConfigById(@PathVariable String id) {
         try {
-            Config config = configService.getConfigById(id);
-            if (config == null)
+            // Service handles ID validation
+            ConfigOutputDTO config = configService.getConfigById(id);
+            if (config == null) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Configuration not found"));
+            }
             return ResponseEntity.ok(config);
-        } catch (IllegalArgumentException | InvalidDataAccessApiUsageException e) {
-            return ResponseEntity.badRequest().body(error("Invalid configuration ID"));
+        } catch (IllegalArgumentException e) {
+            // Catching invalid ID format thrown by the service's ErrorHandler
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error(e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error(e.getMessage()));
         }
     }
 
-    // Update config
+    // UPDATE
     @Operation(summary = "Update configuration", description = "Update an existing configuration by its ID.")
-    @PutMapping("/{id}")
-    public ResponseEntity<?> updateConfig(@PathVariable String id, @RequestBody Config updatedConfig) {
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Configuration updated successfully",
+                     content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid input data, ID format, or duplicate name"),
+        @ApiResponse(responseCode = "404", description = "Configuration not found")
+    })
+    @PatchMapping("/{id}")
+    public ResponseEntity<?> updateConfig(@PathVariable String id, @Valid @RequestBody ConfigInputDTO input) {
         try {
-            Config updated = configService.updateConfig(id, updatedConfig);
-            if (updated == null)
+            // Pass DTO directly to service; service handles model mapping and partial updates
+            ConfigOutputDTO updated = configService.updateConfig(id, input);
+            if (updated == null) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Configuration not found"));
+            }
             return ResponseEntity.ok(updated);
+        } catch (IllegalArgumentException e) {
+            // Catching duplicate name or invalid ID format error
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error("Failed to update configuration: " + e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error("Failed to update configuration: " + e.getMessage()));
         }
     }
 
-    // Delete config
+    // DELETE
     @Operation(summary = "Delete configuration", description = "Delete a configuration record using its ID.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Configuration deleted successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid ID format"),
+        @ApiResponse(responseCode = "404", description = "Configuration not found")
+    })
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteConfig(@PathVariable String id) {
         try {
+            // Service handles ID validation and deletion logic
             boolean deleted = configService.deleteConfig(id);
-            if (!deleted)
+            if (!deleted) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Configuration not found"));
+            }
             return ResponseEntity.ok(success("Configuration deleted successfully"));
+        } catch (IllegalArgumentException e) {
+            // Catching invalid ID format thrown by the service's ErrorHandler
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error("Failed to delete configuration: " + e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error("Failed to delete configuration: " + e.getMessage()));
         }
     }
 
-    // Get multiple configs by IDs
+    // BATCH
     @Operation(summary = "Get multiple configurations by IDs", description = "Retrieve multiple configuration records by providing an array of IDs.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "List of configurations",
+        content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid request format")
+    })
     @PostMapping("/batch")
     public ResponseEntity<?> getConfigsByIds(@RequestBody IdRequest request) {
         try {
-            List<String> ids = request.getIds();
-            if (ids == null || ids.isEmpty()) {
-                return ResponseEntity.badRequest().body(error("Ids array is required"));
+            // Note: Service already filters out invalid IDs, but we should ensure the request body is present.
+            if (request.getIds() == null) {
+                 return ResponseEntity.badRequest().body(error("ID list is required"));
             }
-            List<Config> configs = configService.getConfigsByIds(ids);
+            // Service handles validation/filtering and returns DTOs directly
+            List<ConfigOutputDTO> configs = configService.getConfigsByIds(request.getIds());
             return ResponseEntity.ok(configs);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error("Invalid configuration IDs"));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(error(e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error(e.getMessage()));
         }
     }
 
-    // Helper record classes for consistent response formatting
-    private static record ErrorResponse(String message) {}
-    private static record SuccessResponse(String message) {}
+    // -----------------------------
+    // Helper methods and classes for response consistency
+    // -----------------------------
+
+    private record ErrorResponse(String message) {}
+    private record SuccessResponse(String message) {}
 
     private ErrorResponse error(String msg) {
         return new ErrorResponse(msg);
@@ -124,16 +169,11 @@ public class ConfigController {
         return new SuccessResponse(msg);
     }
 
-    // Inner class for batch request handling
+    // This class should ideally be its own DTO file, but is kept here for single-file completion
     public static class IdRequest {
+        @Schema(description = "List of configuration IDs to retrieve", example = "[\"651234abcd1234abcd5678ef\", \"651234abcd1234abcd5678fg\"]")
         private List<String> ids;
-
-        public List<String> getIds() {
-            return ids;
-        }
-
-        public void setIds(List<String> ids) {
-            this.ids = ids;
-        }
+        public List<String> getIds() { return ids; }
+        public void setIds(List<String> ids) { this.ids = ids; }
     }
 }

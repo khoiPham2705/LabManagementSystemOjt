@@ -64,7 +64,7 @@ public class ReagentController {
     }
 
     @Operation(summary = "Update reagent", description = "Update an existing reagent by its ID.")
-    @PutMapping("/{id}")
+    @PatchMapping("/{id}")
     public ResponseEntity<?> updateReagent(@PathVariable String id, @RequestBody Reagent updatedReagent) {
         try {
             Reagent updated = reagentService.updateReagent(id, updatedReagent);

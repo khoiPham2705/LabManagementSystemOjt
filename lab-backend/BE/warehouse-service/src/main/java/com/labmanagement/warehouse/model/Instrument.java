@@ -18,8 +18,12 @@ import java.util.List;
 public class Instrument {
 
     @Id
-    @Schema(description = "Unique identifier of the instrument", example = "652345abcd1234abcd5678ef")
+   @Schema(hidden = true)
     private String id;
+    
+     @Field("instrumentCode")
+    @Schema(hidden = true)
+    private String instrumentCode;
 
     @Field("name")
     @Schema(description = "Name of the instrument", example = "Blood Analyzer Model X")
@@ -53,12 +57,12 @@ public class Instrument {
 
     @CreatedDate
     @Field("createdAt")
-    @Schema(description = "Timestamp when the instrument record was created", example = "2025-10-09T12:34:56Z")
+    @Schema(description = "Timestamp when the instrument record was created")
     private Date createdAt;
 
     @LastModifiedDate
     @Field("updatedAt")
-    @Schema(description = "Timestamp when the instrument record was last updated", example = "2025-10-09T13:45:22Z")
+    @Schema(description = "Timestamp when the instrument record was last updated")
     private Date updatedAt;
 
     @Transient
@@ -74,6 +78,9 @@ public class Instrument {
     // -----------------------------
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
+
+    public String getInstrumentCode() { return instrumentCode; }
+    public void setInstrumentCode(String instrumentCode) { this.instrumentCode = instrumentCode; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

@@ -1,16 +1,20 @@
 package com.labmanagement.warehouse.service;
 
 import com.labmanagement.warehouse.client.InstrumentClient;
+import com.labmanagement.warehouse.dto.InstrumentInputDTO;
+import com.labmanagement.warehouse.dto.InstrumentOutputDTO;
 import com.labmanagement.warehouse.model.Instrument;
+import com.labmanagement.warehouse.repository.InstrumentRepository;
 import com.labmanagement.warehouse.util.ErrorHandler;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import com.labmanagement.warehouse.repository.InstrumentRepository;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class InstrumentService {
@@ -21,57 +25,88 @@ public class InstrumentService {
     @Autowired
     private InstrumentClient instrumentClient;
 
-    /**
-     * Attach reagent details to an instrument
-     */
+   
+    // Attach reagent details
     private Instrument attachReagents(Instrument instrument, List<Object> reagents) {
         instrument.setReagents(reagents);
         return instrument;
     }
 
-    /**
-     * Create a new instrument
-     */
-    public Instrument createInstrument(Instrument instrumentData) {
-        if (instrumentRepository.findByName(instrumentData.getName()) != null) {
+
+    //Generate instrument code (INT-0001, INT-0002, ...)
+
+    private String generateInstrumentCode() {
+        long count = instrumentRepository.count() + 1;
+        return String.format("INT-%04d", count);
+    }
+
+
+    //Convert Entity to DTO
+
+    private InstrumentOutputDTO toDTO(Instrument instrument) {
+        if (instrument == null) return null;
+
+        InstrumentOutputDTO.ModeChangeDTO modeChangeDTO = null;
+        if (instrument.getLastModeChange() != null) {
+            var mc = instrument.getLastModeChange();
+            modeChangeDTO = InstrumentOutputDTO.ModeChangeDTO.builder()
+                    .previous(mc.getPrevious())
+                    .newMode(mc.getNewMode())
+                    .reason(mc.getReason())
+                    .user(mc.getUser())
+                    .time(mc.getTime())
+                    .build();
+        }
+
+        return InstrumentOutputDTO.builder()
+                .id(instrument.getId())
+                .name(instrument.getName())
+                .status(instrument.getStatus())
+                .reagentIds(instrument.getReagentIds())
+                .configurationIds(instrument.getConfigurations())
+                .lastModeChange(modeChangeDTO)
+                .createdAt(instrument.getCreatedAt())
+                .updatedAt(instrument.getUpdatedAt())
+                .build();
+    }
+
+
+    // Create a new instrument
+    public InstrumentOutputDTO createInstrument(InstrumentInputDTO input) {
+        if (instrumentRepository.findByName(input.getName()) != null) {
             throw new IllegalArgumentException("Instrument with this name already exists");
         }
 
-        //Directly use String lists instead of Config objects
-        List<String> reagentIds = instrumentData.getReagentIds() != null
-                ? instrumentData.getReagentIds()
-                : new ArrayList<>();
+        String code = generateInstrumentCode();
 
-        List<String> configIds = instrumentData.getConfigurations() != null
-                ? instrumentData.getConfigurations()
-                : new ArrayList<>();
+        List<String> reagentIds = input.getReagentIds() != null ? input.getReagentIds() : new ArrayList<>();
+        List<String> configIds = input.getConfigurations() != null ? input.getConfigurations() : new ArrayList<>();
 
         ErrorHandler.validateArrayObjectIds(reagentIds, "reagentIds");
         ErrorHandler.validateArrayObjectIds(configIds, "configurations");
 
         Instrument instrument = Instrument.builder()
-                .name(instrumentData.getName())
-                .status(instrumentData.getStatus() != null ? instrumentData.getStatus() : "Ready")
+                .instrumentCode(code)
+                .name(input.getName())
+                .status(input.getStatus() != null ? input.getStatus() : "Ready")
                 .reagentIds(reagentIds)
                 .configurations(configIds)
+                .createdBy(input.getCreatedBy() != null ? input.getCreatedBy() : "system")
                 .lastModeChange(new Instrument.ModeChange(
                         null,
-                        instrumentData.getStatus() != null ? instrumentData.getStatus() : "Ready",
+                        input.getStatus() != null ? input.getStatus() : "Ready",
                         "Initial creation",
-                        instrumentData.getCreatedBy() != null ? instrumentData.getCreatedBy() : "system",
-                        new java.util.Date()
+                        input.getCreatedBy() != null ? input.getCreatedBy() : "system",
+                        new Date()
                 ))
-                .createdBy(instrumentData.getCreatedBy())
                 .build();
 
         instrumentRepository.save(instrument);
         return getInstrumentById(instrument.getId());
     }
 
-    /**
-     * Get all instruments with reagents expanded
-     */
-    public List<Instrument> getAllInstruments() {
+    // Get all instruments
+    public List<InstrumentOutputDTO> getAllInstruments() {
         List<Instrument> instruments = instrumentRepository.findAllByOrderByCreatedAtDesc();
         List<Instrument> expanded = new ArrayList<>();
 
@@ -93,13 +128,12 @@ public class InstrumentService {
             expanded.add(attachReagents(instrument, reagents));
         }
 
-        return expanded;
+        return expanded.stream().map(this::toDTO).collect(Collectors.toList());
     }
 
-    /**
-     * Get instrument by ID
-     */
-    public Instrument getInstrumentById(String id) {
+
+    // Get instrument by ID
+    public InstrumentOutputDTO getInstrumentById(String id) {
         ErrorHandler.validateObjectId(id);
         Instrument instrument = instrumentRepository.findById(id).orElse(null);
         if (instrument == null) return null;
@@ -119,13 +153,12 @@ public class InstrumentService {
             }
         }
 
-        return attachReagents(instrument, reagents);
+        return toDTO(attachReagents(instrument, reagents));
     }
 
-    /**
-     * Update instrument fields
-     */
-    public Instrument updateInstrument(String id, Instrument data) {
+
+    // Update instrument fields
+    public InstrumentOutputDTO updateInstrument(String id, InstrumentInputDTO data) {
         Instrument instrument = instrumentRepository.findById(id).orElse(null);
         if (instrument == null) return null;
 
@@ -143,7 +176,6 @@ public class InstrumentService {
             instrument.setReagentIds(data.getReagentIds());
         }
 
-        //Treat configurations as list of String IDs
         if (data.getConfigurations() != null) {
             ErrorHandler.validateArrayObjectIds(data.getConfigurations(), "configurations");
             instrument.setConfigurations(data.getConfigurations());
@@ -153,10 +185,8 @@ public class InstrumentService {
         return getInstrumentById(instrument.getId());
     }
 
-    /**
-     * Change instrument mode
-     */
-    public Instrument changeInstrumentMode(String id, String mode, String reason, String userId) {
+    // Change instrument mode
+    public InstrumentOutputDTO changeInstrumentMode(String id, String mode, String reason, String userId) {
         Instrument instrument = instrumentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Instrument not found"));
 
@@ -165,27 +195,45 @@ public class InstrumentService {
 
         String prevStatus = instrument.getStatus();
         instrument.setStatus(mode);
-        instrument.setLastModeChange(new Instrument.ModeChange(prevStatus, mode, reason, userId, new java.util.Date()));
+        instrument.setLastModeChange(new Instrument.ModeChange(prevStatus, mode, reason, userId, new Date()));
 
         instrumentRepository.save(instrument);
         return getInstrumentById(instrument.getId());
     }
 
-    /**
-     * Delete instrument
-     */
+
+    // Delete instrument and reassign codes
     public boolean deleteInstrument(String id) {
         ErrorHandler.validateObjectId(id);
         if (!instrumentRepository.existsById(id)) return false;
+
         instrumentRepository.deleteById(id);
+
+        // Renumber instrument codes
+        List<Instrument> instruments = instrumentRepository.findAllByOrderByCreatedAtDesc();
+        int index = instruments.size();
+        for (Instrument instrument : instruments) {
+            instrument.setInstrumentCode(String.format("INT-%04d", index--));
+            instrumentRepository.save(instrument);
+        }
+
         return true;
     }
 
     // Inner class for batch request
     public static class IdRequest {
         private List<String> ids;
-        public IdRequest(List<String> ids) { this.ids = ids; }
-        public List<String> getIds() { return ids; }
-        public void setIds(List<String> ids) { this.ids = ids; }
+
+        public IdRequest(List<String> ids) {
+            this.ids = ids;
+        }
+
+        public List<String> getIds() {
+            return ids;
+        }
+
+        public void setIds(List<String> ids) {
+            this.ids = ids;
+        }
     }
 }

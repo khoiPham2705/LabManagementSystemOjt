@@ -8,8 +8,8 @@ import jakarta.validation.constraints.*;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.util.Date;
 
+import java.util.Date;
 @Document(collection = "configs")
 @Schema(description = "Configuration settings for instruments")
 public class Config {
