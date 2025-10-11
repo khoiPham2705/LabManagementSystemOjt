@@ -14,4 +14,5 @@ public interface InstrumentRepository extends MongoRepository<Instrument, String
 
     // Get all instruments sorted by createdAt descending
     List<Instrument> findAllByOrderByCreatedAtDesc();
+    Instrument findByInstrumentCode(String instrumentCode);
 }

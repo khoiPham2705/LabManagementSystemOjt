@@ -4,6 +4,8 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+
 import jakarta.validation.constraints.*;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -17,6 +19,10 @@ public class Config {
     @Id
     @Schema(description = "Unique identifier of the configuration", example = "651234abcd1234abcd5678ef")
     private String id;
+     
+  @Field("configCode")
+    @Schema(hidden = true)
+    private String configCode;
 
     @NotBlank(message = "Config name is required")
     @Schema(description = "Name of the configuration", example = "Default Config")
@@ -51,6 +57,9 @@ public class Config {
     // -----------------------------
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
+
+    public String getConfigCode() { return configCode; }
+    public void setConfigCode(String configCode) { this.configCode = configCode; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

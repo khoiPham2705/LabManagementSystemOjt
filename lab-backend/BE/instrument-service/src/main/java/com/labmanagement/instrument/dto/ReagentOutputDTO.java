@@ -19,6 +19,9 @@ public class ReagentOutputDTO {
     @Schema(description = "Unique identifier of the reagent", example = "651234abcd1234abcd5678ef")
     private String id;
 
+    @Schema(description = "Auto-generated unique reagent code", example = "REA-0042")
+    private String reagentCode;
+    
     @Schema(description = "Reagent name", example = "Blood Glucose Reagent")
     private String name;
 

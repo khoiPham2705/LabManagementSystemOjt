@@ -16,6 +16,9 @@ public class InstrumentOutputDTO {
 
     @Schema(description = "Unique identifier of the instrument", example = "652345abcd1234abcd5678ef")
     private String id;
+    
+    @Schema(description = "Unique auto-generated code for the configuration", example = "CON-0001")
+    private String configCode;
 
     @Schema(description = "Name of the instrument", example = "Blood Analyzer Model X")
     private String name;

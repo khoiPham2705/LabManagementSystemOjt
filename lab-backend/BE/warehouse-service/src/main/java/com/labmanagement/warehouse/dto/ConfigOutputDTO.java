@@ -11,6 +11,9 @@ public class ConfigOutputDTO {
 
     @Schema(description = "Unique identifier of the configuration", example = "651234abcd1234abcd5678ef")
     private String id;
+    
+    @Schema(description = "Unique auto-generated code for the configuration", example = "CON-0001")
+    private String configCode;
 
     @Schema(description = "Name of the configuration", example = "Default Config")
     private String name;

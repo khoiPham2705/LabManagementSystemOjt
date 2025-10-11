@@ -4,6 +4,7 @@ import com.labmanagement.instrument.model.Reagent;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -14,4 +15,9 @@ public interface ReagentRepository extends MongoRepository<Reagent, String> {
 
     //Same as above but excludes the current reagent by ID (for update checks)
     Optional<Reagent> findByNameAndLotNumberAndIdNot(String name, String lotNumber, String id);
+
+     Optional<Reagent> findByReagentCode(String reagentCode);
+
+    // Get all reagents sorted by createdAt descending (used for re-sequencing codes)
+    List<Reagent> findAllByOrderByCreatedAtDesc();
 }
