@@ -14,7 +14,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Schema(description = "Reagent Data Transfer Object used for responses")
-public class ReagentDTO {
+public class ReagentOutputDTO {
 
     @Schema(description = "Unique identifier of the reagent", example = "651234abcd1234abcd5678ef")
     private String id;
