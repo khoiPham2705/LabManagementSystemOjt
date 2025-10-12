@@ -4,14 +4,20 @@ import com.labmanagement.patient.model.Patient;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface PatientRepository extends MongoRepository<Patient, String> {
 
-    // 🔍 Kiểm tra email trùng khi tạo mới
-    Optional<Patient> findByEmail(String email);
 
-    // 🔍 Kiểm tra email trùng khi cập nhật (ngoại trừ chính bản ghi hiện tại)
-    Optional<Patient> findByEmailAndIdNot(String email, String id);
+    Optional<Patient> findByEmailAndIsDeletedFalse(String email);
+
+
+    Optional<Patient> findByEmailAndIdNotAndIsDeletedFalse(String email, String id);
+
+
+    List<Patient> findAllByIsDeletedFalse();
+
+    Optional<Patient> findByIdAndIsDeletedFalse(String id);
 }
