@@ -23,26 +23,36 @@ public class InstrumentService {
     private InstrumentRepository instrumentRepository;
 
     @Autowired
-    private InstrumentClient instrumentClient;
+    private InstrumentClient instrumentClient; // Used for external microservice calls (like Reagents)
+    
+    // Direct injection of the internal ConfigService
+    @Autowired
+    private ConfigService configService;
 
-   
-    // Attach reagent details
+
+    // Attach reagent details to the transient field
     private Instrument attachReagents(Instrument instrument, List<Object> reagents) {
         instrument.setReagents(reagents);
+        return instrument;
+    }
+    
+    // Attach configuration details to the transient field
+    private Instrument attachConfigurations(Instrument instrument, List<Object> configurations) {
+        instrument.setConfigurationsDetails(configurations);
         return instrument;
     }
 
 
     //Generate instrument code (INT-0001, INT-0002, ...)
-
     private String generateInstrumentCode() {
         long count = instrumentRepository.count() + 1;
         return String.format("INT-%04d", count);
     }
 
 
-    //Convert Entity to DTO
-
+    /**
+     * Convert the Instrument entity to the InstrumentOutputDTO.
+     */
     private InstrumentOutputDTO toDTO(Instrument instrument) {
         if (instrument == null) return null;
 
@@ -58,12 +68,16 @@ public class InstrumentService {
                     .build();
         }
 
+        // Mapping all fields, including transient/expanded ones
         return InstrumentOutputDTO.builder()
                 .id(instrument.getId())
+                .instrumentCode(instrument.getInstrumentCode())
                 .name(instrument.getName())
                 .status(instrument.getStatus())
                 .reagentIds(instrument.getReagentIds())
                 .configurationIds(instrument.getConfigurations())
+                .reagents(instrument.getReagents()) // Maps full reagent objects
+                .configurations(instrument.getConfigurationsDetails()) // Maps full configuration objects
                 .lastModeChange(modeChangeDTO)
                 .createdAt(instrument.getCreatedAt())
                 .updatedAt(instrument.getUpdatedAt())
@@ -112,11 +126,14 @@ public class InstrumentService {
 
         for (Instrument instrument : instruments) {
             List<Object> reagents = new ArrayList<>();
+            List<Object> configurations = new ArrayList<>();
+
+            // 1. Fetch Reagents (EXTERNAL CALL - uses WebClient)
             if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
                 try {
                     reagents = instrumentClient.getClient()
                             .post()
-                            .uri("/reagent/batch")
+                            .uri("/reagents/batch")
                             .bodyValue(new IdRequest(instrument.getReagentIds()))
                             .retrieve()
                             .bodyToMono(new ParameterizedTypeReference<List<Object>>() {})
@@ -125,7 +142,22 @@ public class InstrumentService {
                     System.err.println("Error fetching reagents for instrument " + instrument.getId() + ": " + e.getMessage());
                 }
             }
-            expanded.add(attachReagents(instrument, reagents));
+            
+            // 2. Fetch Configurations (INTERNAL CALL - uses direct service)
+            if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
+                try {
+                    // *** FIX: Use stream collector for type-safe conversion to List<Object> ***
+                    configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
+                        .collect(Collectors.toList());
+                } catch (Exception e) {
+                    System.err.println("Error fetching configurations internally for instrument " + instrument.getId() + ": " + e.getMessage());
+                }
+            }
+            
+            // 3. Attach all fetched details and add to expanded list
+            Instrument attached = attachReagents(instrument, reagents);
+            attached = attachConfigurations(attached, configurations);
+            expanded.add(attached);
         }
 
         return expanded.stream().map(this::toDTO).collect(Collectors.toList());
@@ -139,11 +171,14 @@ public class InstrumentService {
         if (instrument == null) return null;
 
         List<Object> reagents = new ArrayList<>();
+        List<Object> configurations = new ArrayList<>();
+
+        // 1. Fetch Reagents (EXTERNAL CALL - uses WebClient)
         if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
             try {
                 reagents = instrumentClient.getClient()
                         .post()
-                        .uri("/reagent/batch")
+                        .uri("/reagents/batch")
                         .bodyValue(new IdRequest(instrument.getReagentIds()))
                         .retrieve()
                         .bodyToMono(new ParameterizedTypeReference<List<Object>>() {})
@@ -153,7 +188,22 @@ public class InstrumentService {
             }
         }
 
-        return toDTO(attachReagents(instrument, reagents));
+        // 2. Fetch Configurations (INTERNAL CALL - uses direct service)
+        if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
+            try {
+                // *** FIX: Use stream collector for type-safe conversion to List<Object> ***
+                configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
+                    .collect(Collectors.toList());
+            } catch (Exception e) {
+                System.err.println("Error fetching configurations internally for instrument " + instrument.getId() + ": " + e.getMessage());
+            }
+        }
+        
+        // 3. Attach all fetched details and convert to DTO
+        Instrument attached = attachReagents(instrument, reagents);
+        attached = attachConfigurations(attached, configurations);
+
+        return toDTO(attached);
     }
 
 
@@ -220,7 +270,7 @@ public class InstrumentService {
         return true;
     }
 
-    // Inner class for batch request
+    // Inner class for batch request (still needed for external Reagent call)
     public static class IdRequest {
         private List<String> ids;
 

@@ -7,7 +7,7 @@ spring:
   application:
     name: api-gateway # Service name for Eureka registration
 
-  # --- Spring Cloud Gateway Routing Configuration ---
+  # Spring Cloud Gateway Routing Configuration 
   cloud:
     gateway:
       routes:
@@ -35,3 +35,18 @@ eureka:
     should-unregister-on-shutdown: false
   instance:
     instance-id: ${spring.application.name}:${server.port} # Unique instance ID
+
+# Spring Boot Actuator Configuration
+management:
+  # Expose Actuator endpoints over the web (HTTP)
+  endpoints:
+    web:
+      exposure:
+        # Expose 'health', 'info', and the gateway-specific endpoint 'gateway'
+        include: health,info,metrics,gateway
+  # Detailed Health Check Configuration
+  health:
+    show-details: always # Shows full details to authenticated users (or always, if security isn't configured)
+    # Include readiness and liveness probes (standard for Kubernetes/Cloud deployments)
+    probes:
+      enabled: true

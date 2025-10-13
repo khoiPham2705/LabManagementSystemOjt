@@ -10,9 +10,9 @@ public class InstrumentClient {
      // FIX: Use the Eureka registered service name as the base URL.
     // The @LoadBalanced WebClient will automatically resolve 'instrument-service' 
     // to a concrete IP:PORT by querying the Eureka Server.
-    private static final String INSTRUMENT_SERVICE_NAME = "http://instrument-service/api";
+    private static final String INSTRUMENT_SERVICE_NAME = "http://instrument-service";
     public InstrumentClient(WebClient.Builder webClientBuilder) {
-        this.webClient = WebClient.builder()
+        this.webClient = webClientBuilder
                 .baseUrl(INSTRUMENT_SERVICE_NAME)
                 .build();
     }
