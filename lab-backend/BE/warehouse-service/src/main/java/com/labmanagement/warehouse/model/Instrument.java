@@ -75,7 +75,7 @@ public class Instrument {
     @Schema(description = "Expanded reagent details fetched from the Reagent service (not persisted in DB)")
     private List<Object> reagents;
 
-    @Transient // <-- MISSING FIELD ADDED HERE
+    @Transient 
     @Schema(description = "Expanded configuration details fetched from the Configuration service (not persisted in DB)")
     private List<Object> configurationsDetails;
 
