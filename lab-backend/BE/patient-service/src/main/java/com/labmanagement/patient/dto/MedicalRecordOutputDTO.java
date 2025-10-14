@@ -17,11 +17,14 @@ import java.util.List;
 @Schema(description = "Medical Record Data Transfer Object used for responses")
 public class MedicalRecordOutputDTO {
 
-    @Schema(description = "Unique identifier of the medical record", example = "6523efgh2a67bc1234567890")
-    private String id;
+    @Schema(description = "Unique identifier of the medical record", example = "MR0003")
+    private String medicalRecordCode;
 
-    @Schema(description = "Patient ID this record belongs to", example = "6523abcd1f23ef4567890abc")
-    private String patientId;
+    @Schema(description = "Patient Code this record belongs to", example = "PAT0001")
+    private String patientCode;
+
+    @Schema(description = "Patient's name'", example = "Nguyen Van A")
+    private String fullName;
 
     @Schema(description = "Date of the patient’s visit (YYYY-MM-DD)", example = "2025-10-10")
     private LocalDate visitDate;

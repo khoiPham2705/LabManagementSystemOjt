@@ -17,6 +17,11 @@ public class MedicalRecord {
     private String id;
 
     private String patientId;
+
+    @Hidden
+    private String medicalRecordCode;
+
+
     private Date visitDate = new Date();
 
     private List<String> testResultIds = new ArrayList<>();
@@ -94,6 +99,9 @@ public class MedicalRecord {
 
     public String getPatientId() { return patientId; }
     public void setPatientId(String patientId) { this.patientId = patientId; }
+
+    public String getMedicalRecordCode() { return medicalRecordCode; }
+    public void setMedicalRecordCode(String medicalRecordCode) { this.medicalRecordCode = medicalRecordCode; }
 
     public Date getVisitDate() { return visitDate; }
     public void setVisitDate(Date visitDate) { this.visitDate = visitDate; }

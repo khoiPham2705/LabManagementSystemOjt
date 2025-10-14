@@ -2,6 +2,7 @@ package com.labmanagement.patient.controller;
 
 import com.labmanagement.patient.dto.MedicalRecordDetailDTO;
 import com.labmanagement.patient.dto.MedicalRecordInputDTO;
+import com.labmanagement.patient.dto.MedicalRecordOutputDTO;
 import com.labmanagement.patient.dto.MedicalRecordUpdateDTO;
 import com.labmanagement.patient.model.MedicalRecord;
 import com.labmanagement.patient.service.MedicalRecordService;
@@ -30,10 +31,18 @@ public class MedicalRecordController {
     //  CREATE
     @Operation(summary = "Create a new medical record")
     @PostMapping
-    public ResponseEntity<?> createRecord(@RequestBody MedicalRecord record) {
+    public ResponseEntity<?> createRecord(
+            @Valid @RequestBody MedicalRecordInputDTO dto) {
+
         try {
-            MedicalRecord saved = recordService.createRecord(record);
-            return ResponseEntity.ok(saved);
+            String userId = "anonymous";
+            MedicalRecord saved = recordService.createRecord(dto, userId);
+
+            return ResponseEntity.ok(Map.of(
+                    "message", "Medical record created successfully",
+                    "recordId", saved.getId(),
+                    "createdAt", saved.getCreatedAt()
+            ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
@@ -48,7 +57,7 @@ public class MedicalRecordController {
             @RequestParam(required = false) @Schema(description = "Keyword to search (matches diagnosis or clinicalNotes)") String search,
 
             @RequestParam(required = false, defaultValue = "visitDate") @Schema(description = "Field to sort by", allowableValues = {
-                    "visitDate", "diagnosis", "patientId", "createdAt" }) String sortBy,
+                    "visitDate", "diagnosis", "patientCode", "createdAt" }) String sortBy,
 
             @RequestParam(required = false, defaultValue = "desc") @Schema(description = "Sort order direction", allowableValues = {
                     "asc", "desc" }) String sortOrder,
@@ -61,7 +70,7 @@ public class MedicalRecordController {
 
             @RequestParam(defaultValue = "10") @Schema(description = "Number of records per page") int limit) {
         try {
-            Page<MedicalRecord> records = recordService.getAllRecords(
+            Page<MedicalRecordOutputDTO> records = recordService.getAllRecords(
                     search, sortBy, sortOrder, startDate, endDate, page, limit);
 
             Map<String, Object> response = new HashMap<>();
@@ -96,21 +105,18 @@ public class MedicalRecordController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateRecord(
             @PathVariable String id,
-            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Medical record data to update", required = true) @Valid @RequestBody MedicalRecordUpdateDTO dto) { 
+            @Valid @RequestBody MedicalRecordUpdateDTO dto) {
 
         try {
-            String userId = "anonymous"; 
+            String userId = "anonymous";
+            MedicalRecord updated = recordService.updateRecord(id, dto, userId);
 
-            MedicalRecord updated = recordService.updateRecord(id, dto, userId); 
-
-            Map<String, Object> response = Map.of(
+            return ResponseEntity.ok(Map.of(
                     "message", "Medical record updated successfully",
                     "updatedAt", updated.getUpdatedAt(),
                     "updatedBy", updated.getUpdatedBy(),
-                    "record", updated);
-
-            return ResponseEntity.ok(response);
-
+                    "record", updated
+            ));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {

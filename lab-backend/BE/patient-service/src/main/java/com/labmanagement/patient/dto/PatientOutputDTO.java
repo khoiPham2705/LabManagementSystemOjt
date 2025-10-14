@@ -8,6 +8,20 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+
+@JsonPropertyOrder({
+    "patientCode",
+    "fullName",
+    "dateOfBirth",
+    "gender",
+    "email",
+    "phone",
+    "address",
+    "lastTestDate",
+    "createdAt",
+    "updatedAt"
+})
 
 @Data
 @Builder
@@ -17,7 +31,7 @@ import java.time.LocalDateTime;
 public class PatientOutputDTO {
 
     @Schema(description = "Unique identifier of the patient", example = "6523abcd1f23ef4567890abc")
-    private String id;
+    private String PatientCode;
 
     @Schema(description = "Full name of the patient", example = "Nguyen Van A")
     private String fullName;

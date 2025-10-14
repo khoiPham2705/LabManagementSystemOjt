@@ -2,6 +2,7 @@ package com.labmanagement.patient.service;
 
 import com.labmanagement.patient.dto.MedicalRecordDetailDTO;
 import com.labmanagement.patient.dto.MedicalRecordInputDTO;
+import com.labmanagement.patient.dto.MedicalRecordOutputDTO;
 import com.labmanagement.patient.dto.MedicalRecordUpdateDTO;
 import com.labmanagement.patient.dto.PatientSummaryDTO;
 import com.labmanagement.patient.model.MedicalRecord;
@@ -21,6 +22,7 @@ import java.time.LocalDate;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class MedicalRecordService {
@@ -32,39 +34,39 @@ public class MedicalRecordService {
     private PatientRepository patientRepository;
 
     // Create
-    public MedicalRecord createRecord(MedicalRecord record) {
-        // --- Validation ---
-        if (record.getPatientId() == null || record.getPatientId().isBlank()) {
-            throw new IllegalArgumentException("patientId is required");
-        }
+    public MedicalRecord createRecord(MedicalRecordInputDTO dto, String userId) {
 
-        if (record.getDiagnosis() == null || record.getDiagnosis().isBlank()) {
-            throw new IllegalArgumentException("diagnosis is required");
-        }
-
-        // - Check patient existence 
-        var patient = patientRepository.findByIdAndIsDeletedFalse(record.getPatientId());
+        var patient = patientRepository.findByIdAndIsDeletedFalse(dto.getPatientId());
         if (patient.isEmpty()) {
             throw new IllegalArgumentException("Patient not found or deleted");
         }
 
-        // Default values 
-        if (record.getVisitDate() == null) {
-            record.setVisitDate(new Date());
-        }
+        MedicalRecord record = new MedicalRecord();
+        record.setPatientId(dto.getPatientId());
+        record.setDiagnosis(dto.getDiagnosis());
+        record.setClinicalNotes(dto.getClinicalNotes());
+        record.setTestResultIds(dto.getTestResultIds() != null ? dto.getTestResultIds() : new ArrayList<>());
 
+        // Convert LocalDate -> Date
+        Date visitDate = (dto.getVisitDate() != null)
+                ? Date.from(dto.getVisitDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
+                : new Date();
+        record.setVisitDate(visitDate);
+
+        long count = recordRepository.count() + 1;
+        String generatedCode = String.format("MR%04d", count);
+        record.setMedicalRecordCode(generatedCode);
+
+        // Audit info
+        record.setCreatedBy(userId);
+        record.setCreatedAt(new Date());
         record.setIsDeleted(false);
 
-        //  Logging info 
-        record.setCreatedBy("anonymous");
-        record.setCreatedAt(new Date());
-
-        //  Save record 
         return recordRepository.save(record);
     }
 
-    //  Get all (search, filter, sort)
-    public Page<MedicalRecord> getAllRecords(
+    // Get all (search, filter, sort)
+    public Page<MedicalRecordOutputDTO> getAllRecords(
             String search,
             String sortBy,
             String sortOrder,
@@ -72,25 +74,22 @@ public class MedicalRecordService {
             Date endDate,
             int page,
             int limit) {
-        Pageable pageable = PageRequest.of(page - 1, limit,
-                "desc".equalsIgnoreCase(sortOrder)
-                        ? Sort.by(sortBy).descending()
-                        : Sort.by(sortBy).ascending());
 
         List<MedicalRecord> records = recordRepository.findAll()
                 .stream()
                 .filter(r -> !r.getIsDeleted())
                 .toList();
 
+        //  Search filter
         if (search != null && !search.isBlank()) {
             String lower = search.toLowerCase();
             records = records.stream()
                     .filter(r -> (r.getDiagnosis() != null && r.getDiagnosis().toLowerCase().contains(lower)) ||
-                            (r.getClinicalNotes() != null && r.getClinicalNotes().toLowerCase().contains(lower)) ||
-                            (r.getPatientId() != null && r.getPatientId().toLowerCase().contains(lower)))
+                            (r.getClinicalNotes() != null && r.getClinicalNotes().toLowerCase().contains(lower)))
                     .toList();
         }
 
+        //  Date range filter
         if (startDate != null || endDate != null) {
             records = records.stream().filter(r -> {
                 Date v = r.getVisitDate();
@@ -99,27 +98,63 @@ public class MedicalRecordService {
             }).toList();
         }
 
-        Comparator<MedicalRecord> comparator = Comparator.comparing(MedicalRecord::getVisitDate);
+        //  Sort 
+        Comparator<MedicalRecord> comparator;
+        switch (sortBy) {
+            case "diagnosis" -> comparator = Comparator.comparing(MedicalRecord::getDiagnosis,
+                    Comparator.nullsLast(String::compareToIgnoreCase));
+            case "patientCode" -> comparator = Comparator.comparing(r -> {
+                return patientRepository.findById(r.getPatientId())
+                        .map(Patient::getPatientCode)
+                        .orElse("");
+            }, String.CASE_INSENSITIVE_ORDER);
+            case "createdAt" -> comparator = Comparator.comparing(MedicalRecord::getCreatedAt);
+            default -> comparator = Comparator.comparing(MedicalRecord::getVisitDate);
+        }
+
         if ("desc".equalsIgnoreCase(sortOrder))
             comparator = comparator.reversed();
         records = records.stream().sorted(comparator).toList();
 
+        //  Pagination
         int start = Math.min((page - 1) * limit, records.size());
         int end = Math.min(start + limit, records.size());
         List<MedicalRecord> paged = records.subList(start, end);
 
-        paged.forEach(r -> {
-            MedicalRecord.AccessLog log = new MedicalRecord.AccessLog();
-            log.setAccessedBy("anonymous");
-            log.setAction("view");
-            r.getAccessLog().add(log);
-            recordRepository.save(r);
-        });
+        //  Convert to DTO
+        List<MedicalRecordOutputDTO> dtoList = paged.stream()
+                .map((MedicalRecord r) -> {
+                    var patientOpt = patientRepository.findById(r.getPatientId());
+                    String patientCode = patientOpt.map(Patient::getPatientCode).orElse("UNKNOWN");
+                    String fullName = patientOpt.map(Patient::getFullName).orElse("N/A");
 
-        return new PageImpl<>(paged, pageable, records.size());
+                    // convert Date -> LocalDate + LocalDateTime
+                    LocalDate visitDate = r.getVisitDate() == null ? null
+                            : r.getVisitDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+                    LocalDateTime createdAt = convertToLocalDateTime(r.getCreatedAt());
+                    LocalDateTime updatedAt = convertToLocalDateTime(r.getUpdatedAt());
+
+                    return MedicalRecordOutputDTO.builder()
+                            .medicalRecordCode(r.getMedicalRecordCode())
+                            .patientCode(patientCode)
+                            .fullName(fullName)
+                            .visitDate(visitDate)
+                            .testResultIds(r.getTestResultIds())
+                            .diagnosis(r.getDiagnosis())
+                            .clinicalNotes(r.getClinicalNotes())
+                            .updatedBy(r.getUpdatedBy())
+                            .deleted(r.getIsDeleted())
+                            .createdAt(createdAt)
+                            .updatedAt(updatedAt)
+                            .build();
+                })
+                .collect(Collectors.toList());
+
+        Pageable pageable = PageRequest.of(page - 1, limit);
+        return new PageImpl<>(dtoList, pageable, records.size());
     }
 
-    //  Get by ID
+    // Get by ID
     public MedicalRecordDetailDTO getDetailedRecord(String recordId, String userId) {
         MedicalRecord record = recordRepository.findByIdAndIsDeletedFalse(recordId)
                 .orElseThrow(() -> new IllegalArgumentException("Medical record not found"));
@@ -132,15 +167,14 @@ public class MedicalRecordService {
         record.getAccessLog().add(log);
         recordRepository.save(record);
 
-
         Patient patient = patientRepository.findById(record.getPatientId())
                 .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
 
-        //TODO: Test result
+        // TODO: Test result
         return MedicalRecordDetailDTO.builder()
                 .recordId(record.getId())
-                .visitDate(record.getVisitDate() == null ? null :
-                    record.getVisitDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate())
+                .visitDate(record.getVisitDate() == null ? null
+                        : record.getVisitDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate())
                 .diagnosis(record.getDiagnosis())
                 .clinicalNotes(record.getClinicalNotes())
                 .patient(PatientSummaryDTO.from(patient))
@@ -151,41 +185,32 @@ public class MedicalRecordService {
                 .build();
     }
 
-    //  Update
-    public MedicalRecord updateRecord(String id, MedicalRecordUpdateDTO data, String userId) {
-        Optional<MedicalRecord> optional = recordRepository.findByIdAndIsDeletedFalse(id);
-        if (optional.isEmpty())
-            throw new IllegalArgumentException("Medical record not found");
+    // Update
+    public MedicalRecord updateRecord(String id, MedicalRecordUpdateDTO dto, String userId) {
+        MedicalRecord record = recordRepository.findByIdAndIsDeletedFalse(id)
+                .orElseThrow(() -> new IllegalArgumentException("Medical record not found"));
 
-        MedicalRecord record = optional.get();
         List<String> changedFields = new ArrayList<>();
 
-        // Validation 
-        if (data.getDiagnosis() != null && data.getDiagnosis().isBlank()) {
-            throw new IllegalArgumentException("Diagnosis cannot be blank");
-        }
-
-
-        if (data.getDiagnosis() != null && !Objects.equals(record.getDiagnosis(), data.getDiagnosis())) {
-            record.setDiagnosis(data.getDiagnosis());
+        if (dto.getDiagnosis() != null && !Objects.equals(record.getDiagnosis(), dto.getDiagnosis())) {
+            record.setDiagnosis(dto.getDiagnosis());
             changedFields.add("diagnosis");
         }
 
-        if (data.getClinicalNotes() != null && !Objects.equals(record.getClinicalNotes(), data.getClinicalNotes())) {
-            record.setClinicalNotes(data.getClinicalNotes());
+        if (dto.getClinicalNotes() != null && !Objects.equals(record.getClinicalNotes(), dto.getClinicalNotes())) {
+            record.setClinicalNotes(dto.getClinicalNotes());
             changedFields.add("clinicalNotes");
         }
 
-        if (data.getTestResultIds() != null && !data.getTestResultIds().isEmpty()) {
-            record.setTestResultIds(data.getTestResultIds());
+        if (dto.getTestResultIds() != null && !dto.getTestResultIds().equals(record.getTestResultIds())) {
+            record.setTestResultIds(dto.getTestResultIds());
             changedFields.add("testResultIds");
         }
 
         if (changedFields.isEmpty()) {
-            throw new IllegalArgumentException("No changes detected in the request");
+            throw new IllegalArgumentException("No changes detected in request");
         }
 
-        // audit
         record.setUpdatedBy(userId);
         record.setUpdatedAt(new Date());
 
@@ -193,15 +218,12 @@ public class MedicalRecordService {
         history.setUpdatedBy(userId);
         history.setUpdatedAt(new Date());
         history.setChangedFields(changedFields);
-
         record.getUpdateHistory().add(history);
 
-        // log access 
         MedicalRecord.AccessLog log = new MedicalRecord.AccessLog();
         log.setAccessedBy(userId);
         log.setAction("update");
         record.getAccessLog().add(log);
-
 
         return recordRepository.save(record);
     }
@@ -215,11 +237,9 @@ public class MedicalRecordService {
 
         MedicalRecord record = optional.get();
 
-
         record.setIsDeleted(true);
         record.setDeletedAt(new Date());
         record.setDeletedBy(userId);
-
 
         MedicalRecord.UpdateHistory history = new MedicalRecord.UpdateHistory();
         history.setUpdatedBy(userId);
@@ -228,6 +248,13 @@ public class MedicalRecordService {
         record.getUpdateHistory().add(history);
 
         recordRepository.save(record);
+    }
+
+    private LocalDateTime convertToLocalDateTime(Date date) {
+        return date == null ? null
+                : date.toInstant()
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .toLocalDateTime();
     }
 
 }
