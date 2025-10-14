@@ -1,6 +1,7 @@
 import { EventEmitter } from "events";
-import axios, { type AxiosInstance } from "axios";
+import axios, { Axios, AxiosError, type AxiosInstance } from "axios";
 
+import { getEncryptor } from "@utils/cryptor";
 import { sleep } from "@utils/timing";
 
 import type {
@@ -9,12 +10,11 @@ import type {
   T_CreateUserProps,
   T_Page,
   T_RoleDetails,
-  T_Subscription,
   T_UserBasic,
   T_UserDetails,
 } from "./type";
 
-import { getEncryptor } from "@utils/cryptor";
+import type { T_ServiceStatus, T_Subscription } from "../type";
 
 export default class IAMProvider implements I_IAMProvider {
   private emitter = new EventEmitter();
@@ -40,6 +40,40 @@ export default class IAMProvider implements I_IAMProvider {
       },
       responseType: "json",
     });
+
+    this.requester.interceptors.response.use(
+      (res) => {
+        this.setStatus("ONLINE");
+        return res;
+      },
+      (err) => {
+        if (!(err instanceof AxiosError)) {
+          return;
+        }
+
+        // if (err.code !== "ERR_NETWORK") {
+        //   return;
+        // }
+
+        this.setStatus("OFFLINE");
+        return Promise.reject(err);
+      }
+    );
+  }
+
+  status: T_ServiceStatus = "UNKNOWN";
+  setStatus(s: T_ServiceStatus) {
+    this.status = s;
+    this.emitter.emit("statuschange", s);
+  }
+  onStatusChange(callback: (v: T_ServiceStatus) => void): T_Subscription {
+    this.emitter.addListener("statuschange", callback);
+
+    const unsubscribe = () => {
+      this.emitter.removeListener("statuschange", callback);
+    };
+
+    return { unsubscribe };
   }
 
   getAuthState() {

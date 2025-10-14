@@ -39,7 +39,7 @@ const AppSettings = createStringConfigs({
       { name: "IBM Plex Mono", value: "IBM Plex Mono", sub: "Monospace" },
       { name: "Wingdings", value: "Wingdings", sub: "Cryptic" },
     ],
-    defaultValue: "Lexend",
+    defaultValue: "Poppins",
   },
   font_size: {
     icon: "text_fields",

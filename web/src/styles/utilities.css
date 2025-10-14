@@ -19,9 +19,9 @@
 @utility flex-1 {
   flex: 1;
 
-  flex-grow: 0;
-  min-width: 0;
-  min-height: 0;
+  /* flex-grow: 0; */
+  min-width: 0px;
+  min-height: 0px;
 }
 
 @utility aictr {
@@ -136,4 +136,10 @@
 
 .switch:disabled {
   @apply brightness-60 grayscale-100 pointer-events-none;
+}
+
+/** Card */
+
+@utility utility-card {
+  @apply h-auto bg-base-content/3 rounded-field hover:bg-secondary/10 hover:shadow-md active:shadow-none transition-all cursor-pointer;
 }

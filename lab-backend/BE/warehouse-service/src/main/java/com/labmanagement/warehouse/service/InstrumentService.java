@@ -87,6 +87,9 @@ public class InstrumentService {
 
     // Create a new instrument
     public InstrumentOutputDTO createInstrument(InstrumentInputDTO input) {
+        if (input.getName() == null || input.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Instrument name cannot be empty.");
+        }
         if (instrumentRepository.findByName(input.getName()) != null) {
             throw new IllegalArgumentException("Instrument with this name already exists");
         }
@@ -128,7 +131,7 @@ public class InstrumentService {
             List<Object> reagents = new ArrayList<>();
             List<Object> configurations = new ArrayList<>();
 
-            // 1. Fetch Reagents (EXTERNAL CALL - uses WebClient)
+            // Fetch Reagents (EXTERNAL CALL - uses WebClient)
             if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
                 try {
                     reagents = instrumentClient.getClient()
@@ -143,10 +146,9 @@ public class InstrumentService {
                 }
             }
             
-            // 2. Fetch Configurations (INTERNAL CALL - uses direct service)
+            // Fetch Configurations (INTERNAL CALL - uses direct service)
             if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
                 try {
-                    // *** FIX: Use stream collector for type-safe conversion to List<Object> ***
                     configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
                         .collect(Collectors.toList());
                 } catch (Exception e) {
@@ -154,7 +156,7 @@ public class InstrumentService {
                 }
             }
             
-            // 3. Attach all fetched details and add to expanded list
+            // Attach all fetched details and add to expanded list
             Instrument attached = attachReagents(instrument, reagents);
             attached = attachConfigurations(attached, configurations);
             expanded.add(attached);
@@ -173,7 +175,7 @@ public class InstrumentService {
         List<Object> reagents = new ArrayList<>();
         List<Object> configurations = new ArrayList<>();
 
-        // 1. Fetch Reagents (EXTERNAL CALL - uses WebClient)
+        // Fetch Reagents (EXTERNAL CALL - uses WebClient)
         if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
             try {
                 reagents = instrumentClient.getClient()
@@ -188,10 +190,9 @@ public class InstrumentService {
             }
         }
 
-        // 2. Fetch Configurations (INTERNAL CALL - uses direct service)
+        // Fetch Configurations (INTERNAL CALL - uses direct service)
         if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
             try {
-                // *** FIX: Use stream collector for type-safe conversion to List<Object> ***
                 configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
                     .collect(Collectors.toList());
             } catch (Exception e) {
@@ -199,7 +200,7 @@ public class InstrumentService {
             }
         }
         
-        // 3. Attach all fetched details and convert to DTO
+        // Attach all fetched details and convert to DTO
         Instrument attached = attachReagents(instrument, reagents);
         attached = attachConfigurations(attached, configurations);
 
@@ -210,7 +211,9 @@ public class InstrumentService {
     // Update instrument fields
     public InstrumentOutputDTO updateInstrument(String id, InstrumentInputDTO data) {
         Instrument instrument = instrumentRepository.findById(id).orElse(null);
-        if (instrument == null) return null;
+        if (data.getName() == null || data.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Instrument name cannot be empty.");
+        }
 
         if (data.getName() != null && !data.getName().equals(instrument.getName())) {
             if (instrumentRepository.findByNameAndIdNot(data.getName(), id) != null) {
