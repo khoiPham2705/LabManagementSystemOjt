@@ -76,8 +76,8 @@ public class InstrumentService {
                 .status(instrument.getStatus())
                 .reagentIds(instrument.getReagentIds())
                 .configurationIds(instrument.getConfigurations())
-                .reagents(instrument.getReagents()) // Maps full reagent objects
-                .configurations(instrument.getConfigurationsDetails()) // Maps full configuration objects
+                .reagents(instrument.getReagents())
+                .configurations(instrument.getConfigurationsDetails()) 
                 .lastModeChange(modeChangeDTO)
                 .createdAt(instrument.getCreatedAt())
                 .updatedAt(instrument.getUpdatedAt())

@@ -46,6 +46,9 @@ public class Config {
     @Schema(description = "Timestamp when the configuration was last updated", example = "2025-10-09 15:30:00")
     private Date updatedAt;
 
+    @Field("isDeleted")
+    @Schema(hidden = true)
+    private boolean isDeleted = false; 
     // -----------------------------
     // Constructors
     // -----------------------------
@@ -80,4 +83,7 @@ public class Config {
 
     public Date getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Date updatedAt) { this.updatedAt = updatedAt; }
+
+    public boolean isDeleted() { return isDeleted; }
+    public void setDeleted(boolean deleted) { isDeleted = deleted; }
 }

@@ -2,13 +2,31 @@ package com.labmanagement.warehouse.repository;
 
 import com.labmanagement.warehouse.model.Config;
 
+import java.util.Collection;
 import java.util.List;
-
+import java.util.Optional;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ConfigRepository extends MongoRepository<Config, String> {
+
+  List<Config> findAllByIsDeletedFalseOrderByCreatedAtDesc();
+
+    boolean existsByNameAndIsDeletedFalse(String name);
+
+
+    boolean existsByNameAndIsDeletedFalseAndIdNot(String name, String id);
+
+
+    Optional<Config> findByIdAndIsDeletedFalse(String id);
+    
+ 
+    Config findByConfigCodeAndIsDeletedFalse(String configCode);
+
+
+    List<Config> findAllByIdInAndIsDeletedFalse(Collection<String> ids);
+
 
     boolean existsByName(String name);
 
