@@ -2,6 +2,7 @@ package com.labmanagement.patient.service;
 
 import com.labmanagement.patient.dto.PatientInputDTO;
 import com.labmanagement.patient.dto.PatientOutputDTO;
+import com.labmanagement.patient.dto.PatientUpdateDTO;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.repository.PatientRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,31 +73,51 @@ public class PatientService {
                 .orElse(null);
     }
 
+    public String generateNextPatientCode() {
+
+        Patient latest = patientRepository.findTopByOrderByPatientCodeDesc();
+
+        String prefix = "PAT";
+        int nextNumber = 1;
+
+        if (latest != null) {
+            String latestCode = latest.getPatientCode();
+            String numberPart = latestCode.replace(prefix, "");
+            nextNumber = Integer.parseInt(numberPart) + 1;
+        }
+
+        return String.format("%s%04d", prefix, nextNumber);
+    }
+
     /**
      * Update patient by ID
      */
-    public Patient updatePatient(String id, Patient data) {
-        Optional<Patient> optionalPatient = patientRepository.findByIdAndIsDeletedFalse(id);
-        if (optionalPatient.isEmpty()) {
-            return null;
+    public Patient updatePatient(String id, PatientUpdateDTO dto) {
+        Optional<Patient> optional = patientRepository.findByIdAndIsDeletedFalse(id);
+        if (optional.isEmpty())
+            throw new IllegalArgumentException("Patient not found");
+
+        Patient patient = optional.get();
+
+         if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
+        patientRepository.findByEmailAndIsDeletedFalse(dto.getEmail())
+                .filter(existing -> !existing.getId().equals(id)) 
+                .ifPresent(existing -> {
+                    throw new RuntimeException("A patient with the same email already exists");
+                });
+    }
+
+        patient.setFullName(dto.getFullName());
+        if (dto.getDateOfBirth() != null) {
+            patient.setDateOfBirth(
+                    Date.from(dto.getDateOfBirth()
+                            .atStartOfDay(ZoneId.systemDefault())
+                            .toInstant()));
         }
-
-        Patient patient = optionalPatient.get();
-
-        if (data.getEmail() != null && !data.getEmail().equals(patient.getEmail())) {
-            Optional<Patient> duplicate = patientRepository.findByEmailAndIdNotAndIsDeletedFalse(data.getEmail(), id);
-            if (duplicate.isPresent()) {
-                throw new DuplicateKeyException("A patient with the same email already exists");
-            }
-        }
-
-        patient.setFullName(data.getFullName() != null ? data.getFullName() : patient.getFullName());
-        patient.setDateOfBirth(data.getDateOfBirth() != null ? data.getDateOfBirth() : patient.getDateOfBirth());
-        patient.setGender(data.getGender() != null ? data.getGender() : patient.getGender());
-        patient.setEmail(data.getEmail() != null ? data.getEmail() : patient.getEmail());
-        patient.setPhone(data.getPhone() != null ? data.getPhone() : patient.getPhone());
-        patient.setAddress(data.getAddress() != null ? data.getAddress() : patient.getAddress());
-        patient.setLastTestDate(data.getLastTestDate() != null ? data.getLastTestDate() : patient.getLastTestDate());
+        patient.setGender(dto.getGender());
+        patient.setEmail(dto.getEmail());
+        patient.setPhone(dto.getPhone());
+        patient.setAddress(dto.getAddress());
 
         return patientRepository.save(patient);
     }
