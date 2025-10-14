@@ -43,7 +43,7 @@ public class ConfigService implements ConfigInterface{
         config.setName(input.getName());
         config.setDescription(input.getDescription());
         config.setConfigCode(generateConfigCode()); // Set the new sequential code
-
+        config.setValue(input.getValue()); 
         Config saved = configRepository.save(config);
         return mapToDTO(saved);
     }
@@ -98,6 +98,9 @@ public class ConfigService implements ConfigInterface{
         if (input.getDescription() != null)
             existing.setDescription(input.getDescription());
 
+        if (input.getValue() != null) {
+            existing.setValue(input.getValue());
+        }
         Config updated = configRepository.save(existing);
         return mapToDTO(updated);
     }
@@ -145,6 +148,7 @@ public class ConfigService implements ConfigInterface{
                 .configCode(config.getConfigCode())
                 .name(config.getName())
                 .description(config.getDescription())
+                .value(config.getValue())
                 .createdAt(config.getCreatedAt())
                 .updatedAt(config.getUpdatedAt())
                 .build();

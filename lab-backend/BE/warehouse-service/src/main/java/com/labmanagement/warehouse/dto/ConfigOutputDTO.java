@@ -21,6 +21,9 @@ public class ConfigOutputDTO {
     @Schema(description = "Description of the configuration", example = "Minimum reagent volume for operation")
     private String description;
 
+    @Schema(description = "The actual value of the configuration setting.", example = "15 minutes")
+    private String value;
+
     @Schema(description = "Timestamp when the configuration was created", example = "2025-10-09T14:57:00Z")
     private Date createdAt;
 
