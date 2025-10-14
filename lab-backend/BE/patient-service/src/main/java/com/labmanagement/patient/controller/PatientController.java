@@ -2,6 +2,7 @@ package com.labmanagement.patient.controller;
 
 import com.labmanagement.patient.dto.PatientInputDTO;
 import com.labmanagement.patient.dto.PatientOutputDTO;
+import com.labmanagement.patient.dto.PatientUpdateDTO;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.service.PatientService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/patients")
@@ -37,7 +39,10 @@ public class PatientController {
     public ResponseEntity<?> createPatient(@Valid @RequestBody PatientInputDTO dto) {
         try {
             Patient saved = patientService.createPatient(dto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "status", 201,
+                    "message", "Patient created successfully",
+                    "data", saved));
         } catch (DuplicateKeyException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
         } catch (Exception e) {
@@ -73,14 +78,36 @@ public class PatientController {
 
     @Operation(summary = "Update patient", description = "Update an existing patient by ID.")
     @PutMapping("/{id}")
-    public ResponseEntity<?> updatePatient(@PathVariable String id, @RequestBody Patient updatedPatient) {
+    public ResponseEntity<?> updatePatient(
+            @PathVariable String id,
+            @Valid @RequestBody PatientUpdateDTO dto) {
+
         try {
-            Patient updated = patientService.updatePatient(id, updatedPatient);
+            Patient updated = patientService.updatePatient(id, dto);
             if (updated == null)
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Patient not found"));
-            return ResponseEntity.ok(updated);
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(error("Patient not found"));
+
+            return ResponseEntity.ok(Map.of(
+                    "status", 200,
+                    "message", "Patient updated successfully",
+                    "data", updated));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error("Failed to update patient: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(error("Failed to update patient: " + e.getMessage()));
+        }
+    }
+
+    @Operation(summary = "Get next patient code")
+    @GetMapping("/next-code")
+    public ResponseEntity<?> getNextPatientCode() {
+        try {
+            String nextCode = patientService.generateNextPatientCode();
+            return ResponseEntity.ok(Map.of("NextCode", nextCode));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", e.getMessage()));
         }
     }
 
@@ -110,16 +137,18 @@ public class PatientController {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
-        List<String> errors = ex.getBindingResult()
+        Map<String, String> fieldErrors = ex.getBindingResult()
                 .getFieldErrors()
                 .stream()
-                .map(err -> err.getDefaultMessage())
-                .toList();
+                .collect(Collectors.toMap(
+                        err -> err.getField(),
+                        err -> err.getDefaultMessage(),
+                        (a, b) -> a));
 
         return ResponseEntity.badRequest().body(Map.of(
                 "status", 400,
                 "message", "Validation failed",
-                "errors", errors));
+                "errors", fieldErrors));
     }
 
     @ExceptionHandler(com.fasterxml.jackson.databind.exc.InvalidFormatException.class)
