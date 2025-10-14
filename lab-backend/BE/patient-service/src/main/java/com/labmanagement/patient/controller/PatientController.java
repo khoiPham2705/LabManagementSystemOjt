@@ -1,5 +1,7 @@
 package com.labmanagement.patient.controller;
 
+import com.labmanagement.patient.dto.PatientInputDTO;
+import com.labmanagement.patient.dto.PatientOutputDTO;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.service.PatientService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,9 +34,9 @@ public class PatientController {
             @ApiResponse(responseCode = "400", description = "Invalid input data")
     })
     @PostMapping
-    public ResponseEntity<?> createPatient(@Valid @RequestBody Patient patient) {
+    public ResponseEntity<?> createPatient(@Valid @RequestBody PatientInputDTO dto) {
         try {
-            Patient saved = patientService.createPatient(patient);
+            Patient saved = patientService.createPatient(dto);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
         } catch (DuplicateKeyException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
@@ -47,7 +49,7 @@ public class PatientController {
     @GetMapping
     public ResponseEntity<?> getPatients() {
         try {
-            List<Patient> patients = patientService.getAllPatients();
+            List<PatientOutputDTO> patients = patientService.getAllPatients();
             return ResponseEntity.ok(patients);
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(error("Failed to fetch patients: " + e.getMessage()));
@@ -58,7 +60,7 @@ public class PatientController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getPatientById(@PathVariable String id) {
         try {
-            Patient patient = patientService.getPatientById(id);
+            PatientOutputDTO patient = patientService.getPatientById(id);
             if (patient == null)
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Patient not found"));
             return ResponseEntity.ok(patient);
