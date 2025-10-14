@@ -33,14 +33,29 @@ public class InstrumentController {
             description = "Instrument created successfully",
             content = @Content(schema = @Schema(implementation = InstrumentOutputDTO.class))
         ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Invalid instrument input data (e.g., missing required fields, empty request body)"
+        ),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Name conflict: Instrument with this name already exists"
+        ),
     })
     @PostMapping
     public ResponseEntity<?> createInstrument(@RequestBody InstrumentInputDTO instrumentInputDTO) {
+            if (instrumentInputDTO == null) {
+           return ResponseEntity.badRequest().body(error("Request body cannot be empty. Please provide instrument data."));
+       }
        try {
             InstrumentOutputDTO saved = instrumentService.createInstrument(instrumentInputDTO);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error("Invalid instrument input data"));
+            if (e.getMessage().contains("Instrument with this name already exists")) {
+                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
+            }
+
+            return ResponseEntity.badRequest().body(error("Invalid instrument input data: " + e.getMessage()));
         }
     }
 
@@ -94,6 +109,9 @@ public class InstrumentController {
     public ResponseEntity<?> updateInstrument(
             @PathVariable String id,
             @RequestBody InstrumentInputDTO updatedInstrument) {
+            if (updatedInstrument == null) {
+             return ResponseEntity.badRequest().body(error("Request body cannot be empty. Please provide instrument data."));
+         }
 
          try {
             InstrumentOutputDTO updated = instrumentService.updateInstrument(id, updatedInstrument);
@@ -102,7 +120,10 @@ public class InstrumentController {
             }
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error("Invalid instrument ID or data"));
+            if (e.getMessage().contains("Instrument with this name already exists")) {
+                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage())); 
+            }
+            return ResponseEntity.badRequest().body(error("Invalid instrument ID or data: " + e.getMessage()));
         }
     }
 

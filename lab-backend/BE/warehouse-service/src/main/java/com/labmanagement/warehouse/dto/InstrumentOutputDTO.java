@@ -17,8 +17,8 @@ public class InstrumentOutputDTO {
     @Schema(description = "Unique identifier of the instrument", example = "652345abcd1234abcd5678ef")
     private String id;
     
-    @Schema(description = "Unique auto-generated code for the configuration", example = "CON-0001")
-    private String configCode;
+    @Schema(description = "Unique auto-generated code for the instrument", example = "INT-0001")
+    private String instrumentCode;
 
     @Schema(description = "Name of the instrument", example = "Blood Analyzer Model X")
     private String name;
@@ -38,6 +38,12 @@ public class InstrumentOutputDTO {
 
     @Schema(description = "List of configuration IDs linked to this instrument", example = "[\"660123abcd1234abcd5678ef\"]")
     private List<String> configurationIds;
+
+    @Schema(description = "Full details of attached reagents (fetched from instrument-service)")
+    private List<Object> reagents; 
+
+    @Schema(description = "Full details of attached configurations (if fetched)")
+    private List<Object> configurations; 
 
     @Schema(description = "Details about the last mode change event of this instrument")
     private ModeChangeDTO lastModeChange;

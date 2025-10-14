@@ -65,13 +65,19 @@ public class Instrument {
     @Schema(description = "Timestamp when the instrument record was last updated")
     private Date updatedAt;
 
+    @Field("createdBy")
+    @Schema(description = "User who created the instrument", example = "lab_admin")
+    private String createdBy;
+
+    // --- Transient Fields for Inter-Service Communication (NOT PERSISTED) ---
+
     @Transient
     @Schema(description = "Expanded reagent details fetched from the Reagent service (not persisted in DB)")
     private List<Object> reagents;
 
-    @Field("createdBy")
-    @Schema(description = "User who created the instrument", example = "lab_admin")
-    private String createdBy;
+    @Transient 
+    @Schema(description = "Expanded configuration details fetched from the Configuration service (not persisted in DB)")
+    private List<Object> configurationsDetails;
 
     // -----------------------------
     // Getters and Setters
@@ -105,6 +111,9 @@ public class Instrument {
 
     public List<Object> getReagents() { return reagents; }
     public void setReagents(List<Object> reagents) { this.reagents = reagents; }
+
+    public List<Object> getConfigurationsDetails() { return configurationsDetails; }
+    public void setConfigurationsDetails(List<Object> configurationsDetails) { this.configurationsDetails = configurationsDetails; }
 
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
