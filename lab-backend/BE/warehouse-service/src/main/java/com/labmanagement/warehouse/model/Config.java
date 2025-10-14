@@ -32,6 +32,10 @@ public class Config {
     @Schema(description = "Short description of the configuration", example = "Minimum reagent volume for operation")
     private String description;
 
+    @NotBlank(message = "Config value is required")
+    @Schema(description = "The actual value of the configuration setting (e.g., '15 minutes', '5 times', 'on', 'off').", example = "15 minutes")
+    private String value;
+
     @CreatedDate
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @Schema(description = "Timestamp when the configuration was created", example = "2025-10-09 14:57:00")
@@ -47,9 +51,10 @@ public class Config {
     // -----------------------------
     public Config() {}
 
-    public Config(String name, String description) {
+    public Config(String name, String description, String value) {
         this.name = name;
         this.description = description;
+        this.value = value;
     }
 
     // -----------------------------
@@ -67,6 +72,9 @@ public class Config {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
 
+    public String getValue() { return value; }
+    public void setValue(String value) { this.value = value; }
+    
     public Date getCreatedAt() { return createdAt; }
     public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
 

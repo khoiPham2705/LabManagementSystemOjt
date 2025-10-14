@@ -12,4 +12,7 @@ public class ConfigInputDTO {
 
     @Schema(example = "Minimum reagent volume for operation")
     private String description;
+
+    @Schema(description = "The actual value of the configuration setting.", example = "15 minutes")
+    private String value;
 }
