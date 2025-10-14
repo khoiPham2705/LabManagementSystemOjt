@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.data.mongodb.config.EnableMongoAuditing;
 
 @SpringBootApplication
-@EnableMongoAuditing  // Enables @CreatedDate and @LastModifiedDate in your model
+@EnableMongoAuditing  
 public class PatientApplication {
 
     public static void main(String[] args) {
