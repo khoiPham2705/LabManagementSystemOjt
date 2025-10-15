@@ -6,8 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.util.Date;
 
 @Data
 @Builder
@@ -41,8 +41,8 @@ public class ReagentOutputDTO {
     private LocalDate expirationDate;
 
     @Schema(description = "Created timestamp", example = "2025-09-10T12:34:56")
-    private LocalDateTime createdAt;
+    private Date createdAt;
 
     @Schema(description = "Updated timestamp", example = "2025-09-15T10:20:30")
-    private LocalDateTime updatedAt;
+    private Date updatedAt;
 }

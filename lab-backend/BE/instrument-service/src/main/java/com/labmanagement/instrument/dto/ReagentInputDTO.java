@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,7 +35,8 @@ public class ReagentInputDTO {
     @Schema(description = "Manufacturer's name", example = "Roche")
     private String manufacturer;
 
-    @NotBlank
+   @Pattern(regexp = "^[A-Za-z0-9-_]+$", message = "Lot number is invalid (only accept letters, numbers, - and _)")
+   @NotBlank
     @Schema(description = "Batch/lot number of reagent", example = "LOT-2025-01A")
     private String lotNumber;
 

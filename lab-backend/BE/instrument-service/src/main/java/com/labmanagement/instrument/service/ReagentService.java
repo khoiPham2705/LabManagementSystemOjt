@@ -10,8 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
-import java.time.ZoneId;
-import java.util.Date;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -39,7 +38,7 @@ public class ReagentService implements ReagentInterface {
     private ReagentOutputDTO toDTO(Reagent reagent) {
         if (reagent == null) return null;
 
-        // Note: Converting java.util.Date to java.time types for DTO consistency
+
         return ReagentOutputDTO.builder()
                 .id(reagent.getId())
                 .reagentCode(reagent.getReagentCode())
@@ -48,9 +47,9 @@ public class ReagentService implements ReagentInterface {
                 .catalogNumber(reagent.getCatalogNumber())
                 .manufacturer(reagent.getManufacturer())
                 .lotNumber(reagent.getLotNumber())
-                .expirationDate(reagent.getExpirationDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate())
-                .createdAt(reagent.getCreatedAt().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime())
-                .updatedAt(reagent.getUpdatedAt().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime())
+                .expirationDate(reagent.getExpirationDate())
+                .createdAt(reagent.getCreatedAt())
+                .updatedAt(reagent.getUpdatedAt())
                 .build();
     }
 
@@ -64,8 +63,7 @@ public class ReagentService implements ReagentInterface {
         reagent.setCatalogNumber(input.getCatalogNumber());
         reagent.setManufacturer(input.getManufacturer());
         reagent.setLotNumber(input.getLotNumber());
-        // Convert java.time.LocalDate back to java.util.Date for the Model
-        reagent.setExpirationDate(Date.from(input.getExpirationDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        reagent.setExpirationDate(input.getExpirationDate());
         return reagent;
     }
 
@@ -78,14 +76,14 @@ public class ReagentService implements ReagentInterface {
     @Override
     public ReagentOutputDTO createReagent(ReagentInputDTO data) {
         // Check for duplicate (same name + lotNumber)
-        Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumber(data.getName(), data.getLotNumber());
+        Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIsDeletedFalse(data.getName(), data.getLotNumber());
         if (duplicate.isPresent()) {
             throw new DuplicateKeyException("A reagent with the same name and lot number already exists");
         }
 
         Reagent newReagent = toEntity(data);
         newReagent.setReagentCode(generateReagentCode());
-
+        newReagent.setDeleted(false);
         Reagent savedReagent = reagentRepository.save(newReagent);
         return toDTO(savedReagent);
     }
@@ -96,7 +94,7 @@ public class ReagentService implements ReagentInterface {
     @Override
     public List<ReagentOutputDTO> getAllReagents() {
         // Uses the method defined in the repository for sorted output
-        List<Reagent> reagents = reagentRepository.findAllByOrderByCreatedAtDesc();
+        List<Reagent> reagents = reagentRepository.findByIsDeletedFalseOrderByCreatedAtDesc();
         return reagents.stream().map(this::toDTO).collect(Collectors.toList());
     }
 
@@ -115,7 +113,7 @@ public class ReagentService implements ReagentInterface {
      */
     @Override
     public ReagentOutputDTO getReagentByCode(String code) {
-        Reagent reagent = reagentRepository.findByReagentCode(code).orElse(null);
+        Reagent reagent = reagentRepository.findByReagentCodeAndIsDeletedFalse(code).orElse(null);
         return toDTO(reagent);
     }
 
@@ -136,7 +134,7 @@ public class ReagentService implements ReagentInterface {
         
         // Check for duplicate if name or lot number is being changed
         if (!newName.equals(reagent.getName()) || !newLotNumber.equals(reagent.getLotNumber())) {
-             Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIdNot(
+             Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIdNotAndIsDeletedFalse(
                     newName,
                     newLotNumber,
                     id
@@ -153,7 +151,7 @@ public class ReagentService implements ReagentInterface {
         if (data.getManufacturer() != null) reagent.setManufacturer(data.getManufacturer());
         if (data.getLotNumber() != null) reagent.setLotNumber(data.getLotNumber());
         if (data.getExpirationDate() != null) {
-             reagent.setExpirationDate(Date.from(data.getExpirationDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+             reagent.setExpirationDate(data.getExpirationDate());
         }
 
         Reagent updatedReagent = reagentRepository.save(reagent);
@@ -166,23 +164,19 @@ public class ReagentService implements ReagentInterface {
     @Override
     public boolean deleteReagent(String id) {
         ErrorHandler.validateObjectId(id); // Validate ID format
-        if (!reagentRepository.existsById(id)) return false;
-
-        reagentRepository.deleteById(id);
-
-        // --- Re-sequencing Logic ---
-        // Retrieve all remaining reagents sorted by creation date
-        List<Reagent> remainingReagents = reagentRepository.findAllByOrderByCreatedAtDesc();
+        Optional<Reagent> optionalReagent = reagentRepository.findById(id);
+        if (optionalReagent.isEmpty()) return false;
         
-        // Start index from the count (since we are iterating in descending creation order)
-        int index = remainingReagents.size();
+        Reagent reagent = optionalReagent.get();
         
-        for (Reagent reagent : remainingReagents) {
-            // Re-assign the code in descending order based on index
-            reagent.setReagentCode(String.format("REA-%04d", index--));
-            reagentRepository.save(reagent);
+        // If it's already deleted, consider it a success or return false if the user expects a change.
+        if (reagent.isDeleted()) {
+             return false; // Already deleted
         }
 
+        // Perform soft delete
+        reagent.setDeleted(true);
+        reagentRepository.save(reagent);
         return true;
     }
 
@@ -192,7 +186,7 @@ public class ReagentService implements ReagentInterface {
     @Override
     public List<ReagentOutputDTO> getReagentsByIds(List<String> ids) {
         ErrorHandler.validateArrayObjectIds(ids, "IDs"); // Validate array of IDs
-        List<Reagent> reagents = reagentRepository.findAllById(ids);
+        List<Reagent> reagents = reagentRepository.findAllByIdInAndIsDeletedFalse(ids);
         return reagents.stream().map(this::toDTO).collect(Collectors.toList());
     }
 }
