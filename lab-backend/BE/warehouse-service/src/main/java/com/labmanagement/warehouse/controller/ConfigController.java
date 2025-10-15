@@ -40,10 +40,11 @@ public class ConfigController {
             ConfigOutputDTO output = configService.createConfig(input);
             return ResponseEntity.status(HttpStatus.CREATED).body(output);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(error("Failed to create configuration: " + e.getMessage()));
+            if (e.getMessage().contains("Configuration with this name already exists")) {
+                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
+            }
+
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
         }
     }
 
@@ -75,10 +76,7 @@ public class ConfigController {
             }
             return ResponseEntity.ok(config);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(error("Failed to retrieve configuration: " + e.getMessage()));
+            return ResponseEntity.badRequest().body(error("Invalid configuration ID format"));
         }
     }
 
@@ -124,10 +122,10 @@ public class ConfigController {
             }
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error(e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(error("Failed to update configuration: " + e.getMessage()));
+            if (e.getMessage().contains("Configuration with this name already exists")) {
+                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage())); 
+            }
+            return ResponseEntity.badRequest().body(error("Invalid instrument ID or data: " + e.getMessage()));
         }
     }
 

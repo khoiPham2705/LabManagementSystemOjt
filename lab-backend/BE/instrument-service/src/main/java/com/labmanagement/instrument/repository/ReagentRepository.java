@@ -10,14 +10,24 @@ import java.util.Optional;
 @Repository
 public interface ReagentRepository extends MongoRepository<Reagent, String> {
 
-    //Find reagent by name and lot number (used to detect duplicates)
-    Optional<Reagent> findByNameAndLotNumber(String name, String lotNumber);
+    // Count only non-deleted reagents (used for generating the next sequential code)
+    long countByDeletedFalse();
 
-    //Same as above but excludes the current reagent by ID (for update checks)
-    Optional<Reagent> findByNameAndLotNumberAndIdNot(String name, String lotNumber, String id);
+    // Find reagent by name and lot number, ensuring it's not soft-deleted
+    Optional<Reagent> findByNameAndLotNumberAndIsDeletedFalse(String name, String lotNumber);
 
-     Optional<Reagent> findByReagentCode(String reagentCode);
+    // Same as above but excludes the current reagent by ID for update checks, ensuring it's not soft-deleted
+    Optional<Reagent> findByNameAndLotNumberAndIdNotAndIsDeletedFalse(String name, String lotNumber, String id);
 
-    // Get all reagents sorted by createdAt descending (used for re-sequencing codes)
-    List<Reagent> findAllByOrderByCreatedAtDesc();
+    // Find by reagent code, ensuring it's not soft-deleted
+    Optional<Reagent> findByReagentCodeAndIsDeletedFalse(String reagentCode);
+    
+    // Find by ID, specifically checking the deleted status
+    Optional<Reagent> findByIdAndIsDeletedFalse(String id);
+
+    // Get all non-deleted reagents sorted by createdAt descending
+    List<Reagent> findByIsDeletedFalseOrderByCreatedAtDesc();
+    
+    // Finding multiple non-deleted reagents by IDs
+    List<Reagent> findAllByIdInAndIsDeletedFalse(List<String> ids);
 }

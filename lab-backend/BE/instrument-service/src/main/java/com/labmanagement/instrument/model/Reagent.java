@@ -7,6 +7,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import jakarta.validation.constraints.*;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
+import java.time.LocalDate; 
+import java.time.LocalDateTime;
 import java.util.Date;
 
 @Document(collection = "reagents")
@@ -36,7 +38,7 @@ public class Reagent {
     @NotNull(message = "Expiration date is required")
     @FutureOrPresent(message = "Expiration date must be in the current or future")
     @JsonFormat(pattern = "yyyy-MM-dd")
-    private Date expirationDate;
+    private LocalDate expirationDate;
 
     @CreatedDate
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
@@ -46,11 +48,12 @@ public class Reagent {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date updatedAt;
 
+   private boolean isDeleted = false;
     // Constructors
     public Reagent() {}
 
     public Reagent(String name, String description, String catalogNumber,
-                   String manufacturer, String lotNumber, Date expirationDate) {
+                   String manufacturer, String lotNumber, LocalDate expirationDate) {
         this.name = name;
         this.description = description;
         this.catalogNumber = catalogNumber;
@@ -81,8 +84,8 @@ public class Reagent {
     public String getLotNumber() { return lotNumber; }
     public void setLotNumber(String lotNumber) { this.lotNumber = lotNumber; }
 
-    public Date getExpirationDate() { return expirationDate; }
-    public void setExpirationDate(Date expirationDate) { this.expirationDate = expirationDate; }
+    public LocalDate getExpirationDate() { return expirationDate; }
+    public void setExpirationDate(LocalDate expirationDate) { this.expirationDate = expirationDate; }
 
     public Date getCreatedAt() { return createdAt; }
     public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
@@ -90,5 +93,6 @@ public class Reagent {
     public Date getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Date updatedAt) { this.updatedAt = updatedAt; }
 
-  
+    public boolean isDeleted() { return isDeleted; }
+    public void setDeleted(boolean deleted) { isDeleted = deleted; }
 }

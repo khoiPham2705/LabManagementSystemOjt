@@ -13,8 +13,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.validation.FieldError;
+import org.springframework.http.converter.HttpMessageNotReadableException; // New import
 
 import java.util.List;
+
 
 @RestController
 @RequestMapping("/reagents")
@@ -28,139 +32,210 @@ public class ReagentController {
     // --- Response Helpers ---
     private static record ErrorResponse(String message) {}
     private static record SuccessResponse(String message) {}
+    // Custom record for validation errors (matches your requested format)
+    private static record ValidationErrorResponse(String message) {}
+    
+    // DTO for batch request body, using Java Records for immutability
+    private static record IdRequest(List<String> ids) {}
 
     private ErrorResponse error(String msg) {
         return new ErrorResponse(msg);
+    }
+    
+    // Helper to format validation errors
+    private ValidationErrorResponse validationError(String msg) {
+        return new ValidationErrorResponse(msg);
     }
 
     private SuccessResponse success(String msg) {
         return new SuccessResponse(msg);
     }
 
-    // --- DTO for Batch Requests ---
-    public static class IdRequest {
-        private List<String> ids;
+    // --- Validation Exception Handler ---
 
-        public List<String> getIds() { return ids; }
-        public void setIds(List<String> ids) { this.ids = ids; }
+    /**
+     * Handles validation errors resulting from @Valid annotated DTOs.
+     * Extracts the first field error message and returns it in the desired format.
+     */
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ValidationErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
+        // Get the first error message, which is typically the most user-friendly.
+        FieldError fieldError = ex.getBindingResult().getFieldError();
+        String errorMessage = "Validation failed.";
+        
+        if (fieldError != null) {
+            errorMessage = fieldError.getDefaultMessage();
+        }
+        
+        return validationError(errorMessage);
     }
+    
+    /**
+     * Handles JSON parsing errors, primarily for incorrect date formats or invalid types.
+     */
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ValidationErrorResponse handleJsonParsingExceptions(HttpMessageNotReadableException ex) {
+        // Get the root cause, which is often a Jackson exception, and safely extract its message.
+        Throwable rootCause = ex.getRootCause();
+        String rootMsg = rootCause != null ? rootCause.getMessage() : null;
 
+        // 1. Check for date parsing errors (e.g., "dagsd" or "2025-1-1").
+        // DateTimeParseException messages typically contain "could not be parsed" or refer to LocalDate.
+        if (rootMsg != null && (rootMsg.contains("LocalDate") || rootMsg.contains("could not be parsed"))) {
+             // Specific error message for date format issues
+             return validationError("Invalid date format. Date must be YYYY-MM-DD.");
+        }
+        
+        // 2. Check for missing quotes or general JSON structure error (e.g., Malformed JSON)
+        // Fallback to the main exception message if root cause is null, to check for common parsing errors.
+        String messageToCheck = rootMsg != null ? rootMsg : ex.getMessage();
+        
+        if (messageToCheck != null && messageToCheck.contains("Unexpected token")) {
+             return validationError("Malformed JSON. Please ensure all string values (like Lot Number) are enclosed in quotes.");
+        }
+        
+        // Fallback for any other parsing error
+        return validationError("Invalid request body. Please check the format of all fields.");
+    }
 
     // --- CRUD Endpoints ---
 
-    @Operation(summary = "Create new reagent", description = "Add a new reagent record to the database.")
+    @Operation(summary = "Create a new reagent", description = "Creates a new reagent entry with a generated code.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Reagent created successfully"),
-        @ApiResponse(responseCode = "400", description = "Invalid input data or duplicate name/lot number")
+        @ApiResponse(responseCode = "400", description = "Invalid data provided (empty fields, format error, or past expiration date)"),
+        @ApiResponse(responseCode = "409", description = "Duplicate name and lot number")
     })
     @PostMapping
-    public ResponseEntity<?> createReagent(@Valid @RequestBody ReagentInputDTO reagentInput) {
+    public ResponseEntity<?> createReagent(@Valid @RequestBody ReagentInputDTO data) {
         try {
-            ReagentOutputDTO saved = reagentService.createReagent(reagentInput);
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+            ReagentOutputDTO newReagent = reagentService.createReagent(data);
+            return ResponseEntity.status(HttpStatus.CREATED).body(newReagent);
         } catch (DuplicateKeyException e) {
+            // Handle unique constraint violation (name + lotNumber)
             return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
         } catch (IllegalArgumentException e) {
-             return ResponseEntity.badRequest().body(error(e.getMessage()));
+            // Handle validation errors from the service layer (if any are introduced later)
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error("Failed to create reagent: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(error("Failed to create reagent: " + e.getMessage()));
         }
     }
 
-    @Operation(summary = "Get all reagents", description = "Fetch all reagents from the database, sorted by creation time descending.")
+    @Operation(summary = "Get all reagents", description = "Retrieves a list of all active (non-deleted) reagents, ordered by creation date descending.")
+    @ApiResponse(responseCode = "200", description = "List of all active reagents retrieved")
     @GetMapping
     public ResponseEntity<List<ReagentOutputDTO>> getAllReagents() {
         return ResponseEntity.ok(reagentService.getAllReagents());
     }
 
-    @Operation(summary = "Get reagent by ID", description = "Retrieve a reagent by its unique MongoDB ID.")
+    @Operation(summary = "Get reagent by ID", description = "Retrieve a single active reagent using its MongoDB ID.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Reagent found"),
+        @ApiResponse(responseCode = "200", description = "Reagent retrieved"),
         @ApiResponse(responseCode = "400", description = "Invalid ID format"),
-        @ApiResponse(responseCode = "404", description = "Reagent not found")
+        @ApiResponse(responseCode = "404", description = "Reagent not found or is soft-deleted")
     })
     @GetMapping("/{id}")
     public ResponseEntity<?> getReagentById(@PathVariable String id) {
         try {
             ReagentOutputDTO reagent = reagentService.getReagentById(id);
-            if (reagent == null)
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Reagent not found with ID: " + id));
+            if (reagent == null) {
+                // Check for null because the service layer returns null if not found (or soft-deleted)
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active reagent not found with ID: " + id));
+            }
             return ResponseEntity.ok(reagent);
         } catch (IllegalArgumentException e) {
+            // Catches ID validation errors from ErrorHandler
             return ResponseEntity.badRequest().body(error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error(e.getMessage()));
+            return ResponseEntity.internalServerError().body(error("Failed to fetch reagent by ID: " + e.getMessage()));
         }
     }
-
-    @Operation(summary = "Get reagent by code", description = "Retrieve a reagent by its unique sequential code (e.g., REA-0001).")
+    
+    @Operation(summary = "Get reagent by code", description = "Retrieve a single active reagent using its auto-generated unique code (e.g., REA-0001).")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Reagent found"),
-        @ApiResponse(responseCode = "404", description = "Reagent not found")
+        @ApiResponse(responseCode = "200", description = "Reagent retrieved"),
+        @ApiResponse(responseCode = "404", description = "Reagent not found or is soft-deleted")
     })
     @GetMapping("/code/{code}")
     public ResponseEntity<?> getReagentByCode(@PathVariable String code) {
-        ReagentOutputDTO reagent = reagentService.getReagentByCode(code);
-        if (reagent == null)
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Reagent not found with code: " + code));
-        return ResponseEntity.ok(reagent);
-    }
-
-    @Operation(summary = "Update reagent", description = "Update an existing reagent by its ID. Only provided fields are updated.")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Reagent updated successfully"),
-        @ApiResponse(responseCode = "400", description = "Invalid ID, invalid data, or duplicate name/lot number"),
-        @ApiResponse(responseCode = "404", description = "Reagent not found")
-    })
-    @PatchMapping("/{id}")
-    public ResponseEntity<?> updateReagent(@PathVariable String id, @RequestBody ReagentInputDTO updatedReagentInput) {
         try {
-            ReagentOutputDTO updated = reagentService.updateReagent(id, updatedReagentInput);
-            if (updated == null)
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Reagent not found with ID: " + id));
-            return ResponseEntity.ok(updated);
-        } catch (DuplicateKeyException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error(e.getMessage()));
+            ReagentOutputDTO reagent = reagentService.getReagentByCode(code);
+            if (reagent == null) {
+                // Check for null because the service layer returns null if not found (or soft-deleted)
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active reagent not found with code: " + code));
+            }
+            return ResponseEntity.ok(reagent);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error("Failed to update reagent: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(error("Failed to fetch reagent by code: " + e.getMessage()));
         }
     }
 
-    @Operation(summary = "Delete reagent", description = "Delete a reagent from the database using its ID and re-sequence remaining items.")
+    @Operation(summary = "Partially update reagent by ID", description = "Updates one or more fields of an existing ACTIVE reagent. Omitted fields are not changed.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Reagent deleted successfully"),
+        @ApiResponse(responseCode = "200", description = "Reagent updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid data or ID format"),
+        @ApiResponse(responseCode = "404", description = "Reagent not found or is soft-deleted"),
+        @ApiResponse(responseCode = "409", description = "Duplicate name and lot number combination")
+    })
+    @PatchMapping("/{id}")
+    public ResponseEntity<?> updateReagent(@PathVariable String id, @Valid @RequestBody ReagentInputDTO data) {
+        try {
+            ReagentOutputDTO updatedReagent = reagentService.updateReagent(id, data);
+            if (updatedReagent == null) {
+                // Check for null because the service layer returns null if ID not found or is soft-deleted
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active reagent not found with ID: " + id));
+            }
+            return ResponseEntity.ok(updatedReagent);
+        } catch (DuplicateKeyException e) {
+            // Handle unique constraint violation during update check
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            // Catches ID validation errors from ErrorHandler
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(error("Failed to update reagent: " + e.getMessage()));
+        }
+    }
+    
+    @Operation(summary = "Soft Delete reagent by ID", description = "Marks a reagent as soft-deleted. The unique code is retained.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Reagent successfully soft-deleted"),
         @ApiResponse(responseCode = "400", description = "Invalid ID format"),
-        @ApiResponse(responseCode = "404", description = "Reagent not found")
+        @ApiResponse(responseCode = "404", description = "Reagent not found or already deleted")
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteReagent(@PathVariable String id) {
         try {
             boolean deleted = reagentService.deleteReagent(id);
             if (!deleted)
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Reagent not found with ID: " + id));
-            return ResponseEntity.ok(success("Reagent deleted successfully. All remaining reagents have been re-sequenced."));
+                // The service returns false if the item was not found OR if it was already deleted/not active.
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active reagent not found with ID: " + id + ", or it was already deleted."));
+            
+            return ResponseEntity.ok(success("Reagent successfully soft-deleted."));
         } catch (IllegalArgumentException e) {
+            // Catches ID validation errors from ErrorHandler
             return ResponseEntity.badRequest().body(error(e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error("Failed to delete reagent: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(error("Failed to soft delete reagent: " + e.getMessage()));
         }
     }
 
-    @Operation(summary = "Get multiple reagents by IDs", description = "Retrieve a list of reagents matching multiple MongoDB IDs.")
+    @Operation(summary = "Get multiple reagents by IDs", description = "Retrieve a list of active reagents matching multiple MongoDB IDs.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "List of reagents retrieved"),
-        @ApiResponse(responseCode = "400", description = "Invalid or empty list of IDs")
+        @ApiResponse(responseCode = "200", description = "List of active reagents retrieved"),
+        @ApiResponse(responseCode = "400", description = "Invalid or empty list of IDs or invalid ID format")
     })
     @PostMapping("/batch")
     public ResponseEntity<?> getReagentsByIds(@RequestBody IdRequest request) {
         try {
-            List<String> ids = request.getIds();
+            List<String> ids = request.ids();
             List<ReagentOutputDTO> reagents = reagentService.getReagentsByIds(ids);
             return ResponseEntity.ok(reagents);
         } catch (IllegalArgumentException e) {
-
+            // Catches validation errors for the list of IDs (null, empty, or invalid format)
             return ResponseEntity.badRequest().body(error(e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(error("Failed to fetch reagents by batch: " + e.getMessage()));

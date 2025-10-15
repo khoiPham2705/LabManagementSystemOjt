@@ -66,8 +66,16 @@ public class Instrument {
     private Date updatedAt;
 
     @Field("createdBy")
-    @Schema(description = "User who created the instrument", example = "lab_admin")
+    @Schema(description = "User who created the instrument", example = "admin")
     private String createdBy;
+
+    // @Field("updatedBy")
+    // @Schema(description = "User who last updated the instrument record", example = "lab_manager")
+    // private String updatedBy;
+
+    @Field("deleted")
+    @Builder.Default
+    private boolean deleted = false;
 
     // --- Transient Fields for Inter-Service Communication (NOT PERSISTED) ---
 
@@ -78,6 +86,7 @@ public class Instrument {
     @Transient 
     @Schema(description = "Expanded configuration details fetched from the Configuration service (not persisted in DB)")
     private List<Object> configurationsDetails;
+
 
     // -----------------------------
     // Getters and Setters
@@ -117,6 +126,12 @@ public class Instrument {
 
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
+
+    // public String getUpdatedBy() { return updatedBy; }
+    // public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
+
+    public boolean isDeleted() { return deleted; }
+    public void setDeleted(boolean deleted) { this.deleted = deleted; }
 
     // -----------------------------
     // Inner class: ModeChange
