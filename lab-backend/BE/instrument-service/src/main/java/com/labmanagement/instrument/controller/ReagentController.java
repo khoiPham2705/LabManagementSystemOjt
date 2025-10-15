@@ -13,8 +13,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.validation.FieldError;
+import org.springframework.http.converter.HttpMessageNotReadableException; // New import
 
 import java.util.List;
+
 
 @RestController
 @RequestMapping("/reagents")
@@ -28,15 +32,72 @@ public class ReagentController {
     // --- Response Helpers ---
     private static record ErrorResponse(String message) {}
     private static record SuccessResponse(String message) {}
+    // Custom record for validation errors (matches your requested format)
+    private static record ValidationErrorResponse(String message) {}
+    
     // DTO for batch request body, using Java Records for immutability
     private static record IdRequest(List<String> ids) {}
 
     private ErrorResponse error(String msg) {
         return new ErrorResponse(msg);
     }
+    
+    // Helper to format validation errors
+    private ValidationErrorResponse validationError(String msg) {
+        return new ValidationErrorResponse(msg);
+    }
 
     private SuccessResponse success(String msg) {
         return new SuccessResponse(msg);
+    }
+
+    // --- Validation Exception Handler ---
+
+    /**
+     * Handles validation errors resulting from @Valid annotated DTOs.
+     * Extracts the first field error message and returns it in the desired format.
+     */
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ValidationErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
+        // Get the first error message, which is typically the most user-friendly.
+        FieldError fieldError = ex.getBindingResult().getFieldError();
+        String errorMessage = "Validation failed.";
+        
+        if (fieldError != null) {
+            errorMessage = fieldError.getDefaultMessage();
+        }
+        
+        return validationError(errorMessage);
+    }
+    
+    /**
+     * Handles JSON parsing errors, primarily for incorrect date formats or invalid types.
+     */
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ValidationErrorResponse handleJsonParsingExceptions(HttpMessageNotReadableException ex) {
+        // Get the root cause, which is often a Jackson exception, and safely extract its message.
+        Throwable rootCause = ex.getRootCause();
+        String rootMsg = rootCause != null ? rootCause.getMessage() : null;
+
+        // 1. Check for date parsing errors (e.g., "dagsd" or "2025-1-1").
+        // DateTimeParseException messages typically contain "could not be parsed" or refer to LocalDate.
+        if (rootMsg != null && (rootMsg.contains("LocalDate") || rootMsg.contains("could not be parsed"))) {
+             // Specific error message for date format issues
+             return validationError("Invalid date format. Date must be YYYY-MM-DD.");
+        }
+        
+        // 2. Check for missing quotes or general JSON structure error (e.g., Malformed JSON)
+        // Fallback to the main exception message if root cause is null, to check for common parsing errors.
+        String messageToCheck = rootMsg != null ? rootMsg : ex.getMessage();
+        
+        if (messageToCheck != null && messageToCheck.contains("Unexpected token")) {
+             return validationError("Malformed JSON. Please ensure all string values (like Lot Number) are enclosed in quotes.");
+        }
+        
+        // Fallback for any other parsing error
+        return validationError("Invalid request body. Please check the format of all fields.");
     }
 
     // --- CRUD Endpoints ---
@@ -44,7 +105,7 @@ public class ReagentController {
     @Operation(summary = "Create a new reagent", description = "Creates a new reagent entry with a generated code.")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Reagent created successfully"),
-        @ApiResponse(responseCode = "400", description = "Invalid data provided"),
+        @ApiResponse(responseCode = "400", description = "Invalid data provided (empty fields, format error, or past expiration date)"),
         @ApiResponse(responseCode = "409", description = "Duplicate name and lot number")
     })
     @PostMapping
@@ -82,7 +143,7 @@ public class ReagentController {
             ReagentOutputDTO reagent = reagentService.getReagentById(id);
             if (reagent == null) {
                 // Check for null because the service layer returns null if not found (or soft-deleted)
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("active reagent not found with ID: " + id));
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active reagent not found with ID: " + id));
             }
             return ResponseEntity.ok(reagent);
         } catch (IllegalArgumentException e) {
@@ -112,7 +173,7 @@ public class ReagentController {
         }
     }
 
-    @Operation(summary = "Update reagent by ID", description = "Update the details of an existing active reagent.")
+    @Operation(summary = "Partially update reagent by ID", description = "Updates one or more fields of an existing ACTIVE reagent. Omitted fields are not changed.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Reagent updated successfully"),
         @ApiResponse(responseCode = "400", description = "Invalid data or ID format"),
@@ -141,7 +202,7 @@ public class ReagentController {
     
     @Operation(summary = "Soft Delete reagent by ID", description = "Marks a reagent as soft-deleted. The unique code is retained.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Reagent successfully deleted"),
+        @ApiResponse(responseCode = "200", description = "Reagent successfully soft-deleted"),
         @ApiResponse(responseCode = "400", description = "Invalid ID format"),
         @ApiResponse(responseCode = "404", description = "Reagent not found or already deleted")
     })
@@ -153,7 +214,7 @@ public class ReagentController {
                 // The service returns false if the item was not found OR if it was already deleted/not active.
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active reagent not found with ID: " + id + ", or it was already deleted."));
             
-            return ResponseEntity.ok(success("Reagent successfully deleted."));
+            return ResponseEntity.ok(success("Reagent successfully soft-deleted."));
         } catch (IllegalArgumentException e) {
             // Catches ID validation errors from ErrorHandler
             return ResponseEntity.badRequest().body(error(e.getMessage()));

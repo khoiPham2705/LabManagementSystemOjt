@@ -19,29 +19,31 @@ import java.time.LocalDate;
 @Schema(description = "Reagent input object used for creation and update requests")
 public class ReagentInputDTO {
 
-    @NotBlank
+    @NotBlank(message = "Reagent name is required")
     @Schema(description = "Reagent name", example = "Blood Glucose Reagent")
     private String name;
 
-    @NotBlank
+    @NotBlank(message = "Description is required")
     @Schema(description = "Short description of the reagent", example = "Used for glucose testing")
     private String description;
 
-    @NotBlank
+    @Pattern(regexp = "^CAT-\\d{4}$", message = "Catalog number must be in the format CAT-XXXX (e.g., CAT-0001)")
+    @NotBlank(message = "Catalog number is required")
     @Schema(description = "Catalog number provided by manufacturer", example = "CAT-12345")
     private String catalogNumber;
 
-    @NotBlank
+    @NotBlank(message = "Manufacturer is required")
     @Schema(description = "Manufacturer's name", example = "Roche")
     private String manufacturer;
 
-   @Pattern(regexp = "^[A-Za-z0-9-_]+$", message = "Lot number is invalid (only accept letters, numbers, - and _)")
-   @NotBlank
+  
+    @Pattern(regexp = "^[A-Za-z0-9-_]+$", message = "Lot number format is invalid. Only letters, numbers, hyphens (-), and underscores (_) are allowed.")
+    @NotBlank(message = "Lot number is required")
     @Schema(description = "Batch/lot number of reagent", example = "LOT-2025-01A")
     private String lotNumber;
 
-    @NotNull
-    @FutureOrPresent
+    @NotNull(message = "Expiration date is required")
+    @FutureOrPresent(message = "Expiration date must be today or in the future")
     @Schema(description = "Expiration date (YYYY-MM-DD)", example = "2025-12-31")
     private LocalDate expirationDate;
 }
