@@ -44,7 +44,7 @@ public class ConfigController {
                  return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
             }
 
-            return ResponseEntity.badRequest().body(error("Invalid instrument input data: " + e.getMessage()));
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
         }
     }
 
