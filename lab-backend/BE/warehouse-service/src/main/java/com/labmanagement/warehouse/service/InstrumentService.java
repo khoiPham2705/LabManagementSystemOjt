@@ -23,12 +23,47 @@ public class InstrumentService {
     private InstrumentRepository instrumentRepository;
 
     @Autowired
-    private InstrumentClient instrumentClient; // Used for external microservice calls (like Reagents)
+    private InstrumentClient instrumentClient; 
     
     // Direct injection of the internal ConfigService
     @Autowired
     private ConfigService configService;
 
+    // Define the valid statuses once
+    private static final List<String> VALID_MODES = List.of("Ready", "Inactive", "Maintenance");
+
+
+
+    /**
+     * Validates if a given mode string is one of the allowed operational statuses.
+     */
+    private void validateMode(String mode) {
+        if (mode == null || mode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Instrument status mode cannot be empty.");
+        }
+        if (!VALID_MODES.contains(mode)) {
+            throw new IllegalArgumentException("Invalid status mode '" + mode + "'. Must be one of: " + VALID_MODES);
+        }
+    }
+
+    /**
+     * Validates essential fields in the InstrumentInputDTO for creation and update.
+     * Enforces non-empty name, non-empty createdBy, and valid status mode.
+     */
+    private void validateInputDTO(InstrumentInputDTO dto) {
+        if (dto.getName() == null || dto.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Instrument name is required.");
+        }
+
+
+        if (dto.getCreatedBy() == null || dto.getCreatedBy().trim().isEmpty()) {
+            throw new IllegalArgumentException("Created By user ID is required.");
+        }
+
+        if (dto.getStatus() != null && !dto.getStatus().trim().isEmpty()) {
+            validateMode(dto.getStatus());
+        }
+    }
 
     // Attach reagent details to the transient field
     private Instrument attachReagents(Instrument instrument, List<Object> reagents) {
@@ -45,6 +80,7 @@ public class InstrumentService {
 
     //Generate instrument code (INT-0001, INT-0002, ...)
     private String generateInstrumentCode() {
+        // Find the count of all existing documents (including deleted) to get a unique code index
         long count = instrumentRepository.count() + 1;
         return String.format("INT-%04d", count);
     }
@@ -87,33 +123,41 @@ public class InstrumentService {
 
     // Create a new instrument
     public InstrumentOutputDTO createInstrument(InstrumentInputDTO input) {
-        if (input.getName() == null || input.getName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Instrument name cannot be empty.");
-        }
-        if (instrumentRepository.findByName(input.getName()) != null) {
+        // Validate core fields: name and createdBy required, status must be valid if provided.
+        validateInputDTO(input);
+
+        if (instrumentRepository.findByNameAndDeletedIsFalse(input.getName()).isPresent()) {
             throw new IllegalArgumentException("Instrument with this name already exists");
         }
 
+        // Assign default values if null, ensuring createdBy is handled after validation
+        String createdBy = input.getCreatedBy(); 
+        String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
+        
         String code = generateInstrumentCode();
 
         List<String> reagentIds = input.getReagentIds() != null ? input.getReagentIds() : new ArrayList<>();
         List<String> configIds = input.getConfigurations() != null ? input.getConfigurations() : new ArrayList<>();
 
-        ErrorHandler.validateArrayObjectIds(reagentIds, "reagentIds");
-        ErrorHandler.validateArrayObjectIds(configIds, "configurations");
+        // Validate IDs if present
+        if (!reagentIds.isEmpty()) ErrorHandler.validateArrayObjectIds(reagentIds, "reagentIds");
+        if (!configIds.isEmpty()) ErrorHandler.validateArrayObjectIds(configIds, "configurations");
 
         Instrument instrument = Instrument.builder()
                 .instrumentCode(code)
                 .name(input.getName())
-                .status(input.getStatus() != null ? input.getStatus() : "Ready")
+                .status(initialStatus)
                 .reagentIds(reagentIds)
                 .configurations(configIds)
-                .createdBy(input.getCreatedBy() != null ? input.getCreatedBy() : "system")
+                .createdBy(createdBy)
+                .deleted(false)
+                .createdAt(new Date())
+                .updatedAt(new Date())
                 .lastModeChange(new Instrument.ModeChange(
                         null,
-                        input.getStatus() != null ? input.getStatus() : "Ready",
+                        initialStatus,
                         "Initial creation",
-                        input.getCreatedBy() != null ? input.getCreatedBy() : "system",
+                        createdBy,
                         new Date()
                 ))
                 .build();
@@ -124,7 +168,7 @@ public class InstrumentService {
 
     // Get all instruments
     public List<InstrumentOutputDTO> getAllInstruments() {
-        List<Instrument> instruments = instrumentRepository.findAllByOrderByCreatedAtDesc();
+        List<Instrument> instruments = instrumentRepository.findAllByDeletedIsFalseOrderByCreatedAtDesc();
         List<Instrument> expanded = new ArrayList<>();
 
         for (Instrument instrument : instruments) {
@@ -149,6 +193,7 @@ public class InstrumentService {
             // Fetch Configurations (INTERNAL CALL - uses direct service)
             if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
                 try {
+                   
                     configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
                         .collect(Collectors.toList());
                 } catch (Exception e) {
@@ -168,8 +213,13 @@ public class InstrumentService {
 
     // Get instrument by ID
     public InstrumentOutputDTO getInstrumentById(String id) {
-        ErrorHandler.validateObjectId(id);
-        Instrument instrument = instrumentRepository.findById(id).orElse(null);
+        // Validate ID format first
+        if (!ErrorHandler.isValidObjectId(id)) {
+            throw new IllegalArgumentException("Invalid ID format");
+        }
+        
+        // Find instrument by ID and ensure it's not deleted. Return null if not found.
+        Instrument instrument = instrumentRepository.findByIdAndDeletedIsFalse(id).orElse(null);
         if (instrument == null) return null;
 
         List<Object> reagents = new ArrayList<>();
@@ -193,6 +243,7 @@ public class InstrumentService {
         // Fetch Configurations (INTERNAL CALL - uses direct service)
         if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
             try {
+                // FIX: Stream the result to convert List<ConfigOutputDTO> to List<Object>
                 configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
                     .collect(Collectors.toList());
             } catch (Exception e) {
@@ -210,29 +261,44 @@ public class InstrumentService {
 
     // Update instrument fields
     public InstrumentOutputDTO updateInstrument(String id, InstrumentInputDTO data) {
-        Instrument instrument = instrumentRepository.findById(id).orElse(null);
-        if (data.getName() == null || data.getName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Instrument name cannot be empty.");
+        // Validate ID format
+        if (!ErrorHandler.isValidObjectId(id)) {
+            throw new IllegalArgumentException("Invalid ID format");
         }
 
-        if (data.getName() != null && !data.getName().equals(instrument.getName())) {
-            if (instrumentRepository.findByNameAndIdNot(data.getName(), id) != null) {
+        // Find existing instrument (Return null if not found/deleted)
+        Instrument instrument = instrumentRepository.findByIdAndDeletedIsFalse(id).orElse(null);
+        if (instrument == null) return null;
+
+        // Validate input DTO (Checks name, createdBy, and status validity)
+        validateInputDTO(data);
+        
+        // Name uniqueness check
+        if (!data.getName().equals(instrument.getName())) {
+            if (instrumentRepository.findByNameAndIdNotAndDeletedIsFalse(data.getName(), id).isPresent()) {
                 throw new IllegalArgumentException("Instrument with this name already exists");
             }
-            instrument.setName(data.getName());
+        }
+        
+        // Apply updates
+        instrument.setName(data.getName());
+
+        if (data.getStatus() != null && !data.getStatus().trim().isEmpty()) {
+            instrument.setStatus(data.getStatus());
         }
 
-        if (data.getStatus() != null) instrument.setStatus(data.getStatus());
-
         if (data.getReagentIds() != null) {
-            ErrorHandler.validateArrayObjectIds(data.getReagentIds(), "reagentIds");
+            if (!data.getReagentIds().isEmpty()) ErrorHandler.validateArrayObjectIds(data.getReagentIds(), "reagentIds");
             instrument.setReagentIds(data.getReagentIds());
         }
 
         if (data.getConfigurations() != null) {
-            ErrorHandler.validateArrayObjectIds(data.getConfigurations(), "configurations");
+            if (!data.getConfigurations().isEmpty()) ErrorHandler.validateArrayObjectIds(data.getConfigurations(), "configurations");
             instrument.setConfigurations(data.getConfigurations());
         }
+        
+
+        instrument.setUpdatedAt(new Date());
 
         instrumentRepository.save(instrument);
         return getInstrumentById(instrument.getId());
@@ -240,35 +306,60 @@ public class InstrumentService {
 
     // Change instrument mode
     public InstrumentOutputDTO changeInstrumentMode(String id, String mode, String reason, String userId) {
-        Instrument instrument = instrumentRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Instrument not found"));
-
-        List<String> validModes = List.of("Ready", "Maintenance", "Inactive");
-        if (!validModes.contains(mode)) throw new IllegalArgumentException("Invalid mode");
+        // Validate ID format
+        if (!ErrorHandler.isValidObjectId(id)) {
+            throw new IllegalArgumentException("Invalid ID format");
+        }
+        
+        // Mode change mandatory fields check
+        if (mode == null || mode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mode is required for mode change.");
+        }
+        if (reason == null || reason.trim().isEmpty()) {
+            throw new IllegalArgumentException("Reason for mode change is required.");
+        }
+        if (userId == null || userId.trim().isEmpty()) {
+            throw new IllegalArgumentException("User ID performing the change is required.");
+        }
+        
+        // Mode value check (only 3 allowed statuses)
+        validateMode(mode);
+        
+        //Find existing instrument (Return null if not found/deleted)
+        Instrument instrument = instrumentRepository.findByIdAndDeletedIsFalse(id).orElse(null);
+        if (instrument == null) return null;
+        
+        // Skip change if mode is already the same
+        if (instrument.getStatus().equals(mode)) {
+             return getInstrumentById(instrument.getId());
+        }
 
         String prevStatus = instrument.getStatus();
         instrument.setStatus(mode);
         instrument.setLastModeChange(new Instrument.ModeChange(prevStatus, mode, reason, userId, new Date()));
+        instrument.setUpdatedAt(new Date());
 
         instrumentRepository.save(instrument);
         return getInstrumentById(instrument.getId());
     }
 
 
-    // Delete instrument and reassign codes
+    // Delete instrument (soft delete)
     public boolean deleteInstrument(String id) {
-        ErrorHandler.validateObjectId(id);
-        if (!instrumentRepository.existsById(id)) return false;
-
-        instrumentRepository.deleteById(id);
-
-        // Renumber instrument codes
-        List<Instrument> instruments = instrumentRepository.findAllByOrderByCreatedAtDesc();
-        int index = instruments.size();
-        for (Instrument instrument : instruments) {
-            instrument.setInstrumentCode(String.format("INT-%04d", index--));
-            instrumentRepository.save(instrument);
+        // Validate ID format
+        if (!ErrorHandler.isValidObjectId(id)) {
+            throw new IllegalArgumentException("Invalid ID format");
         }
+        
+        // Find instrument by ID and ensure it's not already deleted.
+        Instrument instrument = instrumentRepository.findByIdAndDeletedIsFalse(id)
+                .orElse(null);
+
+        if (instrument == null) return false;
+
+        instrument.setDeleted(true);
+        instrument.setUpdatedAt(new Date());
+        instrumentRepository.save(instrument);
 
         return true;
     }

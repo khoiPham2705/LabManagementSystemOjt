@@ -45,18 +45,18 @@ public class InstrumentController {
     @PostMapping
     public ResponseEntity<?> createInstrument(@RequestBody InstrumentInputDTO instrumentInputDTO) {
             if (instrumentInputDTO == null) {
-           return ResponseEntity.badRequest().body(error("Request body cannot be empty. Please provide instrument data."));
-       }
-       try {
+            return ResponseEntity.badRequest().body(error("Request body cannot be empty. Please provide instrument data."));
+        }
+        try {
             InstrumentOutputDTO saved = instrumentService.createInstrument(instrumentInputDTO);
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-        } catch (IllegalArgumentException e) {
+         } catch (IllegalArgumentException e) {
             if (e.getMessage().contains("Instrument with this name already exists")) {
                  return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
             }
 
-            return ResponseEntity.badRequest().body(error("Invalid instrument input data: " + e.getMessage()));
-        }
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
+         }
     }
 
     //READ BY ID
@@ -67,17 +67,26 @@ public class InstrumentController {
             description = "Instrument found",
             content = @Content(schema = @Schema(implementation = InstrumentOutputDTO.class))
         ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Instrument not found"
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Invalid instrument ID format"
+        ),
     })
     @GetMapping("/{id}")
     public ResponseEntity<?> getInstrumentById(@PathVariable String id) {
-       try {
+        try {
             InstrumentOutputDTO instrument = instrumentService.getInstrumentById(id);
             if (instrument == null) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Instrument not found"));
             }
             return ResponseEntity.ok(instrument);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error("Invalid instrument ID format"));
+            // Catches validation errors like "Invalid ID format"
+            return ResponseEntity.badRequest().body(error("Invalid instrument ID or data: " + e.getMessage()));
         }
     }
 
@@ -104,6 +113,18 @@ public class InstrumentController {
             description = "Instrument updated successfully",
             content = @Content(schema = @Schema(implementation = InstrumentOutputDTO.class))
         ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Instrument not found"
+        ),
+        @ApiResponse(
+            responseCode = "409",
+            description = "Name conflict: Instrument with this name already exists"
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Invalid instrument ID or input data"
+        ),
     })
     @PatchMapping("/{id}")
     public ResponseEntity<?> updateInstrument(
@@ -111,20 +132,21 @@ public class InstrumentController {
             @RequestBody InstrumentInputDTO updatedInstrument) {
             if (updatedInstrument == null) {
              return ResponseEntity.badRequest().body(error("Request body cannot be empty. Please provide instrument data."));
-         }
+           }
 
-         try {
-            InstrumentOutputDTO updated = instrumentService.updateInstrument(id, updatedInstrument);
-            if (updated == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Instrument not found"));
-            }
-            return ResponseEntity.ok(updated);
-        } catch (IllegalArgumentException e) {
+           try {
+             InstrumentOutputDTO updated = instrumentService.updateInstrument(id, updatedInstrument);
+             if (updated == null) {
+                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Instrument not found"));
+             }
+             return ResponseEntity.ok(updated);
+         } catch (IllegalArgumentException e) {
             if (e.getMessage().contains("Instrument with this name already exists")) {
-                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage())); 
+                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
             }
-            return ResponseEntity.badRequest().body(error("Invalid instrument ID or data: " + e.getMessage()));
-        }
+            // Catches validation errors like "Invalid ID format" or missing 'createdBy'
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
+         }
     }
 
     //MODE CHANGE
@@ -134,37 +156,49 @@ public class InstrumentController {
             responseCode = "200",
             description = "Instrument mode changed successfully",
             content = @Content(schema = @Schema(implementation = InstrumentOutputDTO.class))
-        )
+        ),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Instrument not found"
+        ),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Invalid mode or instrument ID"
+        ),
     })
     @PostMapping("/{id}/change-mode")
     public ResponseEntity<?> changeMode(@PathVariable String id, @RequestBody ModeChangeRequest request) {
-         try {
+        try {
             InstrumentOutputDTO updated = instrumentService.changeInstrumentMode(id, request.mode, request.reason, request.userId);
             if (updated == null) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Instrument not found"));
             }
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error("Invalid mode change request"));
+            // Catches all 400 errors: invalid mode, missing reason/userId, or invalid ID format
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
         }
     }
 
     // DELETE
-    @Operation(summary = "Delete instrument", description = "Delete an instrument by its ID.")
+    @Operation(summary = "Delete instrument (soft delete)", description = "Soft delete an instrument by its ID.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Instrument deleted successfully"),
-
+        @ApiResponse(responseCode = "404", description = "Instrument not found"),
+        @ApiResponse(responseCode = "400", description = "Invalid instrument ID format"),
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteInstrument(@PathVariable String id) {
-       try {
+        try {
             boolean deleted = instrumentService.deleteInstrument(id);
             if (!deleted) {
+                // The service returns false if findByIdAndDeletedIsFalse returns null (i.e., not found or already deleted)
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Instrument not found"));
             }
             return ResponseEntity.ok(success("Instrument deleted successfully"));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error("Invalid instrument ID"));
+            // Catches validation errors like "Invalid ID format"
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
         }
     }
 
