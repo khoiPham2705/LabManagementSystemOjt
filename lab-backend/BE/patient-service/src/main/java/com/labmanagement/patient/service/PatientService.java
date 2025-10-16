@@ -5,6 +5,7 @@ import com.labmanagement.patient.dto.PatientOutputDTO;
 import com.labmanagement.patient.dto.PatientUpdateDTO;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.repository.PatientRepository;
+import com.labmanagement.patient.model.PatientAccessLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,11 @@ public class PatientService {
 
     @Autowired
     private PatientRepository patientRepository;
+
+    @Autowired
+    private AuditService auditService;
+
+    private static final String MODULE = "patient";
 
     /**
      * Create new patient
@@ -58,20 +64,34 @@ public class PatientService {
      * Get all active patients
      */
     public List<PatientOutputDTO> getAllPatients() {
+        auditService.recordAccess(MODULE, "anonymous", "view list", "Viewed all patients");
+
         return patientRepository.findAllByIsDeletedFalse()
                 .stream()
                 .map(this::mapToDTO)
                 .toList();
+
     }
 
     /**
      * Get one patient by ID
      */
-    public PatientOutputDTO getPatientById(String id) {
-        return patientRepository.findByIdAndIsDeletedFalse(id)
-                .map(this::mapToDTO)
-                .orElse(null);
-    }
+    public PatientOutputDTO getPatientById(String id, String userId) {
+    return patientRepository.findByIdAndIsDeletedFalse(id)
+            .map(patient -> {
+
+                Patient.AccessLog log = new Patient.AccessLog();
+                log.setAccessedBy(userId);
+                log.setAccessedAt(new Date());
+                log.setAction("view detail");
+
+                patient.getAccessLog().add(log);
+                patientRepository.save(patient);
+
+                return mapToDTO(patient);
+            })
+            .orElse(null);
+}
 
     public String generateNextPatientCode() {
 
@@ -99,13 +119,13 @@ public class PatientService {
 
         Patient patient = optional.get();
 
-         if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
-        patientRepository.findByEmailAndIsDeletedFalse(dto.getEmail())
-                .filter(existing -> !existing.getId().equals(id)) 
-                .ifPresent(existing -> {
-                    throw new RuntimeException("A patient with the same email already exists");
-                });
-    }
+        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
+            patientRepository.findByEmailAndIsDeletedFalse(dto.getEmail())
+                    .filter(existing -> !existing.getId().equals(id))
+                    .ifPresent(existing -> {
+                        throw new RuntimeException("A patient with the same email already exists");
+                    });
+        }
 
         patient.setFullName(dto.getFullName());
         if (dto.getDateOfBirth() != null) {
