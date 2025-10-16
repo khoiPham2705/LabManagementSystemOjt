@@ -56,7 +56,7 @@ export default function UserInfoActions() {
   }
 
   return (
-    <div className="m-2 bg-base-100 rounded-field user-actions overflow-hidden">
+    <div className="m-2 bg-base-100 rounded-box user-actions overflow-hidden">
       <div className="px-4 py-4 info">
         <div className="flex aictr gap-4 spbtw">
           <div className="text">

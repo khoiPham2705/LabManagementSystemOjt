@@ -47,7 +47,7 @@ export function ContextMenuProvider(props?: T_UseContextProps) {
     toggleInactive(200);
   }
 
-  function onContextMenu(e: React.PointerEvent) {
+  function onContextMenu(e: React.MouseEvent) {
     const { clientX, clientY } = e;
     e.preventDefault();
     e.stopPropagation();
