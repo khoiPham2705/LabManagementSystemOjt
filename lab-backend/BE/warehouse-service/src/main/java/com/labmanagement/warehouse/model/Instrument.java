@@ -14,7 +14,6 @@ import java.util.List;
 @AllArgsConstructor
 @Builder(toBuilder = true)
 @Document(collection = "instruments")
-@Schema(description = "Represents an instrument used in laboratory operations")
 public class Instrument {
 
     @Id
@@ -26,47 +25,32 @@ public class Instrument {
     private String instrumentCode;
 
     @Field("name")
-    @Schema(description = "Name of the instrument", example = "Blood Analyzer Model X")
     private String name;
 
     @Field("status")
-    @Schema(
-            description = "Operational status of the instrument",
-            example = "Ready",
-            allowableValues = {"Ready", "Maintenance", "Inactive"}
-    )
 
     @Builder.Default
     private String status = "Ready";
 
     @Field("reagentIds")
-    @Schema(
-            description = "List of reagent IDs associated with this instrument",
-            example = "[\"651234abcd1234abcd5678ef\", \"651234abcd1234abcd5678f0\"]"
-    )
     private List<String> reagentIds;
 
     
     @Field("configurations")
-    @Schema(description = "List of configuration objects linked to this instrument")
     private List<String> configurations;
 
     @Field("lastModeChange")
-    @Schema(description = "Details about the last mode change event of this instrument")
     private ModeChange lastModeChange;
 
     @CreatedDate
     @Field("createdAt")
-    @Schema(description = "Timestamp when the instrument record was created")
     private Date createdAt;
 
     @LastModifiedDate
     @Field("updatedAt")
-    @Schema(description = "Timestamp when the instrument record was last updated")
     private Date updatedAt;
 
     @Field("createdBy")
-    @Schema(description = "User who created the instrument", example = "admin")
     private String createdBy;
 
     // @Field("updatedBy")

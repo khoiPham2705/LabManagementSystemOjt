@@ -13,11 +13,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.Date;
 @Document(collection = "configs")
-@Schema(description = "Configuration settings for instruments")
 public class Config {
 
     @Id
-    @Schema(description = "Unique identifier of the configuration", example = "651234abcd1234abcd5678ef")
     private String id;
      
   @Field("configCode")
@@ -25,25 +23,20 @@ public class Config {
     private String configCode;
 
     @NotBlank(message = "Config name is required")
-    @Schema(description = "Name of the configuration", example = "Default Config")
     private String name;
 
     @NotBlank(message = "Description is required")
-    @Schema(description = "Short description of the configuration", example = "Minimum reagent volume for operation")
     private String description;
 
     @NotBlank(message = "Config value is required")
-    @Schema(description = "The actual value of the configuration setting (e.g., '15 minutes', '5 times', 'on', 'off').", example = "15 minutes")
     private String value;
 
     @CreatedDate
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Timestamp when the configuration was created", example = "2025-10-09 14:57:00")
     private Date createdAt;
 
     @LastModifiedDate
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @Schema(description = "Timestamp when the configuration was last updated", example = "2025-10-09 15:30:00")
     private Date updatedAt;
 
     @Field("isDeleted")
