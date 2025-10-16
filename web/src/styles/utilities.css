@@ -93,6 +93,28 @@
   border-radius: var(--r);
 }
 
+@utility hover-wrapper {
+  .show-on-hover {
+    @apply opacity-0;
+  }
+
+  .hide-on-hover {
+    @apply opacity-100;
+  }
+}
+
+*.active,
+*[data-context-menu-state="active"],
+.hover-wrapper:hover {
+  .show-on-hover {
+    @apply opacity-100;
+  }
+
+  .hide-on-hover {
+    @apply opacity-0;
+  }
+}
+
 /* ? Defined components */
 
 /** Switch */
@@ -141,5 +163,18 @@
 /** Card */
 
 @utility utility-card {
-  @apply h-auto bg-base-content/3 rounded-field hover:bg-secondary/10 hover:shadow-md active:shadow-none transition-all cursor-pointer;
+  @apply h-auto bg-base-content/3 rounded-box active:shadow-none transition-colors cursor-pointer;
+}
+
+.utility-card:hover,
+.utility-card[data-context-menu-state="active"] {
+  @apply bg-secondary/20 shadow-md;
+}
+
+@utility context-menu {
+  @apply menu bg-base-300 rounded-field fixed min-w-70 z-20 shadow-xl;
+
+  button {
+    @apply text-left gap-4 border-0 outline-0 shadow-none font-medium;
+  }
 }

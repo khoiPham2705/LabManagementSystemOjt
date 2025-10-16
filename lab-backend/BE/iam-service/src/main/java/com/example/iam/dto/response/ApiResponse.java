@@ -1,6 +1,7 @@
 package com.example.iam.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,6 +20,14 @@ public class ApiResponse<T> {
     }
     
     public static ApiResponse<Void> success(Integer status, String message) {
-        return new ApiResponse<Void>(status, message, null);
+        return new ApiResponse<>(status, message, null);
+    }
+    
+    public static <T> ApiResponse<T> error(Integer status, String message, T data) {
+        return new ApiResponse<>(status, message, data);
+    }
+    
+    public static ApiResponse<Void> error(Integer status, String message) {
+        return new ApiResponse<>(status, message, null);
     }
 }

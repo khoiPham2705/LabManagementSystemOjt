@@ -16,9 +16,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/medical-records")
@@ -28,7 +31,7 @@ public class MedicalRecordController {
     @Autowired
     private MedicalRecordService recordService;
 
-    //  CREATE
+    // CREATE
     @Operation(summary = "Create a new medical record")
     @PostMapping
     public ResponseEntity<?> createRecord(
@@ -41,16 +44,19 @@ public class MedicalRecordController {
             return ResponseEntity.ok(Map.of(
                     "message", "Medical record created successfully",
                     "recordId", saved.getId(),
-                    "createdAt", saved.getCreatedAt()
-            ));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+                    "medicalRecordCode", saved.getMedicalRecordCode(),
+                    "patientCode", saved.getPatientCode(),
+                    "diagnosis", saved.getDiagnosis(),
+                    "visitDate", saved.getVisitDate(),
+                    "createdAt", saved.getCreatedAt()));
+        } catch (ResponseStatusException e) {
+            return handleServiceValidationErrors(e);
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
         }
     }
 
-    //  GET ALL (filter + sort + search)
+    // GET ALL (filter + sort + search)
     @Operation(summary = "Get all medical records with search, filter, sort, and pagination")
     @GetMapping
     public ResponseEntity<?> getAllRecords(
@@ -70,8 +76,9 @@ public class MedicalRecordController {
 
             @RequestParam(defaultValue = "10") @Schema(description = "Number of records per page") int limit) {
         try {
+            String userId = "anonymous";
             Page<MedicalRecordOutputDTO> records = recordService.getAllRecords(
-                    search, sortBy, sortOrder, startDate, endDate, page, limit);
+                    search, sortBy, sortOrder, startDate, endDate, page, limit, userId);
 
             Map<String, Object> response = new HashMap<>();
             response.put("page", page);
@@ -85,12 +92,12 @@ public class MedicalRecordController {
         }
     }
 
-    //  GET BY ID
+    // GET BY ID
     @Operation(summary = "Get detailed medical record by ID")
     @GetMapping("/{id}/detail")
     public ResponseEntity<?> getDetailedRecord(@PathVariable String id) {
         try {
-            String userId = "anonymous"; 
+            String userId = "anonymous";
             MedicalRecordDetailDTO detail = recordService.getDetailedRecord(id, userId);
             return ResponseEntity.ok(detail);
         } catch (IllegalArgumentException e) {
@@ -100,7 +107,7 @@ public class MedicalRecordController {
         }
     }
 
-    //  UPDATE
+    // UPDATE
     @Operation(summary = "Update medical record")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateRecord(
@@ -115,10 +122,9 @@ public class MedicalRecordController {
                     "message", "Medical record updated successfully",
                     "updatedAt", updated.getUpdatedAt(),
                     "updatedBy", updated.getUpdatedBy(),
-                    "record", updated
-            ));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+                    "record", updated));
+        } catch (ResponseStatusException e) {
+            return handleServiceValidationErrors(e);
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
         }
@@ -129,9 +135,7 @@ public class MedicalRecordController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteRecord(@PathVariable String id) {
         try {
-
             String userId = "anonymous";
-
             recordService.deleteRecord(id, userId);
 
             Map<String, Object> response = Map.of(
@@ -141,22 +145,58 @@ public class MedicalRecordController {
 
             return ResponseEntity.ok(response);
 
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("error", e.getMessage()));
+        } catch (ResponseStatusException e) {
+            return handleServiceValidationErrors(e);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "Failed to delete medical record: " + e.getMessage()));
         }
     }
 
-    @ExceptionHandler(com.fasterxml.jackson.databind.exc.InvalidFormatException.class)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ResponseEntity<?> handleInvalidFormatException(
-            com.fasterxml.jackson.databind.exc.InvalidFormatException ex) {
+    public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
+        Map<String, String> fieldErrors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .collect(Collectors.toMap(
+                        err -> err.getField(),
+                        err -> err.getDefaultMessage(),
+                        (a, b) -> a));
+
         return ResponseEntity.badRequest().body(Map.of(
                 "status", 400,
-                "message", "Invalid data format",
-                "details", ex.getOriginalMessage()));
+                "message", "Validation failed",
+                "errors", fieldErrors));
+    }
+
+    private ResponseEntity<Map<String, Object>> handleServiceValidationErrors(ResponseStatusException ex) {
+        HttpStatus status = (HttpStatus) ex.getStatusCode();
+        String reason = ex.getReason();
+
+        if (reason != null && reason.startsWith("{") && reason.endsWith("}")) {
+            try {
+
+                Map<String, String> errors = Arrays.stream(reason.substring(1, reason.length() - 1).split(", "))
+                        .collect(Collectors.toMap(
+                                s -> s.substring(0, s.indexOf('=')),
+                                s -> s.substring(s.indexOf('=') + 1),
+                                (a, b) -> a));
+
+                return ResponseEntity.status(status).body(Map.of(
+                        "status", status.value(),
+                        "message", "Validation failed (Service Layer)",
+                        "errors", errors));
+            } catch (Exception parseException) {
+
+                return ResponseEntity.status(status).body(Map.of(
+                        "status", status.value(),
+                        "message", reason));
+            }
+        }
+
+        return ResponseEntity.status(status).body(Map.of(
+                "status", status.value(),
+                "message", reason != null ? reason : status.getReasonPhrase()));
     }
 }

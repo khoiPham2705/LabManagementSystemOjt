@@ -10,5 +10,6 @@ public class IamApplication {
     
     public static void main(String[] args) {
         SpringApplication.run(IamApplication.class, args);
+        System.out.println("IAM service is running on port 5000");
     }
 }

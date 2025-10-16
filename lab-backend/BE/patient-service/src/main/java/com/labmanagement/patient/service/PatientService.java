@@ -2,18 +2,19 @@ package com.labmanagement.patient.service;
 
 import com.labmanagement.patient.dto.PatientInputDTO;
 import com.labmanagement.patient.dto.PatientOutputDTO;
+import com.labmanagement.patient.dto.PatientUpdateDTO;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.repository.PatientRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class PatientService {
@@ -21,20 +22,28 @@ public class PatientService {
     @Autowired
     private PatientRepository patientRepository;
 
+    @Autowired
+    private AuditService auditService;
+
+    private static final String MODULE = "patient";
+
     /**
      * Create new patient
      */
     public Patient createPatient(PatientInputDTO dto) {
-        // Check duplicate email
+        // 🔹 Validate input
+        validatePatientInput(dto);
+
+        // 🔹 Check duplicate email
         Optional<Patient> duplicateEmail = patientRepository.findByEmailAndIsDeletedFalse(dto.getEmail());
         if (duplicateEmail.isPresent()) {
             throw new DuplicateKeyException("A patient with the same email already exists");
         }
 
-        // Generate new patient code
-        long count = patientRepository.count() + 1;
-        String generatedCode = String.format("PAT%04d", count);
+        // 🔹 Generate patient code
+        String generatedCode = generateNextPatientCode();
 
+        // 🔹 Map DTO to Entity
         Patient patient = new Patient();
         patient.setFullName(dto.getFullName());
         patient.setDateOfBirth(
@@ -43,8 +52,9 @@ public class PatientService {
         patient.setEmail(dto.getEmail());
         patient.setPhone(dto.getPhone());
         patient.setAddress(dto.getAddress());
-        patient.setLastTestDate(
-                Date.from(dto.getLastTestDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        if (dto.getLastTestDate() != null) {
+            patient.setLastTestDate(Date.from(dto.getLastTestDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        }
         patient.setPatientCode(generatedCode);
         patient.setIsDeleted(false);
         patient.setDeletedAt(null);
@@ -57,6 +67,8 @@ public class PatientService {
      * Get all active patients
      */
     public List<PatientOutputDTO> getAllPatients() {
+        auditService.recordAccess(MODULE, "anonymous", "view list", "Viewed all patients");
+
         return patientRepository.findAllByIsDeletedFalse()
                 .stream()
                 .map(this::mapToDTO)
@@ -66,37 +78,78 @@ public class PatientService {
     /**
      * Get one patient by ID
      */
-    public PatientOutputDTO getPatientById(String id) {
+    public PatientOutputDTO getPatientById(String id, String userId) {
         return patientRepository.findByIdAndIsDeletedFalse(id)
-                .map(this::mapToDTO)
-                .orElse(null);
+                .map(patient -> {
+
+                    Patient.AccessLog log = new Patient.AccessLog();
+                    log.setAccessedBy(userId);
+                    log.setAccessedAt(new Date());
+                    log.setAction("view detail");
+
+                    patient.getAccessLog().add(log);
+                    patientRepository.save(patient);
+
+                    return mapToDTO(patient);
+                })
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
+    }
+
+    /**
+     * Generate next patient code (PAT-XXXX)
+     */
+    public String generateNextPatientCode() {
+        Patient latest = patientRepository.findTopByOrderByPatientCodeDesc();
+        String prefix = "PAT-";
+        int nextNumber = 1;
+
+        if (latest != null) {
+            String latestCode = latest.getPatientCode();
+            String numberPart = latestCode.replace(prefix, "");
+            nextNumber = Integer.parseInt(numberPart) + 1;
+        }
+
+        return String.format("%s%04d", prefix, nextNumber);
     }
 
     /**
      * Update patient by ID
      */
-    public Patient updatePatient(String id, Patient data) {
-        Optional<Patient> optionalPatient = patientRepository.findByIdAndIsDeletedFalse(id);
-        if (optionalPatient.isEmpty()) {
-            return null;
+    public Patient updatePatient(String id, PatientUpdateDTO dto) {
+        Optional<Patient> optional = patientRepository.findByIdAndIsDeletedFalse(id);
+        if (optional.isEmpty())
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found");
+
+        Patient patient = optional.get();
+
+        // Validate updated fields (partial)
+        Map<String, String> errors = new HashMap<>();
+        if (dto.getFullName() != null) validateFullName(dto.getFullName(), errors);
+        if (dto.getEmail() != null) validateEmail(dto.getEmail(), errors);
+        if (dto.getPhone() != null) validatePhone(dto.getPhone(), errors);
+        if (dto.getAddress() != null) validateAddress(dto.getAddress(), errors);
+        if (dto.getDateOfBirth() != null) validateDateOfBirth(dto.getDateOfBirth().toString(), errors);
+        if (!errors.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
         }
 
-        Patient patient = optionalPatient.get();
-
-        if (data.getEmail() != null && !data.getEmail().equals(patient.getEmail())) {
-            Optional<Patient> duplicate = patientRepository.findByEmailAndIdNotAndIsDeletedFalse(data.getEmail(), id);
-            if (duplicate.isPresent()) {
-                throw new DuplicateKeyException("A patient with the same email already exists");
-            }
+        // Check email duplicate
+        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
+            patientRepository.findByEmailAndIsDeletedFalse(dto.getEmail())
+                    .filter(existing -> !existing.getId().equals(id))
+                    .ifPresent(existing -> {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "A patient with the same email already exists");
+                    });
         }
 
-        patient.setFullName(data.getFullName() != null ? data.getFullName() : patient.getFullName());
-        patient.setDateOfBirth(data.getDateOfBirth() != null ? data.getDateOfBirth() : patient.getDateOfBirth());
-        patient.setGender(data.getGender() != null ? data.getGender() : patient.getGender());
-        patient.setEmail(data.getEmail() != null ? data.getEmail() : patient.getEmail());
-        patient.setPhone(data.getPhone() != null ? data.getPhone() : patient.getPhone());
-        patient.setAddress(data.getAddress() != null ? data.getAddress() : patient.getAddress());
-        patient.setLastTestDate(data.getLastTestDate() != null ? data.getLastTestDate() : patient.getLastTestDate());
+        if (dto.getFullName() != null) patient.setFullName(dto.getFullName());
+        if (dto.getDateOfBirth() != null) {
+            patient.setDateOfBirth(Date.from(dto.getDateOfBirth().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        }
+        if (dto.getGender() != null) patient.setGender(dto.getGender());
+        if (dto.getEmail() != null) patient.setEmail(dto.getEmail());
+        if (dto.getPhone() != null) patient.setPhone(dto.getPhone());
+        if (dto.getAddress() != null) patient.setAddress(dto.getAddress());
 
         return patientRepository.save(patient);
     }
@@ -106,31 +159,105 @@ public class PatientService {
      */
     public void softDeletePatient(String id, String deletedByParam) {
         Patient patient = patientRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Patient not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
 
-        if (patient.getIsDeleted() != null && patient.getIsDeleted()) {
-            throw new RuntimeException("Patient already deleted");
+        if (Boolean.TRUE.equals(patient.getIsDeleted())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Patient already deleted");
         }
 
         patient.setIsDeleted(true);
         patient.setDeletedAt(new Date());
-        patient.setDeletedBy("anonymous");
+        patient.setDeletedBy(deletedByParam != null ? deletedByParam : "anonymous");
 
         patientRepository.save(patient);
     }
 
+    // ========== Validation Methods ==========
+
+    private void validatePatientInput(PatientInputDTO dto) {
+        Map<String, String> errors = new HashMap<>();
+
+        validateFullName(dto.getFullName(), errors);
+        validateEmail(dto.getEmail(), errors);
+        validatePhone(dto.getPhone(), errors);
+        validateAddress(dto.getAddress(), errors);
+        if (dto.getGender() == null) errors.put("gender", "Gender is required");
+        if (dto.getDateOfBirth() != null)
+            validateDateOfBirth(dto.getDateOfBirth().toString(), errors);
+        else
+            errors.put("dateOfBirth", "Date of birth is required");
+
+        if (!errors.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
+        }
+    }
+
+    private void validateFullName(String fullName, Map<String, String> errors) {
+        if (fullName == null || fullName.trim().isEmpty()) {
+            errors.put("fullName", "Full name is required");
+        } else if (!fullName.matches("^[a-zA-Z\\sÀ-ỹ]+$")) {
+            errors.put("fullName", "Full name can only contain letters and spaces");
+        }
+    }
+
+    private void validateEmail(String email, Map<String, String> errors) {
+        if (email == null || email.trim().isEmpty()) {
+            errors.put("email", "Email is required");
+            return;
+        }
+        String regex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+        if (!email.matches(regex)) {
+            errors.put("email", "Invalid email format");
+        }
+    }
+
+    private void validatePhone(String phone, Map<String, String> errors) {
+        if (phone == null || phone.trim().isEmpty()) {
+            errors.put("phone", "Phone number is required");
+            return;
+        }
+        if (!phone.matches("^(\\+84|0)\\d{9,10}$")) {
+            errors.put("phone", "Invalid phone number format (+84 or 0 followed by 9–10 digits)");
+        }
+    }
+
+    private void validateAddress(String address, Map<String, String> errors) {
+        if (address == null || address.trim().isEmpty()) {
+            errors.put("address", "Address is required");
+        } else if (address.length() > 200) {
+            errors.put("address", "Address must not exceed 200 characters");
+        }
+    }
+
+    private LocalDate validateDateOfBirth(String dateStr, Map<String, String> errors) {
+        try {
+            LocalDate dob = LocalDate.parse(dateStr.trim());
+            LocalDate now = LocalDate.now();
+            LocalDate min = LocalDate.of(1900, 1, 1);
+
+            if (dob.isAfter(now)) {
+                errors.put("dateOfBirth", "Date of birth cannot be in the future");
+            } else if (dob.isBefore(min)) {
+                errors.put("dateOfBirth", "Date of birth must be after 1900");
+            }
+            return dob;
+        } catch (Exception e) {
+            errors.put("dateOfBirth", "Invalid date format (expected yyyy-MM-dd)");
+            return null;
+        }
+    }
+
+    // ================================
+    // Mapping Helpers
+    // ================================
     private LocalDateTime convertToLocalDateTime(Date date) {
         return date == null ? null
-                : date.toInstant()
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDateTime();
+                : date.toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime();
     }
 
     private LocalDate convertToLocalDate(Date date) {
         return date == null ? null
-                : date.toInstant()
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDate();
+                : date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
     private PatientOutputDTO mapToDTO(Patient patient) {
@@ -147,5 +274,4 @@ public class PatientService {
                 .updatedAt(convertToLocalDateTime(patient.getUpdatedAt()))
                 .build();
     }
-
 }

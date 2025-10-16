@@ -9,18 +9,34 @@ type T_ColumnProps<T> = {
   width?: string | number;
 } & React.ComponentProps<"div">;
 
+type T_RowProps<T> = Omit<
+  React.ComponentProps<"div">,
+  "onContextMenu" | "onDoubleClickCapture" | "onClick"
+> &
+  Partial<{
+    onClick(event: T_ExpandEvents<React.MouseEvent, T>): void;
+    onDoubleClick(event: T_ExpandEvents<React.MouseEvent, T>): void;
+    onContextMenu(event: T_ExpandEvents<React.MouseEvent, T>): void;
+  }>;
+
+type T_TableCtx = {
+  activeIndexes: ReturnType<typeof useSelectedIndexes>;
+};
+
+type T_ExpandEvents<T, E> = T & {
+  activeIndexes: ReturnType<typeof useSelectedIndexes>;
+  targeteditem: E;
+};
+
 type T_TableProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
   columns: T_ColumnProps<T>[];
   renderArr: T[];
 
-  rowClassName?: string;
   headerClassName?: string;
   columnClassName?: string;
   footerClassName?: string;
 
-  onRowClick?: (e: T_ExpandEvents<React.MouseEvent>) => void;
-  onRowDoubleClick?: (e: T_ExpandEvents<React.MouseEvent>) => void;
-  onRowContextMenu?: (e: T_ExpandEvents<React.UIEvent>) => void;
+  rowProps?: (item: T, index: number) => T_RowProps<T>;
 
   columnGap?: number;
 };
@@ -99,22 +115,14 @@ function getListRadius(indexes: number[]) {
 const CLSS = {
   t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll outline-0",
 
-  hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100 z-1",
-  hrc: "h-full border-r-1 border-base-content/10 line-clamp-1",
+  hr: "p-2 min-h-4 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100 z-1",
+  hrc: "h-full border-r-1 border-base-content/10 m-auto",
 
   r: "flex hover:bg-base-content/20 p-2 rounded-group",
   rc: "min-w-0 whitespace-nowrap line-ellipsis overflow-hidden",
   rccw: "w-full h-full overflow-hidden text-ellipsis cursor-auto",
 
   fr: "p-4 tactr",
-};
-
-type T_TableCtx = {
-  activeIndexes: ReturnType<typeof useSelectedIndexes>;
-};
-
-type T_ExpandEvents<T> = T & {
-  activeIndexes: ReturnType<typeof useSelectedIndexes>;
 };
 
 const TableContext = createContext<T_TableCtx | null>(null);
@@ -135,14 +143,11 @@ export function MyTable<T>(props: T_TableProps<T>) {
     columns = [],
     className,
 
-    rowClassName,
     headerClassName,
     columnClassName,
     footerClassName,
 
-    onRowClick,
-    onRowDoubleClick,
-    onRowContextMenu,
+    rowProps: onRowProps,
   } = props;
 
   const selfRef = useRef<HTMLDivElement>(null);
@@ -191,12 +196,13 @@ export function MyTable<T>(props: T_TableProps<T>) {
 
   const rowRadius = getListRadius(AIs.list);
 
-  function bindDataToE<T = unknown>(e: T, rowIndex: number): T_ExpandEvents<T> {
+  function bindDataToE<EV = unknown>(e: EV, rowIndex: number): T_ExpandEvents<EV, T> {
     return {
       ...e,
 
       activeIndexes: AIs,
       rowIndex,
+      targeteditem: renderArr[rowIndex],
     };
   }
 
@@ -223,42 +229,56 @@ export function MyTable<T>(props: T_TableProps<T>) {
     AIs.set(ri);
   }
 
-  function handleRowClick(e: React.MouseEvent, index: number) {
+  function handleRowClick(
+    e: React.MouseEvent,
+    index: number,
+    props: T_RowProps<T> | null
+  ) {
     handleActiveIndexes(index);
 
     const customE = bindDataToE(e, index);
-    if (!onRowClick) return;
+    if (!props?.onClick) return;
 
-    onRowClick(customE);
+    props.onClick(customE);
   }
 
-  function handleRowDoubleClick(e: React.MouseEvent, index: number) {
+  function handleRowDoubleClick(
+    e: React.MouseEvent,
+    index: number,
+    props: T_RowProps<T> | null
+  ) {
     const customE = bindDataToE(e, index);
-    if (!onRowDoubleClick) return;
+    if (!props?.onDoubleClick) return;
 
-    onRowDoubleClick(customE);
+    props.onDoubleClick(customE);
   }
 
-  function handleRowContextMenu(e: React.UIEvent, index: number) {
+  function handleRowContextMenu(
+    e: React.MouseEvent,
+    index: number,
+    props: T_RowProps<T> | null
+  ) {
     if (!AIs.isActive(index)) {
       AIs.set(index);
     }
 
     const customE = bindDataToE(e, index);
 
-    if (!onRowContextMenu) return;
+    if (!props?.onContextMenu) return;
 
-    onRowContextMenu(customE);
+    props.onContextMenu(customE);
   }
 
   const renderArr = useMemo(() => arr, [arr]);
   const renderCol = useMemo(() => columns, [columns]);
 
-  const headers = renderCol.map(({ header, render: _, style, width, ...rest }) => ({
-    ...getWidthAndMergeWithDefaults(width, { style }),
-    children: header,
-    ...rest,
-  }));
+  const headers = renderCol.map(
+    ({ header, render: _, style, width, className, ...rest }) => ({
+      ...getWidthAndMergeWithDefaults(width, { style, className }),
+      children: header,
+      ...rest,
+    })
+  );
 
   return (
     <TableContext.Provider value={{ activeIndexes: AIs }}>
@@ -283,18 +303,21 @@ export function MyTable<T>(props: T_TableProps<T>) {
             }
 
             if (AIs.isActive(rowIndex)) {
-              classModifier.push("bg-secondary/30!");
+              classModifier.push("bg-primary/30! active");
             }
 
             classModifier.push(rowRadius[rowIndex] ?? "");
 
+            const iProps = onRowProps ? onRowProps(item, rowIndex) : null;
+
             return (
               <div
-                className={merge(CLSS.r, rowClassName, ...classModifier)}
-                onClick={(e) => handleRowClick(e, rowIndex)}
-                onDoubleClickCapture={(e) => handleRowDoubleClick(e, rowIndex)}
-                onContextMenu={(e) => handleRowContextMenu(e, rowIndex)}
+                className={merge(CLSS.r, iProps?.className, ...classModifier)}
+                onClick={(e) => handleRowClick(e, rowIndex, iProps)}
+                onDoubleClickCapture={(e) => handleRowDoubleClick(e, rowIndex, iProps)}
+                onContextMenu={(e) => handleRowContextMenu(e, rowIndex, iProps)}
                 key={"r-" + rowIndex}
+                tabIndex={0}
               >
                 {columns.map(({ className, render, style, width, ...rest }, colIndex) => (
                   <div

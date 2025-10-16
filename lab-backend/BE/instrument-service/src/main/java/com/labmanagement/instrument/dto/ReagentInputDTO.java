@@ -29,7 +29,7 @@ public class ReagentInputDTO {
 
     @Pattern(regexp = "^CAT-\\d{4}$", message = "Catalog number must be in the format CAT-XXXX (e.g., CAT-0001)")
     @NotBlank(message = "Catalog number is required")
-    @Schema(description = "Catalog number provided by manufacturer", example = "CAT-12345")
+    @Schema(description = "Catalog number provided by manufacturer", example = "CAT-0001")
     private String catalogNumber;
 
     @NotBlank(message = "Manufacturer is required")

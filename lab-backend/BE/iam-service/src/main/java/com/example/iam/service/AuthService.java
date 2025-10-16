@@ -1,5 +1,15 @@
 package com.example.iam.service;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.example.iam.dto.request.LoginRequest;
 import com.example.iam.dto.response.LoginResponse;
 import com.example.iam.dto.response.RoleDTO;
@@ -12,16 +22,8 @@ import com.example.iam.repository.PrivilegeRepository;
 import com.example.iam.repository.RoleRepository;
 import com.example.iam.repository.UserRepository;
 import com.example.iam.security.JwtService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -94,7 +96,6 @@ public class AuthService {
         System.out.println("User " + user.getEmail() + " logged in successfully.");
         return new LoginResponse(token, userDTO);
     }
-    
 
     public UserDTO getMe(String userId) {
         User user = userRepository.findById(userId)
@@ -110,6 +111,8 @@ public class AuthService {
         dto.setIdentifyNumber(user.getIdentifyNumber());
         dto.setPhoneNumber(user.getPhoneNumber());
         dto.setGender(user.getGender());
+        dto.setDateOfBirth(user.getDateOfBirth() != null ? user.getDateOfBirth().toString() : null);
+        dto.setAddress(user.getAddress());
         dto.setLastLoginAt(user.getLastLoginAt());
         
         // Load role from roleId

@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import CreateUserPanel from "@layouts/slide-panels/create-user";
 
 import { FilterButton, SearchInput } from "@components/search";
-import { useAlertBanner } from "@components/alert-banner/context";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
@@ -11,14 +10,13 @@ import { Icon } from "@components/icons/google";
 import type { T_Page, T_Role, T_UserDetails } from "@services/data/iam/type";
 
 import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel/context";
-
 import { useRouteData } from "@utils/routes";
 import { parsePhoneNum } from "@utils/parsers";
 
 import { calculateAge, format } from "./utils";
 
 export function AccountsRender() {
-  const alert = useAlertBanner();
+  // const alert = useAlertBanner();
   const slideProps = useSlideProps();
 
   const data = useRouteData<T_Page<T_UserDetails>>();
@@ -28,10 +26,10 @@ export function AccountsRender() {
     setQuery(e);
   }
 
-  useEffect(() => {
-    const a = alert.show({ message: "Your data has been loaded!", type: "success" });
-    return () => a.remove();
-  }, []);
+  // useEffect(() => {
+  //   const a = alert.show({ message: "Your data has been loaded!", type: "success" });
+  //   return () => a.remove();
+  // }, []);
 
   const filtered = data.data.items.filter((item) => {
     const str = JSON.stringify(item).toLowerCase();
@@ -102,17 +100,17 @@ export function AccountsRender() {
               render(item) {
                 return <Role role={item.role} />;
               },
-              width: "w-25",
+              width: "w-30",
               header: "Role",
             },
             {
-              header: "Gender",
+              header: <div className="tactr">Gender</div>,
               render: (item) => (
-                <span className="capitalize">
+                <div className="capitalize tactr">
                   {item.gender.toLowerCase() || "Unknown"}
-                </span>
+                </div>
               ),
-              width: "w-30",
+              width: "w-20",
             },
             {
               header: "Full Name",
@@ -161,11 +159,25 @@ export function AccountsRender() {
               ),
               width: "w-40",
             },
+            {
+              header: <div className="tactr">Action</div>,
+              width: "w-38",
+              render() {
+                return (
+                  <div className="*:w-10! *:h-10! *:btn-soft flex aictr gap-2 show-on-hover">
+                    <Button icon="edit" />
+                    <Button icon="visibility" />
+                    <Button icon="delete" className="btn-error" />
+                  </div>
+                );
+              },
+            },
           ]}
-          rowClassName="py-2.5 gap-4 aictr"
-          headerClassName="gap-4 bg-base-300/60 backdrop-blur-xl"
+          rowProps={() => ({
+            className: "py-2.5 aictr *:px-2 hover-wrapper select-text!",
+          })}
+          headerClassName="bg-base-300/60 backdrop-blur-xl *:px-2"
           footerClassName="border-t-1 border-base-content/10"
-          onRowContextMenu={() => {}}
         />
       </div>
 
