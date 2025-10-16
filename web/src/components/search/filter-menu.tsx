@@ -58,7 +58,7 @@ function Checkbox(props: T_CheckboxProps) {
         type="checkbox"
         name={name}
         className="checkbox checkbox-sm"
-        checked={checked}
+        defaultChecked={checked}
       />
     </div>
   );

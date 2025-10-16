@@ -13,13 +13,13 @@ export default function RouteErrorPanel() {
     message = "Message: " + error.message;
   }
 
+  let stack = message;
+
+  if ("stack" in error) {
+    stack = error.stack;
+  }
+
   function copyStack() {
-    let stack = message;
-
-    if ("stack" in error) {
-      stack = error.stack;
-    }
-
     copyToClipboard(stack).catch(() => alert("Cannot copy to clipboard!"));
   }
 
@@ -36,7 +36,7 @@ export default function RouteErrorPanel() {
       <div className="flex aictr coll gap-4 w-full">
         <div className="text-md bg-base-300 py-4 px-8 rounded-field max-w-7/10 overflow-hidden">
           <pre className="w-full whitespace-nowrap text-ellipsis overflow-hidden">
-            {message}
+            {message} (+{stack.split("\n").length} more lines)
           </pre>
         </div>
         <div className="text-base-content/50">
@@ -45,7 +45,7 @@ export default function RouteErrorPanel() {
       </div>
 
       <div className="*:px-5 *:py-3 flex gap-4">
-        <Button className="btn-primary" onClick={reload}>
+        <Button className="btn-primary" onClick={() => reload(false)}>
           <Icon name="refresh" />
           Reload Page
         </Button>

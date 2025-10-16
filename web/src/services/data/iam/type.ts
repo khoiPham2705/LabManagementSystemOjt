@@ -1,3 +1,4 @@
+import type { StatusableService } from "@services/utils";
 import type { I_StatusableService, T_Subscription } from "../type";
 
 export type T_RoleBasic = string;
@@ -85,7 +86,7 @@ export type T_Pagination = {
   pages: number;
 };
 
-export interface I_IAMProvider extends I_StatusableService {
+export interface I_IAMProvider {
   login(email: string, password: string): Promise<T_UserBasic>;
   logout(): Promise<void>;
 

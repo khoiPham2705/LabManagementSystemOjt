@@ -16,7 +16,7 @@ type T_RowProps<T> = Omit<
   Partial<{
     onClick(event: T_ExpandEvents<React.MouseEvent, T>): void;
     onDoubleClick(event: T_ExpandEvents<React.MouseEvent, T>): void;
-    onContextMenu(event: T_ExpandEvents<React.UIEvent, T>): void;
+    onContextMenu(event: T_ExpandEvents<React.MouseEvent, T>): void;
   }>;
 
 type T_TableCtx = {
@@ -115,8 +115,8 @@ function getListRadius(indexes: number[]) {
 const CLSS = {
   t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll outline-0",
 
-  hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100 z-1",
-  hrc: "h-full border-r-1 border-base-content/10 line-clamp-1",
+  hr: "p-2 min-h-4 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100 z-1",
+  hrc: "h-full border-r-1 border-base-content/10 m-auto",
 
   r: "flex hover:bg-base-content/20 p-2 rounded-group",
   rc: "min-w-0 whitespace-nowrap line-ellipsis overflow-hidden",
@@ -254,7 +254,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
   }
 
   function handleRowContextMenu(
-    e: React.UIEvent,
+    e: React.MouseEvent,
     index: number,
     props: T_RowProps<T> | null
   ) {
@@ -272,11 +272,13 @@ export function MyTable<T>(props: T_TableProps<T>) {
   const renderArr = useMemo(() => arr, [arr]);
   const renderCol = useMemo(() => columns, [columns]);
 
-  const headers = renderCol.map(({ header, render: _, style, width, ...rest }) => ({
-    ...getWidthAndMergeWithDefaults(width, { style }),
-    children: header,
-    ...rest,
-  }));
+  const headers = renderCol.map(
+    ({ header, render: _, style, width, className, ...rest }) => ({
+      ...getWidthAndMergeWithDefaults(width, { style, className }),
+      children: header,
+      ...rest,
+    })
+  );
 
   return (
     <TableContext.Provider value={{ activeIndexes: AIs }}>
@@ -301,7 +303,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
             }
 
             if (AIs.isActive(rowIndex)) {
-              classModifier.push("bg-secondary/30!");
+              classModifier.push("bg-primary/30! active");
             }
 
             classModifier.push(rowRadius[rowIndex] ?? "");
@@ -315,6 +317,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
                 onDoubleClickCapture={(e) => handleRowDoubleClick(e, rowIndex, iProps)}
                 onContextMenu={(e) => handleRowContextMenu(e, rowIndex, iProps)}
                 key={"r-" + rowIndex}
+                tabIndex={0}
               >
                 {columns.map(({ className, render, style, width, ...rest }, colIndex) => (
                   <div
