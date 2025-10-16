@@ -70,8 +70,9 @@ public class MedicalRecordController {
 
             @RequestParam(defaultValue = "10") @Schema(description = "Number of records per page") int limit) {
         try {
+            String userId = "anonymous";
             Page<MedicalRecordOutputDTO> records = recordService.getAllRecords(
-                    search, sortBy, sortOrder, startDate, endDate, page, limit);
+                search, sortBy, sortOrder, startDate, endDate, page, limit, userId);
 
             Map<String, Object> response = new HashMap<>();
             response.put("page", page);

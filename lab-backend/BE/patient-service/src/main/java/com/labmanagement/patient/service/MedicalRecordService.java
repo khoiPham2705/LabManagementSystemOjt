@@ -7,6 +7,7 @@ import com.labmanagement.patient.dto.MedicalRecordUpdateDTO;
 import com.labmanagement.patient.dto.PatientSummaryDTO;
 import com.labmanagement.patient.model.MedicalRecord;
 import com.labmanagement.patient.model.Patient;
+import com.labmanagement.patient.model.PatientAccessLog;
 import com.labmanagement.patient.repository.MedicalRecordRepository;
 import com.labmanagement.patient.repository.PatientRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,9 @@ public class MedicalRecordService {
 
     @Autowired
     private PatientRepository patientRepository;
+
+    @Autowired
+    private AuditService auditService;
 
     // Create
     public MedicalRecord createRecord(MedicalRecordInputDTO dto, String userId) {
@@ -73,14 +77,22 @@ public class MedicalRecordService {
             Date startDate,
             Date endDate,
             int page,
-            int limit) {
+            int limit,
+            String userId) {
+
+        auditService.recordAccess(
+        "medical-records",
+        userId,
+        "view list",
+        "User viewed the list of medical records"
+    );
 
         List<MedicalRecord> records = recordRepository.findAll()
                 .stream()
                 .filter(r -> !r.getIsDeleted())
                 .toList();
 
-        //  Search filter
+        // Search filter
         if (search != null && !search.isBlank()) {
             String lower = search.toLowerCase();
             records = records.stream()
@@ -89,7 +101,7 @@ public class MedicalRecordService {
                     .toList();
         }
 
-        //  Date range filter
+        // Date range filter
         if (startDate != null || endDate != null) {
             records = records.stream().filter(r -> {
                 Date v = r.getVisitDate();
@@ -98,7 +110,7 @@ public class MedicalRecordService {
             }).toList();
         }
 
-        //  Sort 
+        // Sort
         Comparator<MedicalRecord> comparator;
         switch (sortBy) {
             case "diagnosis" -> comparator = Comparator.comparing(MedicalRecord::getDiagnosis,
@@ -116,12 +128,12 @@ public class MedicalRecordService {
             comparator = comparator.reversed();
         records = records.stream().sorted(comparator).toList();
 
-        //  Pagination
+        // Pagination
         int start = Math.min((page - 1) * limit, records.size());
         int end = Math.min(start + limit, records.size());
         List<MedicalRecord> paged = records.subList(start, end);
 
-        //  Convert to DTO
+        // Convert to DTO
         List<MedicalRecordOutputDTO> dtoList = paged.stream()
                 .map((MedicalRecord r) -> {
                     var patientOpt = patientRepository.findById(r.getPatientId());
@@ -163,7 +175,7 @@ public class MedicalRecordService {
         MedicalRecord.AccessLog log = new MedicalRecord.AccessLog();
         log.setAccessedBy(userId);
         log.setAccessedAt(new Date());
-        log.setAction("view");
+        log.setAction("view detail");
         record.getAccessLog().add(log);
         recordRepository.save(record);
 

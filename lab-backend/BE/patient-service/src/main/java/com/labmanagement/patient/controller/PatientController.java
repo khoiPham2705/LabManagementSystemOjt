@@ -65,7 +65,8 @@ public class PatientController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getPatientById(@PathVariable String id) {
         try {
-            PatientOutputDTO patient = patientService.getPatientById(id);
+            String userId = "anonymous";
+            PatientOutputDTO patient = patientService.getPatientById(id,userId);
             if (patient == null)
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Patient not found"));
             return ResponseEntity.ok(patient);

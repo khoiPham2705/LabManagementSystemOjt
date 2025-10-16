@@ -9,7 +9,9 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 @Document(collection = "patients")
 public class Patient {
@@ -64,6 +66,25 @@ public class Patient {
     @LastModifiedDate
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date updatedAt;
+
+    @Hidden
+    private List<AccessLog> accessLog = new ArrayList<>();
+
+    @Hidden
+    public static class AccessLog {
+        private String accessedBy;
+        private Date accessedAt = new Date();
+        private String action = "view"; // view, create, update, delete...
+
+        public String getAccessedBy() { return accessedBy; }
+        public void setAccessedBy(String accessedBy) { this.accessedBy = accessedBy; }
+
+        public Date getAccessedAt() { return accessedAt; }
+        public void setAccessedAt(Date accessedAt) { this.accessedAt = accessedAt; }
+
+        public String getAction() { return action; }
+        public void setAction(String action) { this.action = action; }
+    }
 
 
     public Patient() {}
@@ -191,5 +212,7 @@ public class Patient {
     public void setUpdatedAt(Date updatedAt) {
         this.updatedAt = updatedAt;
     }
+    public List<AccessLog> getAccessLog() { return accessLog; }
+    public void setAccessLog(List<AccessLog> accessLog) { this.accessLog = accessLog; }
     
 }
