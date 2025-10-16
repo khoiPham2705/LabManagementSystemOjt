@@ -66,7 +66,7 @@ public class PatientController {
     public ResponseEntity<?> getPatientById(@PathVariable String id) {
         try {
             String userId = "anonymous";
-            PatientOutputDTO patient = patientService.getPatientById(id,userId);
+            PatientOutputDTO patient = patientService.getPatientById(id, userId);
             if (patient == null)
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Patient not found"));
             return ResponseEntity.ok(patient);
@@ -135,6 +135,37 @@ public class PatientController {
     }
 
     // ---- Validation and duplicate key error handling ----
+
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<?> handleHttpMessageNotReadable(
+            org.springframework.http.converter.HttpMessageNotReadableException ex) {
+
+        Throwable cause = ex.getCause();
+        if (cause instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException invalidFormatEx) {
+            String fieldName = "unknown";
+            if (invalidFormatEx.getPath() != null && !invalidFormatEx.getPath().isEmpty()) {
+                fieldName = invalidFormatEx.getPath().get(0).getFieldName();
+            }
+
+            String message;
+            if ("dateOfBirth".equals(fieldName)) {
+                message = "Invalid date of birth, please use format yyyy-MM-dd";
+            } else {
+                message = String.format(
+                        "Invalid date format for field '%s'. Expected format: yyyy-MM-dd", fieldName);
+            }
+
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", 400,
+                    "message", message));
+        }
+
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400,
+                "message", "Invalid request body format: " + ex.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
@@ -152,16 +183,6 @@ public class PatientController {
                 "errors", fieldErrors));
     }
 
-    @ExceptionHandler(com.fasterxml.jackson.databind.exc.InvalidFormatException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ResponseEntity<?> handleInvalidFormatException(
-            com.fasterxml.jackson.databind.exc.InvalidFormatException ex) {
-        return ResponseEntity.badRequest().body(Map.of(
-                "status", 400,
-                "message", "Invalid data format",
-                "details", ex.getOriginalMessage()));
-    }
-
     @ExceptionHandler(DuplicateKeyException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ResponseEntity<?> handleDuplicateKey(DuplicateKeyException ex) {
@@ -171,9 +192,9 @@ public class PatientController {
     }
 
     @ExceptionHandler(RuntimeException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ResponseEntity<?> handleRuntimeException(RuntimeException ex) {
-        if (ex.getMessage().contains("Patient not found")) {
+        if (ex.getMessage() != null && ex.getMessage().contains("Patient not found")) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
                     "status", 404,
                     "message", ex.getMessage()));
@@ -182,4 +203,5 @@ public class PatientController {
                 "status", 500,
                 "message", "Unexpected error: " + ex.getMessage()));
     }
+
 }
