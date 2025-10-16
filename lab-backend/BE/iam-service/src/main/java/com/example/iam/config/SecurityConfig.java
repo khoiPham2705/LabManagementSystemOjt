@@ -19,6 +19,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.example.iam.security.CustomAccessDeniedHandler;
+import com.example.iam.security.CustomAuthenticationEntryPoint;
 import com.example.iam.security.JwtAuthenticationFilter;
 
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,8 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfig {
     
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final CustomAuthenticationEntryPoint authenticationEntryPoint;
+    private final CustomAccessDeniedHandler accessDeniedHandler;
     
     @Value("${client.url}")
     private String clientUrl;
@@ -54,6 +58,10 @@ public class SecurityConfig {
                     "/api/roles/**"
                 ).permitAll()
                 .anyRequest().authenticated()
+            )
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint(authenticationEntryPoint)
+                .accessDeniedHandler(accessDeniedHandler)
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         
