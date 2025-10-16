@@ -1,9 +1,7 @@
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
 
-import { Icon } from "@components/icons/google";
-
-import useSelectedIndexes from "@hooks/useSelectableIndex";
-import useKeyboardSignals from "@hooks/useKeyboard";
+import useSelectedIndexes from "@hooks/use-selectable-index";
+import useKeyboardSignals from "@hooks/use-keyboard";
 
 type T_ColumnProps<T> = {
   render(item: T, index: number): React.ReactNode;
@@ -11,18 +9,34 @@ type T_ColumnProps<T> = {
   width?: string | number;
 } & React.ComponentProps<"div">;
 
+type T_RowProps<T> = Omit<
+  React.ComponentProps<"div">,
+  "onContextMenu" | "onDoubleClickCapture" | "onClick"
+> &
+  Partial<{
+    onClick(event: T_ExpandEvents<React.MouseEvent, T>): void;
+    onDoubleClick(event: T_ExpandEvents<React.MouseEvent, T>): void;
+    onContextMenu(event: T_ExpandEvents<React.UIEvent, T>): void;
+  }>;
+
+type T_TableCtx = {
+  activeIndexes: ReturnType<typeof useSelectedIndexes>;
+};
+
+type T_ExpandEvents<T, E> = T & {
+  activeIndexes: ReturnType<typeof useSelectedIndexes>;
+  targeteditem: E;
+};
+
 type T_TableProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
   columns: T_ColumnProps<T>[];
   renderArr: T[];
 
-  rowClassName?: string;
   headerClassName?: string;
   columnClassName?: string;
   footerClassName?: string;
 
-  onRowClick?: (e: T_ExpandEvents<React.MouseEvent>) => void;
-  onRowDoubleClick?: (e: T_ExpandEvents<React.MouseEvent>) => void;
-  onRowContextMenu?: (e: T_ExpandEvents<React.UIEvent>) => void;
+  rowProps?: (item: T, index: number) => T_RowProps<T>;
 
   columnGap?: number;
 };
@@ -99,9 +113,9 @@ function getListRadius(indexes: number[]) {
  */
 
 const CLSS = {
-  t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll",
+  t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll outline-0",
 
-  hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100",
+  hr: "p-2 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100 z-1",
   hrc: "h-full border-r-1 border-base-content/10 line-clamp-1",
 
   r: "flex hover:bg-base-content/20 p-2 rounded-group",
@@ -109,14 +123,6 @@ const CLSS = {
   rccw: "w-full h-full overflow-hidden text-ellipsis cursor-auto",
 
   fr: "p-4 tactr",
-};
-
-type T_TableCtx = {
-  activeIndexes: ReturnType<typeof useSelectedIndexes>;
-};
-
-type T_ExpandEvents<T> = T & {
-  activeIndexes: ReturnType<typeof useSelectedIndexes>;
 };
 
 const TableContext = createContext<T_TableCtx | null>(null);
@@ -137,14 +143,11 @@ export function MyTable<T>(props: T_TableProps<T>) {
     columns = [],
     className,
 
-    rowClassName,
     headerClassName,
     columnClassName,
     footerClassName,
 
-    onRowClick,
-    onRowDoubleClick,
-    onRowContextMenu,
+    rowProps: onRowProps,
   } = props;
 
   const selfRef = useRef<HTMLDivElement>(null);
@@ -161,50 +164,45 @@ export function MyTable<T>(props: T_TableProps<T>) {
   const AIs = useSelectedIndexes();
   const keyboard = useKeyboardSignals(
     {
-      "ctrl+a": () => AIs.selectRange(0, arr.length),
+      "ctrl+a": () => AIs.selectRange(0, renderArr.length),
       escape: () => AIs.clear(),
       arrowup: () => {
         AIs.set(Math.max(0, AIs.lastIndex - 1));
       },
       arrowdown: () => {
-        AIs.set(Math.min(arr.length - 1, AIs.lastIndex + 1));
+        AIs.set(Math.min(renderArr.length - 1, AIs.lastIndex + 1));
       },
       pageup: () => {
         AIs.set(0);
       },
       pagedown: () => {
-        AIs.set(arr.length - 1);
+        AIs.set(renderArr.length - 1);
       },
       "shift+arrowup": () => {
         AIs.add(Math.max(0, Math.min(...AIs.list) - 1));
       },
       "shift+arrowdown": () => {
-        AIs.add(Math.min(arr.length - 1, Math.max(...AIs.list) + 1));
+        AIs.add(Math.min(renderArr.length - 1, Math.max(...AIs.list) + 1));
       },
       "shift+pageup": () => {
         AIs.selectRange(0, AIs.lastIndex);
       },
       "shift+pagedown": () => {
-        AIs.selectRange(AIs.lastIndex, arr.length - 1);
+        AIs.selectRange(AIs.lastIndex, renderArr.length - 1);
       },
     },
     selfRef.current
   );
 
-  const headers = columns.map(({ header, render: _, style, width, ...rest }) => ({
-    ...getWidthAndMergeWithDefaults(width, { style }),
-    children: header,
-    ...rest,
-  }));
-
   const rowRadius = getListRadius(AIs.list);
 
-  function bindDataToE<T = unknown>(e: T, rowIndex: number): T_ExpandEvents<T> {
+  function bindDataToE<EV = unknown>(e: EV, rowIndex: number): T_ExpandEvents<EV, T> {
     return {
       ...e,
 
       activeIndexes: AIs,
       rowIndex,
+      targeteditem: renderArr[rowIndex],
     };
   }
 
@@ -231,33 +229,54 @@ export function MyTable<T>(props: T_TableProps<T>) {
     AIs.set(ri);
   }
 
-  function handleRowClick(e: React.MouseEvent, index: number) {
+  function handleRowClick(
+    e: React.MouseEvent,
+    index: number,
+    props: T_RowProps<T> | null
+  ) {
     handleActiveIndexes(index);
 
     const customE = bindDataToE(e, index);
-    if (!onRowClick) return;
+    if (!props?.onClick) return;
 
-    onRowClick(customE);
+    props.onClick(customE);
   }
 
-  function handleRowDoubleClick(e: React.MouseEvent, index: number) {
+  function handleRowDoubleClick(
+    e: React.MouseEvent,
+    index: number,
+    props: T_RowProps<T> | null
+  ) {
     const customE = bindDataToE(e, index);
-    if (!onRowDoubleClick) return;
+    if (!props?.onDoubleClick) return;
 
-    onRowDoubleClick(customE);
+    props.onDoubleClick(customE);
   }
 
-  function handleRowContextMenu(e: React.UIEvent, index: number) {
+  function handleRowContextMenu(
+    e: React.UIEvent,
+    index: number,
+    props: T_RowProps<T> | null
+  ) {
     if (!AIs.isActive(index)) {
       AIs.set(index);
     }
 
     const customE = bindDataToE(e, index);
 
-    if (!onRowContextMenu) return;
+    if (!props?.onContextMenu) return;
 
-    onRowContextMenu(customE);
+    props.onContextMenu(customE);
   }
+
+  const renderArr = useMemo(() => arr, [arr]);
+  const renderCol = useMemo(() => columns, [columns]);
+
+  const headers = renderCol.map(({ header, render: _, style, width, ...rest }) => ({
+    ...getWidthAndMergeWithDefaults(width, { style }),
+    children: header,
+    ...rest,
+  }));
 
   return (
     <TableContext.Provider value={{ activeIndexes: AIs }}>
@@ -274,7 +293,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
               </div>
             ))}
           </div>
-          {arr.map((item, rowIndex) => {
+          {renderArr.map((item, rowIndex) => {
             const classModifier = [];
 
             if (rowIndex % 2 === 1) {
@@ -282,17 +301,19 @@ export function MyTable<T>(props: T_TableProps<T>) {
             }
 
             if (AIs.isActive(rowIndex)) {
-              classModifier.push("bg-primary! text-primary-content!");
+              classModifier.push("bg-secondary/30!");
             }
 
             classModifier.push(rowRadius[rowIndex] ?? "");
 
+            const iProps = onRowProps ? onRowProps(item, rowIndex) : null;
+
             return (
               <div
-                className={merge(CLSS.r, rowClassName, ...classModifier)}
-                onClick={(e) => handleRowClick(e, rowIndex)}
-                onDoubleClickCapture={(e) => handleRowDoubleClick(e, rowIndex)}
-                onContextMenu={(e) => handleRowContextMenu(e, rowIndex)}
+                className={merge(CLSS.r, iProps?.className, ...classModifier)}
+                onClick={(e) => handleRowClick(e, rowIndex, iProps)}
+                onDoubleClickCapture={(e) => handleRowDoubleClick(e, rowIndex, iProps)}
+                onContextMenu={(e) => handleRowContextMenu(e, rowIndex, iProps)}
                 key={"r-" + rowIndex}
               >
                 {columns.map(({ className, render, style, width, ...rest }, colIndex) => (
@@ -330,7 +351,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
           <div className="h-4"></div> */}
           <div>
             <i className="text-sm">
-              Showing {arr.length} out of {arr.length} entries
+              Showing {renderArr.length} out of {renderArr.length} entries
             </i>
           </div>
         </div>

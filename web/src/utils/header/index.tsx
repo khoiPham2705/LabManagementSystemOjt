@@ -51,7 +51,7 @@ export function AppHeaderProvider(
 
       for (const field of list) {
         // TODO: Type issue, please seek guidance from the Type God!
-        (old[field] as any) = props[field] ?? old[field];
+        (old[field] as any) = props[field] ?? defaultHeader[field];
       }
 
       return old;
