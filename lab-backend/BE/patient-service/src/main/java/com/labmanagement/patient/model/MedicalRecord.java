@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.index.Indexed;
+
 
 import java.util.*;
 
@@ -16,7 +18,8 @@ public class MedicalRecord {
     @Hidden
     private String id;
 
-    private String patientId;
+    @Indexed
+    private String patientCode;
 
     @Hidden
     private String medicalRecordCode;
@@ -97,8 +100,8 @@ public class MedicalRecord {
 
     public String getId() { return id; }
 
-    public String getPatientId() { return patientId; }
-    public void setPatientId(String patientId) { this.patientId = patientId; }
+    public String getPatientCode() { return patientCode; }
+    public void setPatientCode(String patientCode) { this.patientCode = patientCode; }
 
     public String getMedicalRecordCode() { return medicalRecordCode; }
     public void setMedicalRecordCode(String medicalRecordCode) { this.medicalRecordCode = medicalRecordCode; }
