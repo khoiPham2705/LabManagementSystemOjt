@@ -1,7 +1,5 @@
 import axios, { AxiosError } from "axios";
 
-import parsePhoneNumber from "libphonenumber-js/min";
-
 /**
  * Extracts a user-friendly error message from an Axios request error
  * Handles HTTP errors, network errors, timeout errors, and runtime errors
@@ -104,19 +102,4 @@ export function parseErrorMessage(error: unknown): string {
 
   // Fallback for unknown error types
   return "An unexpected error occurred";
-}
-
-export function parsePhoneNum(pn: string): { code: string; number: string } {
-  const res = {
-    code: "",
-    number: "",
-  };
-
-  const phone = parsePhoneNumber(pn, "VN");
-  if (phone) {
-    res.code = phone.countryCallingCode ?? "";
-    res.number = phone.nationalNumber.replace(/(.{3})/g, "$1 ");
-  }
-
-  return res;
 }

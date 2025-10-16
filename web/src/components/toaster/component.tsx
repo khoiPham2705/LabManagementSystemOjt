@@ -34,7 +34,7 @@ export default function Toaster(props: T_Props) {
   const { content, color, icon, active, setActive } = props;
 
   const cColor = translateColor(color);
-  const className = ["alert w-fit", cColor].join(" ");
+  const className = ["alert", cColor].join(" ");
 
   function toggle(a = false) {
     return () => setRender(a);
@@ -63,7 +63,7 @@ export default function Toaster(props: T_Props) {
 
   return (
     <div
-      className="toast aictr w-full h-32 transition-all z-100"
+      className="toast toast-center h-32 transition-all z-100"
       style={{ opacity: active ? 1 : 0 }}
       onClick={handleClick}
     >

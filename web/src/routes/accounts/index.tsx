@@ -13,7 +13,6 @@ export default function AccountsRouteItem() {
         title="Accounts & Roles"
         description="System's registered accounts and roles"
         icon="user_attributes"
-        tabs={["Accounts", "Roles"]}
       />
       <CustomRouteElement
         element={<AccountsRender />}
