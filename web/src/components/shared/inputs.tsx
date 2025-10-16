@@ -1,6 +1,9 @@
 import { Icon } from "@components/icons/google";
 
-export type T_InputProps = {
+type T_TextInputProps = {
+  label?: string;
+  title?: string;
+  error?: string;
   icon?: string;
   placeholder?: string;
 
@@ -10,12 +13,6 @@ export type T_InputProps = {
   onInput?: React.FormEventHandler;
   onValue?: (value: string) => void;
 } & Omit<React.ComponentProps<"div">, "onChange" | "onInput">;
-
-type T_TextInputProps = T_InputProps & {
-  label?: string;
-  title?: string;
-  error?: string;
-};
 
 export function Input(props: T_TextInputProps) {
   const {
