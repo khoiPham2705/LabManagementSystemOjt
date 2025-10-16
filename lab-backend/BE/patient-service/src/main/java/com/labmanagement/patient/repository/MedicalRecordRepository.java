@@ -8,6 +8,6 @@ import java.util.Optional;
 
 @Repository
 public interface MedicalRecordRepository extends MongoRepository<MedicalRecord, String> {
-    List<MedicalRecord> findByPatientIdAndIsDeletedFalse(String patientId);
+    List<MedicalRecord> findByPatientCodeAndIsDeletedFalse(String patientCode);
     Optional<MedicalRecord> findByIdAndIsDeletedFalse(String id);
 }
