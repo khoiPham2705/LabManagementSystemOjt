@@ -17,8 +17,11 @@
 }
 
 @utility flex-1 {
-  min-width: 0;
-  min-height: 0;
+  flex: 1;
+
+  /* flex-grow: 0; */
+  min-width: 0px;
+  min-height: 0px;
 }
 
 @utility aictr {
@@ -90,6 +93,10 @@
   border-radius: var(--r);
 }
 
+/* 
+@utility hover-wrapper {
+} */
+
 /* ? Defined components */
 
 /** Switch */
@@ -133,4 +140,23 @@
 
 .switch:disabled {
   @apply brightness-60 grayscale-100 pointer-events-none;
+}
+
+/** Card */
+
+@utility utility-card {
+  @apply h-auto bg-base-content/3 rounded-field active:shadow-none transition-colors cursor-pointer;
+}
+
+.utility-card:hover,
+.utility-card[data-context-menu-state="active"] {
+  @apply bg-secondary/20 shadow-md;
+}
+
+@utility context-menu {
+  @apply menu bg-base-300 rounded-field fixed min-w-70 z-20 shadow-xl;
+
+  button {
+    @apply text-left gap-4 border-0 outline-0 shadow-none font-medium;
+  }
 }

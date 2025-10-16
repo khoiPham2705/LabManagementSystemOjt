@@ -26,7 +26,6 @@ export const getPatientById = async (req, res) => {
     const patient = await patientService.getPatientByIdService(req.params.id);
     res.json(patient);
   } catch (err) {
-    res.json("Patient not found");
     res.status(404).json({ error: err.message });
   }
 };
@@ -37,7 +36,7 @@ export const updatePatient = async (req, res) => {
     const patient = await patientService.updatePatientService(req.params.id, req.body);
     res.json(patient);
   } catch (err) {
-    res.json("Patient not found");
+
     res.status(400).json({ error: err.message });
   }
 };

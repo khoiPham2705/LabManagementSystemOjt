@@ -1,0 +1,15 @@
+package com.labmanagement.warehouse.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+@Data
+@Schema(description = "Input data for creating or updating a Config")
+public class ConfigInputDTO {
+
+    @Schema(example = "Default Config")
+    private String name;
+
+    @Schema(example = "Minimum reagent volume for operation")
+    private String description;
+}
