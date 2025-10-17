@@ -27,6 +27,20 @@ spring:
           filters:
             - StripPrefix=2 # Removes '/api/warehouse' from the request path before forwarding
 
+        - id: patient-service-route
+          uri: lb://patient-service # Load balanced URI using Eureka service ID
+          predicates:
+            - Path=/api/patient/** 
+          filters:
+            - StripPrefix=2 
+
+        - id: iam-service-route
+          uri: lb://iam-service # Load balanced URI using Eureka service ID
+          predicates:
+            - Path=/iam/** 
+          filters:
+            - StripPrefix=2 
+
 # Eureka Discovery Client Configuration
 eureka:
   client:
