@@ -6,7 +6,7 @@ spring:
     name: iam-service
   cloud:
     discovery:
-      enabled: false
+      enabled: true
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb+srv://ThucTap:admin1@cluster0.opnxhdw.mongodb.net/Laboratory-Management?retryWrites=true&w=majority}
@@ -41,6 +41,8 @@ security:
   inactivity:
     lock-days: 30
 
+
+
 # Client URL for CORS
 client:
   url: ${CLIENT_URL:http://localhost:5173}
@@ -52,9 +54,15 @@ logging:
     org.springframework.data.mongodb: INFO
     org.springframework.web: INFO
 
-# Eureka Configuration - Disabled
+# Eureka Configuration
 eureka:
   client:
-    enabled: false
-    register-with-eureka: false
-    fetch-registry: false
+    enabled: true
+    register-with-eureka: true
+    fetch-registry: true
+
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    # Recommended: Defines a unique instance ID for this service in Eureka
+    instance-id: ${spring.application.name}:${server.port}
