@@ -55,7 +55,11 @@ public class SecurityConfig {
                     "/api/auth/create-user",
                     "/api/auth/forgot-password",
                     "/api/auth/verify-otp",
-                    "/api/roles/**"
+                    "/api/roles/**",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/v3/api-docs/**",
+                    "/api-docs/**"
                 ).permitAll()
                 .anyRequest().authenticated()
             )
