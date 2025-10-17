@@ -6,10 +6,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.iam.dto.request.CreateUserRequest;
+import com.example.iam.dto.request.UserQueryFilter;
 import com.example.iam.dto.response.RoleDTO;
 import com.example.iam.dto.response.UserDTO;
 import com.example.iam.exception.BusinessException;
@@ -30,6 +34,7 @@ public class UserService {
     private final RoleRepository roleRepository;
     private final PrivilegeRepository privilegeRepository;
     private final PasswordEncoder passwordEncoder;
+    private final MongoTemplate mongoTemplate;
     
     /**
      * Create new user with comprehensive validation
@@ -73,6 +78,46 @@ public class UserService {
         User user = userRepository.findById(id)
             .orElseThrow(() -> new BusinessException(404, "User not found"));
         return mapToDTO(user);
+    }
+    
+    /**
+     * Query users with filters
+     */
+    public List<UserDTO> queryUsers(UserQueryFilter filter) {
+        Query query = new Query();
+        
+        if (filter.getFullName() != null && !filter.getFullName().isEmpty()) {
+            query.addCriteria(Criteria.where("fullName").regex(filter.getFullName(), "i"));
+        }
+        
+        if (filter.getGender() != null && !filter.getGender().isEmpty()) {
+            query.addCriteria(Criteria.where("gender").regex("^" + filter.getGender() + "$", "i"));
+        }
+        
+        if (filter.getIdentifyNumber() != null && !filter.getIdentifyNumber().isEmpty()) {
+            query.addCriteria(Criteria.where("identifyNumber").is(filter.getIdentifyNumber()));
+        }
+        
+        if (filter.getPhoneNumber() != null && !filter.getPhoneNumber().isEmpty()) {
+            query.addCriteria(Criteria.where("phoneNumber").regex(filter.getPhoneNumber()));
+        }
+        
+        if (filter.getAddress() != null && !filter.getAddress().isEmpty()) {
+            query.addCriteria(Criteria.where("address").regex(filter.getAddress()));
+        }
+        
+        if (filter.getEmail() != null && !filter.getEmail().isEmpty()) {
+            query.addCriteria(Criteria.where("email").regex(filter.getEmail(), "i"));
+        }
+        
+        if (filter.getRole() != null && !filter.getRole().isEmpty()) {
+            query.addCriteria(Criteria.where("roleId").is(filter.getRole()));
+        }
+        
+        List<User> users = mongoTemplate.find(query, User.class);
+        return users.stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
     }
     
     // ========== Validation Methods ==========

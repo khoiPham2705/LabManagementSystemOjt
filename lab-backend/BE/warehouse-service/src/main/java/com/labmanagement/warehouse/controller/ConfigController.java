@@ -130,7 +130,7 @@ public class ConfigController {
     }
 
     // DELETE
-    @Operation(summary = "Delete configuration", description = "Delete a configuration record using its ID.")
+    @Operation(summary = "Delete configuration", description = "Soft-delete a configuration record using its ID.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Configuration deleted successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid ID format"),

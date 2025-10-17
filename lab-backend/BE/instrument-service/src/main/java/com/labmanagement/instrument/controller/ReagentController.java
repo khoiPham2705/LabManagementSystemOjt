@@ -60,7 +60,7 @@ public class ReagentController {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ValidationErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
-        // Get the first error message, which is typically the most user-friendly.
+        // Get the first error message
         FieldError fieldError = ex.getBindingResult().getFieldError();
         String errorMessage = "Validation failed.";
         
@@ -173,7 +173,7 @@ public class ReagentController {
         }
     }
 
-    @Operation(summary = "Partially update reagent by ID", description = "Updates one or more fields of an existing ACTIVE reagent. Omitted fields are not changed.")
+    @Operation(summary = "Partially update reagent by ID", description = "Updates one or more fields of an existing active reagent. Omitted fields are not changed.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Reagent updated successfully"),
         @ApiResponse(responseCode = "400", description = "Invalid data or ID format"),

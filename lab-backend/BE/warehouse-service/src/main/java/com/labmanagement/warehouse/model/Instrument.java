@@ -5,7 +5,6 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.Field;
 import org.springframework.data.annotation.Transient;
 import java.util.Date;
 import java.util.List;
@@ -20,55 +19,40 @@ public class Instrument {
    @Schema(hidden = true)
     private String id;
     
-     @Field("instrumentCode")
     @Schema(hidden = true)
     private String instrumentCode;
 
-    @Field("name")
     private String name;
-
-    @Field("status")
 
     @Builder.Default
     private String status = "Ready";
 
-    @Field("reagentIds")
     private List<String> reagentIds;
 
-    
-    @Field("configurations")
     private List<String> configurations;
 
-    @Field("lastModeChange")
     private ModeChange lastModeChange;
 
     @CreatedDate
-    @Field("createdAt")
     private Date createdAt;
 
     @LastModifiedDate
-    @Field("updatedAt")
     private Date updatedAt;
 
-    @Field("createdBy")
     private String createdBy;
 
     // @Field("updatedBy")
     // @Schema(description = "User who last updated the instrument record", example = "lab_manager")
     // private String updatedBy;
 
-    @Field("deleted")
     @Builder.Default
     private boolean deleted = false;
 
-    // --- Transient Fields for Inter-Service Communication (NOT PERSISTED) ---
 
     @Transient
-    @Schema(description = "Expanded reagent details fetched from the Reagent service (not persisted in DB)")
     private List<Object> reagents;
 
     @Transient 
-    @Schema(description = "Expanded configuration details fetched from the Configuration service (not persisted in DB)")
     private List<Object> configurationsDetails;
 
 
@@ -120,22 +104,15 @@ public class Instrument {
     // -----------------------------
     // Inner class: ModeChange
     // -----------------------------
-    @Schema(description = "Information about the last mode change event for the instrument")
     public static class ModeChange {
-        @Schema(description = "Previous status of the instrument", example = "Ready")
         private String previous;
 
-        @Field("newMode")
-        @Schema(description = "New status after mode change", example = "Maintenance")
         private String newMode;
 
-        @Schema(description = "Reason for changing the instrument mode", example = "Scheduled maintenance")
         private String reason;
 
-        @Schema(description = "Name or ID of the user who performed the mode change", example = "lab_admin")
         private String user;
 
-        @Schema(description = "Timestamp when the mode change occurred", example = "2025-10-09T10:15:00Z")
         private Date time;
 
         public ModeChange() {}
