@@ -20,7 +20,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** */
+/**
+ * Authentication Controller
+ * Handles login, logout, and user profile operations
+ */
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -34,6 +37,9 @@ public class AuthController {
     @Value("${jwt.expiration}")
     private long tokenExpiration;
     
+    /**
+     * User login
+     */
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<LoginResponse>> login(
             @Valid @RequestBody LoginRequest request,
@@ -50,6 +56,9 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success(200, "Login successful", loginResponse));
     }
     
+    /**
+     * User logout
+     */
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
         Cookie cookie = new Cookie(cookieName, "");
@@ -61,6 +70,9 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success(200, "Logged out"));
     }
     
+    /**
+     * Get current user profile
+     */
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserDTO>> getMe(Authentication authentication) {
         String userId = (String) authentication.getPrincipal();
