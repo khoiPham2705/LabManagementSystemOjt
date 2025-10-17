@@ -173,7 +173,7 @@ public class ReagentController {
         }
     }
 
-    @Operation(summary = "Partially update reagent by ID", description = "Updates one or more fields of an existing ACTIVE reagent. Omitted fields are not changed.")
+    @Operation(summary = "Partially update reagent by ID", description = "Updates one or more fields of an existing active reagent. Omitted fields are not changed.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Reagent updated successfully"),
         @ApiResponse(responseCode = "400", description = "Invalid data or ID format"),
