@@ -4,10 +4,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.Field;
 
-import jakarta.validation.constraints.*;
-import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 
@@ -18,28 +15,21 @@ public class Config {
     @Id
     private String id;
      
-  @Field("configCode")
     @Schema(hidden = true)
     private String configCode;
 
-    @NotBlank(message = "Config name is required")
     private String name;
 
-    @NotBlank(message = "Description is required")
     private String description;
 
-    @NotBlank(message = "Config value is required")
     private String value;
 
     @CreatedDate
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date createdAt;
 
     @LastModifiedDate
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date updatedAt;
 
-    @Field("isDeleted")
     @Schema(hidden = true)
     private boolean isDeleted = false; 
     // -----------------------------

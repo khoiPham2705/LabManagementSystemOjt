@@ -18,8 +18,8 @@ import java.util.List;
 public class MedicalRecordInputDTO {
 
     @NotBlank
-    @Schema(description = "Patient ID this record belongs to", example = "6523abcd1f23ef4567890abc")
-    private String patientId;
+    @Schema(description = "Patient Code this record belongs to", example = "PAT-0001")
+    private String patientCode;
 
     @PastOrPresent
     @Schema(description = "Date of the patient’s visit (YYYY-MM-DD)", example = "2025-10-10")

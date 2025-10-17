@@ -93,9 +93,27 @@
   border-radius: var(--r);
 }
 
-/* 
 @utility hover-wrapper {
-} */
+  .show-on-hover {
+    @apply opacity-0;
+  }
+
+  .hide-on-hover {
+    @apply opacity-100;
+  }
+}
+
+*.active,
+*[data-context-menu-state="active"],
+.hover-wrapper:hover {
+  .show-on-hover {
+    @apply opacity-100;
+  }
+
+  .hide-on-hover {
+    @apply opacity-0;
+  }
+}
 
 /* ? Defined components */
 
@@ -145,7 +163,7 @@
 /** Card */
 
 @utility utility-card {
-  @apply h-auto bg-base-content/3 rounded-field active:shadow-none transition-colors cursor-pointer;
+  @apply h-auto bg-base-content/3 rounded-box active:shadow-none transition-colors cursor-pointer;
 }
 
 .utility-card:hover,

@@ -164,7 +164,7 @@ export function AccountsRender() {
               width: "w-38",
               render() {
                 return (
-                  <div className="*:w-10! *:h-10! *:btn-soft flex aictr gap-2">
+                  <div className="*:w-10! *:h-10! *:btn-soft flex aictr gap-2 show-on-hover">
                     <Button icon="edit" />
                     <Button icon="visibility" />
                     <Button icon="delete" className="btn-error" />
@@ -174,7 +174,7 @@ export function AccountsRender() {
             },
           ]}
           rowProps={() => ({
-            className: "py-2.5 aictr *:px-2",
+            className: "py-2.5 aictr *:px-2 hover-wrapper select-text!",
           })}
           headerClassName="bg-base-300/60 backdrop-blur-xl *:px-2"
           footerClassName="border-t-1 border-base-content/10"

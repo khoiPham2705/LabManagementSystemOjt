@@ -15,25 +15,12 @@ import java.util.stream.Collectors;
 @Service
 public class ConfigService implements ConfigInterface{
 
-    // Dependencies using Constructor Injection (best practice)
     private final ConfigRepository configRepository;
-    // Removed dependency on SequenceGeneratorService
 
     public ConfigService(ConfigRepository configRepository) {
         this.configRepository = configRepository;
     }
 
-    /**
-     * Generates a new sequential configuration code (CON-0001, CON-0002, etc.)
-     * based on the total number of documents in the collection (including soft-deleted ones).
-     *
-     * WARNING: This method is NON-ATOMIC and HIGHLY SUSCEPTIBLE to race conditions.
-     * In a high-concurrency environment, two requests can read the same count and generate
-     * a duplicate 'configCode', leading to a database error or data integrity failure.
-     * The recommended approach for a robust application is to use a dedicated Atomic Sequence Generator Service.
-     *
-     * @return The formatted configuration code string (e.g., CON-0001).
-     */
     private String generateConfigCode() {
         // Uses the total count (including soft-deleted records) to generate the next number.
         // This ensures the code is unique and gaps are preserved.
@@ -67,9 +54,9 @@ public class ConfigService implements ConfigInterface{
         Config config = new Config();
         config.setName(input.getName());
         config.setDescription(input.getDescription());
-        config.setConfigCode(generateConfigCode()); // Non-atomic code generation
+        config.setConfigCode(generateConfigCode()); 
         config.setValue(input.getValue());
-        config.setDeleted(false); // New configs are not deleted
+        config.setDeleted(false); 
 
         Config saved = configRepository.save(config);
         return mapToDTO(saved);

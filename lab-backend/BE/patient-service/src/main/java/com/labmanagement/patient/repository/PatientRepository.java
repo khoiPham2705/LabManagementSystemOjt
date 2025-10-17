@@ -19,9 +19,12 @@ public interface PatientRepository extends MongoRepository<Patient, String> {
 
     List<Patient> findAllByIsDeletedFalse();
 
-    Optional<Patient> findByIdAndIsDeletedFalse(String id);
+    Optional<Patient> findByPatientCodeAndIsDeletedFalse(String id);
 
     Patient findTopByOrderByPatientCodeDesc();
 
+    Optional<Patient> findByPatientCode(String patientCode);
+
+    Optional<Patient> findByIdAndIsDeletedFalse(String id);
  
 }

@@ -4,8 +4,6 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
-import jakarta.validation.constraints.*;
-import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.time.LocalDate; 
 import java.util.Date;
@@ -18,33 +16,23 @@ public class Reagent {
     
     private String reagentCode;
 
-    @NotBlank(message = "Name is required")
     private String name;
 
-    @NotBlank(message = "Description is required")
     private String description;
 
-    @NotBlank(message = "Catalog number is required")
     private String catalogNumber;
 
-    @NotBlank(message = "Manufacturer is required")
     private String manufacturer;
 
-    @Pattern(regexp = "^[A-Za-z0-9-_]+$", message = "Lot number is invalid (only accept letters, numbers, - and _)")
-    @NotBlank(message = "Lot number is required")
     private String lotNumber;
 
-    @NotNull(message = "Expiration date is required")
-    @FutureOrPresent(message = "Expiration date must be in the current or future")
-    @JsonFormat(pattern = "yyyy-MM-dd")
+
     private LocalDate expirationDate;
 
     @CreatedDate
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date createdAt;
 
     @LastModifiedDate
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date updatedAt;
 
    private boolean isDeleted = false;
