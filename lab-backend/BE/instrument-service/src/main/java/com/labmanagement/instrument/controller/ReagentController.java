@@ -60,7 +60,7 @@ public class ReagentController {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ValidationErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
-        // Get the first error message, which is typically the most user-friendly.
+        // Get the first error message
         FieldError fieldError = ex.getBindingResult().getFieldError();
         String errorMessage = "Validation failed.";
         
