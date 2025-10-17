@@ -35,8 +35,8 @@ WORKDIR /opt/app
 # We are copying the final JAR from the path defined in Stage 1.
 COPY --from=build /app/target/${JAR_FILE} app.jar
 
-# Expose the default Spring Boot web port (8080)
-EXPOSE 8080
+# Expose the default Spring Boot web port (8083)
+EXPOSE 8083
 
 # Define the entry point to run the application
 # We use the 'exec' form (as a JSON array) which is the preferred and safest way.
