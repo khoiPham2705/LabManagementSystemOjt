@@ -26,5 +26,7 @@ public interface PatientRepository extends MongoRepository<Patient, String> {
     Optional<Patient> findByPatientCode(String patientCode);
 
     Optional<Patient> findByIdAndIsDeletedFalse(String id);
+
+    
  
 }
