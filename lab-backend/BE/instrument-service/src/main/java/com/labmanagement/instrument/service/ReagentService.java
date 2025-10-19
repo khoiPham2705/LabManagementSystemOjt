@@ -2,6 +2,7 @@ package com.labmanagement.instrument.service;
 
 import com.labmanagement.instrument.dto.ReagentInputDTO;
 import com.labmanagement.instrument.dto.ReagentOutputDTO;
+import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
 import com.labmanagement.instrument.interfaces.ReagentInterface; // Correct interface package
 import com.labmanagement.instrument.model.Reagent;
 import com.labmanagement.instrument.repository.ReagentRepository;
@@ -9,7 +10,7 @@ import com.labmanagement.instrument.util.ErrorHandler; // Utility for ID validat
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
-
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -121,7 +122,7 @@ public class ReagentService implements ReagentInterface {
      * Update reagent by ID
      */
     @Override
-    public ReagentOutputDTO updateReagent(String id, ReagentInputDTO data) {
+    public ReagentOutputDTO updateReagent(String id, ReagentUpdateInputDTO data) {
         ErrorHandler.validateObjectId(id); // Validate ID format
         Optional<Reagent> optionalReagent = reagentRepository.findById(id);
         if (optionalReagent.isEmpty()) return null;
@@ -132,6 +133,36 @@ public class ReagentService implements ReagentInterface {
         String newName = data.getName() != null ? data.getName() : reagent.getName();
         String newLotNumber = data.getLotNumber() != null ? data.getLotNumber() : reagent.getLotNumber();
         
+        // Name
+        if (StringUtils.hasText(data.getName())) {
+             reagent.setName(data.getName().trim());
+        }
+
+        // Description
+        if (StringUtils.hasText(data.getDescription())) {
+            reagent.setDescription(data.getDescription().trim());
+        }
+
+        // Catalog Number (Pattern validation handled by @Valid in controller if value is present)
+        if (StringUtils.hasText(data.getCatalogNumber())) {
+            reagent.setCatalogNumber(data.getCatalogNumber().trim());
+        }
+
+        // Manufacturer
+        if (StringUtils.hasText(data.getManufacturer())) {
+            reagent.setManufacturer(data.getManufacturer().trim());
+        }
+
+        // Lot Number (Pattern validation handled by @Valid in controller if value is present)
+        if (StringUtils.hasText(data.getLotNumber())) {
+            reagent.setLotNumber(data.getLotNumber().trim());
+        }
+
+        // Expiration Date (FutureOrPresent validation handled by @Valid in controller if value is present)
+        if (data.getExpirationDate() != null) {
+             reagent.setExpirationDate(data.getExpirationDate());
+        }
+
         // Check for duplicate if name or lot number is being changed
         if (!newName.equals(reagent.getName()) || !newLotNumber.equals(reagent.getLotNumber())) {
              Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIdNotAndIsDeletedFalse(
@@ -144,15 +175,6 @@ public class ReagentService implements ReagentInterface {
              }
         }
 
-        // Apply updates to allowed fields (reagentCode remains unchanged)
-        if (data.getName() != null) reagent.setName(data.getName());
-        if (data.getDescription() != null) reagent.setDescription(data.getDescription());
-        if (data.getCatalogNumber() != null) reagent.setCatalogNumber(data.getCatalogNumber());
-        if (data.getManufacturer() != null) reagent.setManufacturer(data.getManufacturer());
-        if (data.getLotNumber() != null) reagent.setLotNumber(data.getLotNumber());
-        if (data.getExpirationDate() != null) {
-             reagent.setExpirationDate(data.getExpirationDate());
-        }
 
         Reagent updatedReagent = reagentRepository.save(reagent);
         return toDTO(updatedReagent);

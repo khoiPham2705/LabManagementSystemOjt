@@ -2,6 +2,7 @@ package com.labmanagement.instrument.controller;
 
 import com.labmanagement.instrument.dto.ReagentInputDTO;
 import com.labmanagement.instrument.dto.ReagentOutputDTO;
+import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
 import com.labmanagement.instrument.interfaces.ReagentInterface; // Use the interface
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -181,7 +182,7 @@ public class ReagentController {
         @ApiResponse(responseCode = "409", description = "Duplicate name and lot number combination")
     })
     @PatchMapping("/{id}")
-    public ResponseEntity<?> updateReagent(@PathVariable String id, @Valid @RequestBody ReagentInputDTO data) {
+    public ResponseEntity<?> updateReagent(@PathVariable String id, @Valid @RequestBody ReagentUpdateInputDTO data) {
         try {
             ReagentOutputDTO updatedReagent = reagentService.updateReagent(id, data);
             if (updatedReagent == null) {
