@@ -14,11 +14,14 @@ import java.time.LocalDate;
 @Schema(description = "DTO for filtering reagent supply history records")
 public class ReagentSupplyFilterDTO {
 
-    @Schema(description = "Filter by Reagent ID (from Instrument Service).", example = "651234abcd1234abcd5678ef")
-    private String ReagentId;
+    @Schema(description = "Filter by Reagent name.", example = "Blood Glucose")
+    private String reagentName;
 
-    @Schema(description = "Filter by vendor name (partial match supported).", example = "Fisher")
+    @Schema(description = "Filter by vendor name.", example = "Fisher")
     private String vendorName;
+
+    @Schema(description = "Filter by unit of measure.", example = "Bottle")
+    private String unitOfMeasure;
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     @Schema(description = "Start date for the receipt date range (YYYY-MM-DD).", example = "2024-01-01")

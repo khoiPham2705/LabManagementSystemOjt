@@ -12,9 +12,10 @@ import java.util.List;
 public interface ReagentSupplyRepository extends MongoRepository<ReagentSupplyHistory, String> {
 
 
-    List<ReagentSupplyHistory> findByReagentIdAndVendorNameAndReceiptDateBetween(
-        String ReagentId,
+    List<ReagentSupplyHistory> findByNameContainingIgnoreCaseAndVendorNameContainingIgnoreCaseAndUnitOfMeasureAndReceiptDateBetween(
+        String reagentName,
         String vendorName,
+        String unitOfMeasure,
         Date startDate,
         Date endDate
     );
