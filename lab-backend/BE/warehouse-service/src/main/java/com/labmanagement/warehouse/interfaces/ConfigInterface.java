@@ -2,7 +2,7 @@ package com.labmanagement.warehouse.interfaces;
 
 import com.labmanagement.warehouse.dto.ConfigInputDTO;
 import com.labmanagement.warehouse.dto.ConfigOutputDTO;
-
+import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
 import java.util.List;
 
 public interface ConfigInterface {
@@ -15,7 +15,7 @@ public interface ConfigInterface {
 
     ConfigOutputDTO getConfigById(String id);
 
-    ConfigOutputDTO updateConfig(String id, ConfigInputDTO input);
+    ConfigOutputDTO updateConfig(String id, ConfigUpdateInputDTO input);
 
     boolean deleteConfig(String id);
 

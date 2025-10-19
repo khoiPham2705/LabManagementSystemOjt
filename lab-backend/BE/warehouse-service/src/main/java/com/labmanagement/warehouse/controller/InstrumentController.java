@@ -2,6 +2,7 @@ package com.labmanagement.warehouse.controller;
 
 import com.labmanagement.warehouse.dto.InstrumentInputDTO;
 import com.labmanagement.warehouse.dto.InstrumentOutputDTO;
+import com.labmanagement.warehouse.dto.InstrumentUpdateInputDTO;
 import com.labmanagement.warehouse.service.InstrumentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -129,7 +130,7 @@ public class InstrumentController {
     @PatchMapping("/{id}")
     public ResponseEntity<?> updateInstrument(
             @PathVariable String id,
-            @RequestBody InstrumentInputDTO updatedInstrument) {
+            @RequestBody InstrumentUpdateInputDTO updatedInstrument) {
             if (updatedInstrument == null) {
              return ResponseEntity.badRequest().body(error("Request body cannot be empty. Please provide instrument data."));
            }
