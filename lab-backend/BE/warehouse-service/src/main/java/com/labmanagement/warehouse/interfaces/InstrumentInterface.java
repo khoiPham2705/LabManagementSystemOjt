@@ -1,12 +1,15 @@
 package com.labmanagement.warehouse.interfaces;
 
-import com.labmanagement.warehouse.model.Instrument;
+import com.labmanagement.warehouse.dto.InstrumentInputDTO;
+import com.labmanagement.warehouse.dto.InstrumentOutputDTO;
+import com.labmanagement.warehouse.dto.InstrumentUpdateInputDTO;
+
 import java.util.List;
 
 public interface InstrumentInterface {
-    Instrument createInstrument(Instrument instrument);
-    List<Instrument> getAllInstruments();
-    Instrument getInstrumentById(String id);
-    Instrument updateInstrument(String id, Instrument instrument);
+    InstrumentOutputDTO createInstrument(InstrumentInputDTO instrument);
+    List<InstrumentOutputDTO> getAllInstruments();
+    InstrumentOutputDTO getInstrumentById(String id);
+    InstrumentOutputDTO updateInstrument(String id, InstrumentUpdateInputDTO instrument);
     boolean deleteInstrument(String id);
 }

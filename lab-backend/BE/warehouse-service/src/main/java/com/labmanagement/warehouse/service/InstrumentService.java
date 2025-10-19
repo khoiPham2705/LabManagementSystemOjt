@@ -3,6 +3,8 @@ package com.labmanagement.warehouse.service;
 import com.labmanagement.warehouse.client.InstrumentClient;
 import com.labmanagement.warehouse.dto.InstrumentInputDTO;
 import com.labmanagement.warehouse.dto.InstrumentOutputDTO;
+import com.labmanagement.warehouse.dto.InstrumentUpdateInputDTO;
+import com.labmanagement.warehouse.interfaces.InstrumentInterface;
 import com.labmanagement.warehouse.model.Instrument;
 import com.labmanagement.warehouse.repository.InstrumentRepository;
 import com.labmanagement.warehouse.util.ErrorHandler;
@@ -10,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -17,7 +20,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-public class InstrumentService {
+public class InstrumentService implements InstrumentInterface{
 
     @Autowired
     private InstrumentRepository instrumentRepository;
@@ -260,7 +263,7 @@ public class InstrumentService {
 
 
     // Update instrument fields
-    public InstrumentOutputDTO updateInstrument(String id, InstrumentInputDTO data) {
+    public InstrumentOutputDTO updateInstrument(String id, InstrumentUpdateInputDTO data) {
         // Validate ID format
         if (!ErrorHandler.isValidObjectId(id)) {
             throw new IllegalArgumentException("Invalid ID format");
@@ -270,9 +273,7 @@ public class InstrumentService {
         Instrument instrument = instrumentRepository.findByIdAndDeletedIsFalse(id).orElse(null);
         if (instrument == null) return null;
 
-        // Validate input DTO (Checks name, createdBy, and status validity)
-        validateInputDTO(data);
-        
+
         // Name uniqueness check
         if (!data.getName().equals(instrument.getName())) {
             if (instrumentRepository.findByNameAndIdNotAndDeletedIsFalse(data.getName(), id).isPresent()) {
@@ -280,11 +281,12 @@ public class InstrumentService {
             }
         }
         
-        // Apply updates
-        instrument.setName(data.getName());
+        if(StringUtils.hasText(data.getName())){
+            instrument.setName(data.getName().trim());
+        }
 
-        if (data.getStatus() != null && !data.getStatus().trim().isEmpty()) {
-            instrument.setStatus(data.getStatus());
+        if (StringUtils.hasText(data.getStatus())) {
+            instrument.setStatus(data.getStatus().trim());
         }
 
         if (data.getReagentIds() != null) {
@@ -298,6 +300,7 @@ public class InstrumentService {
         }
         
 
+        
         instrument.setUpdatedAt(new Date());
 
         instrumentRepository.save(instrument);
