@@ -36,11 +36,12 @@ public class ReagentSupplyHistory {
     private String purchaseOrderNumber;
     private String vendorName;
     private String vendorId; // Optional: if your system tracks vendor IDs
-    private Integer quantityReceived;
+    private Double quantityReceived;
     private String unitOfMeasure; // e.g., "Box", "mL", "Kit"
 
     // --- Receipt/Audit Details ---
     @CreatedDate
+    @Builder.Default
     private Date receiptDate = new Date(); 
     private String receivedByUserId; 
     private String initialStorageLocation;

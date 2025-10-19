@@ -51,7 +51,7 @@ public class ReagentSupplyOutputDTO {
     private String vendorName;
     
     @Schema(description = "Quantity of reagent units received.", example = "10")
-    private Integer quantityReceived;
+    private Double quantityReceived;
     
     @Schema(description = "The unit of measure (e.g., Box, Bottle).", example = "Box")
     private String unitOfMeasure; 

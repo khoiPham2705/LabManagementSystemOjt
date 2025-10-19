@@ -38,6 +38,8 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         if (reagentData == null) {
             throw new RuntimeException("Reagent not found in Instrument Service: " + dto.getReagentId());
         }
+         Double parsedQuantity;
+         parsedQuantity = Double.parseDouble(dto.getQuantityReceived());
 
         // Map input DTO to entity
         ReagentSupplyHistory entity = new ReagentSupplyHistory();
@@ -45,7 +47,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         entity.setPurchaseOrderNumber(dto.getPurchaseOrderNumber());
         entity.setVendorName(dto.getVendorName());
         entity.setVendorId(dto.getVendorId());
-        entity.setQuantityReceived(dto.getQuantityReceived());
+        entity.setQuantityReceived(parsedQuantity);
         entity.setUnitOfMeasure(dto.getUnitOfMeasure());
         entity.setInitialStorageLocation(dto.getInitialStorageLocation());
         entity.setReceivedByUserId(dto.getReceivedByUserId());
@@ -74,8 +76,9 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     public List<ReagentSupplyOutputDTO> getSupplyHistory(ReagentSupplyFilterDTO filter) {
 
         // No filter provided → return all
-        if (!StringUtils.hasText(filter.getReagentId()) &&
+        if (!StringUtils.hasText(filter.getReagentName()) &&
             !StringUtils.hasText(filter.getVendorName()) &&
+            !StringUtils.hasText(filter.getUnitOfMeasure()) &&
             filter.getStartDate() == null && filter.getEndDate() == null) {
 
             return reagentSupplyRepository.findAll()
@@ -84,20 +87,27 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
                     .collect(Collectors.toList());
         }
 
+// Set name/vendor filter to "" if null/empty, so the Containing query still works (matches all)
+        String reagentName = StringUtils.hasText(filter.getReagentName()) ? filter.getReagentName() : "";
+        String vendorName = StringUtils.hasText(filter.getVendorName()) ? filter.getVendorName() : "";
+        String unitOfMeasure = StringUtils.hasText(filter.getUnitOfMeasure()) ? filter.getUnitOfMeasure() : "";
         // Handle null-safe date range
+        // Start date: if null, use epoch (start of time)
         Date start = filter.getStartDate() != null
                 ? Date.from(filter.getStartDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
                 : new Date(0); // epoch fallback
 
+        // End date: if null, use current time (or current date end-of-day for precision)
         Date end = filter.getEndDate() != null
                 ? Date.from(filter.getEndDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
                 : new Date(); // current time fallback
 
         // Perform query
         List<ReagentSupplyHistory> results = reagentSupplyRepository
-                .findByReagentIdAndVendorNameAndReceiptDateBetween(
-                        filter.getReagentId(),
-                        filter.getVendorName(),
+                .findByNameContainingIgnoreCaseAndVendorNameContainingIgnoreCaseAndUnitOfMeasureAndReceiptDateBetween(
+                        reagentName,
+                        vendorName,
+                        unitOfMeasure,
                         start,
                         end
                 );
@@ -106,7 +116,6 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
                 .map(this::mapToOutputDTO)
                 .collect(Collectors.toList());
     }
-
     /**
      * Retrieve one reagent supply record by its ID.
      */

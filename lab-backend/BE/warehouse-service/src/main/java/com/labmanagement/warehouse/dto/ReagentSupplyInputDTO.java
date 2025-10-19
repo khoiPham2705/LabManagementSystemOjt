@@ -1,9 +1,10 @@
 package com.labmanagement.warehouse.dto;
 
+
+
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,10 +24,12 @@ public class ReagentSupplyInputDTO {
 
     // Mandatory ID from Instrument Service to link the record
     @NotBlank(message = "Instrument Reagent ID is required for history snapshot.")
+    @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "Instrument Reagent ID must be a valid 24-character.")
     @Schema(description = "ID of the master reagent record in the Instrument Service.", example = "651234abcd1234abcd5678ef")
     private String ReagentId;
 
     @NotBlank(message = "Purchase Order number is required.")
+    @Pattern(regexp = "^PO-\\d{4}-\\d{4}$", message = "Purchase Order number must be in the format 'PO-YYYY-####', e.g., PO-2025-0001.")
     @Schema(description = "Purchase Order (PO) number.", example = "PO-2025-5001")
     private String purchaseOrderNumber;
     
@@ -34,10 +37,10 @@ public class ReagentSupplyInputDTO {
     @Schema(description = "Name of the vendor who supplied the reagent.", example = "Fisher Scientific")
     private String vendorName;
     
-    @NotNull(message = "Quantity received must be specified.")
-    @Min(value = 1, message = "Quantity received must be at least 1.")
+    @NotBlank(message = "Quantity received must be specified.")
+    @Pattern(regexp = "^(0\\.[1-9]\\d*|[1-9]\\d*(\\.\\d+)?)$", message = "Quantity must be a positive decimal number and greater than 0.")    
     @Schema(description = "Quantity of reagent units received.", example = "10")
-    private Integer quantityReceived;
+    private String quantityReceived;
     
     @NotBlank(message = "Unit of measure is required.")
     @Schema(description = "The unit of measure (e.g., Box, Bottle).", example = "Bottle")
@@ -51,7 +54,9 @@ public class ReagentSupplyInputDTO {
     @Schema(description = "ID of the user who received and logged the shipment.")
     private String receivedByUserId; 
 
-    // Optional fields for vendor tracking or specific details
-    @Schema(description = "Optional: Vendor's internal ID.", example = "V-987")
+
+    @NotBlank(message = "Vendor ID is required.")
+    @Pattern(regexp = "^[A-Z]{2}-\\d{4}$", message = "Vendor ID must be in the format 'VE-0001'.")
+    @Schema(description = "Optional: Vendor's internal ID.", example = "VE-0001")
     private String vendorId; 
 }
