@@ -2,6 +2,7 @@ package com.labmanagement.warehouse.controller;
 
 import com.labmanagement.warehouse.dto.ConfigInputDTO;
 import com.labmanagement.warehouse.dto.ConfigOutputDTO;
+import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
 import com.labmanagement.warehouse.service.ConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -35,7 +36,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "400", description = "Invalid input data or duplicate name")
     })
     @PostMapping
-    public ResponseEntity<?> createConfig(@Valid @RequestBody ConfigInputDTO input) {
+    public ResponseEntity<?> createConfig(@RequestBody ConfigInputDTO input) {
         try {
             ConfigOutputDTO output = configService.createConfig(input);
             return ResponseEntity.status(HttpStatus.CREATED).body(output);
@@ -114,7 +115,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "404", description = "Configuration not found")
     })
     @PatchMapping("/{id}")
-    public ResponseEntity<?> updateConfig(@PathVariable String id, @Valid @RequestBody ConfigInputDTO input) {
+    public ResponseEntity<?> updateConfig(@PathVariable String id, @RequestBody ConfigUpdateInputDTO input) {
         try {
             ConfigOutputDTO updated = configService.updateConfig(id, input);
             if (updated == null) {

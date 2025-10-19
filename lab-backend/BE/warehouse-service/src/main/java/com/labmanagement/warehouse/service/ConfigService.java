@@ -2,13 +2,14 @@ package com.labmanagement.warehouse.service;
 
 import com.labmanagement.warehouse.dto.ConfigInputDTO;
 import com.labmanagement.warehouse.dto.ConfigOutputDTO;
+import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
 import com.labmanagement.warehouse.interfaces.ConfigInterface;
 import com.labmanagement.warehouse.model.Config;
 import com.labmanagement.warehouse.repository.ConfigRepository;
 import com.labmanagement.warehouse.util.ErrorHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.springframework.util.StringUtils;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -106,10 +107,10 @@ public class ConfigService implements ConfigInterface{
     // Update configuration by ID (Non-deleted only)
     // -----------------------------
     @Transactional
-    public ConfigOutputDTO updateConfig(String id, ConfigInputDTO input) {
+    public ConfigOutputDTO updateConfig(String id, ConfigUpdateInputDTO input) {
         ErrorHandler.validateObjectId(id);
 
-        // Fetch non-deleted entity to update (Requires findByIdAndIsDeletedFalse in Repository)
+        // Fetch non-deleted entity to update
         Config existing = configRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new IllegalArgumentException("Configuration not found with ID: " + id));
 
@@ -117,14 +118,14 @@ public class ConfigService implements ConfigInterface{
         String newDescription = input.getDescription();
         String newValue = input.getValue();
 
-        if (newName == null || newName.trim().isEmpty()) {
-            throw new IllegalArgumentException("Config name cannot be empty.");
+        if (StringUtils.hasText(newName)) {
+            existing.setName(newName.trim());
         }
-        if (newDescription == null || newDescription.trim().isEmpty()) {
-            throw new IllegalArgumentException("Config description cannot be empty.");
+        if (StringUtils.hasText(newDescription)) {
+            existing.setDescription(newDescription.trim());
         }
-        if (newValue == null || newValue.trim().isEmpty()) {
-            throw new IllegalArgumentException("Config value cannot be empty.");
+        if (StringUtils.hasText(newValue)) {
+            existing.setValue(newValue.trim());
         }
 
         if (!newName.equals(existing.getName())) {
@@ -132,11 +133,9 @@ public class ConfigService implements ConfigInterface{
             if (configRepository.existsByNameAndIsDeletedFalseAndIdNot(newName, id)) {
                 throw new IllegalArgumentException("Configuration with this name already exists");
             }
-            existing.setName(newName);
         }
 
-        existing.setDescription(newDescription);
-        existing.setValue(newValue);
+
 
         Config updated = configRepository.save(existing);
         return mapToDTO(updated);
