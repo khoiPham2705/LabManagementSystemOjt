@@ -8,10 +8,13 @@ import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
 import com.labmanagement.warehouse.interfaces.ReagentSupplyInterface;
 import com.labmanagement.warehouse.model.ReagentSupplyHistory;
 import com.labmanagement.warehouse.repository.ReagentSupplyRepository;
+import com.labmanagement.warehouse.util.NoMatchingReagentSupplyException;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
@@ -99,18 +102,22 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
         // End date: if null, use current time (or current date end-of-day for precision)
         Date end = filter.getEndDate() != null
-                ? Date.from(filter.getEndDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
+                ? Date.from(filter.getEndDate().atTime(LocalTime.MAX)
+                        .atZone(ZoneId.systemDefault()).toInstant())
                 : new Date(); // current time fallback
 
         // Perform query
         List<ReagentSupplyHistory> results = reagentSupplyRepository
-                .findByNameContainingIgnoreCaseAndVendorNameContainingIgnoreCaseAndUnitOfMeasureAndReceiptDateBetween(
+                .findByNameContainingIgnoreCaseAndVendorNameContainingIgnoreCaseAndUnitOfMeasureContainingIgnoreCaseAndReceiptDateBetween(
                         reagentName,
                         vendorName,
                         unitOfMeasure,
                         start,
                         end
                 );
+        if (results.isEmpty()) {
+            throw new NoMatchingReagentSupplyException("Log not found");
+        }
 
         return results.stream()
                 .map(this::mapToOutputDTO)

@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
 public class ReagentSupplyInputDTO {
 
     // Mandatory ID from Instrument Service to link the record
-    @NotBlank(message = "Instrument Reagent ID is required for history snapshot.")
+    @NotBlank(message = "Instrument Reagent ID is required for history.")
     @Pattern(regexp = "^[0-9a-fA-F]{24}$", message = "Instrument Reagent ID must be a valid 24-character.")
     @Schema(description = "ID of the master reagent record in the Instrument Service.", example = "651234abcd1234abcd5678ef")
     private String ReagentId;
