@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-import type { T_HeaderData, T_HeaderCtx } from "./type";
+import type { T_HeaderData, T_HeaderCtx, I_TabsData } from "./type";
 
 const AppHeaderContext = createContext<T_HeaderCtx | null>(null);
 
@@ -12,6 +12,16 @@ export function useHeader() {
   }
 
   return data;
+}
+
+export function useTabHeader(): I_TabsData {
+  const data = useContext(AppHeaderContext);
+
+  if (!data) {
+    throw new Error("useAppTab must be used within it's provided context");
+  }
+
+  return { current: data.currentTab, setCurrent: data.setCurrentTab };
 }
 
 export function AppHeader(props: Partial<T_HeaderData>) {
@@ -42,6 +52,7 @@ export function AppHeaderProvider(
     tabs: props?.info?.tabs ?? [],
   };
 
+  const [currentTab, setCurrentTab] = useState("");
   const [headerInfo, setHeaderInfo] = useState<T_HeaderData>(defaultHeader);
 
   const setInfo = useCallback((props: Partial<T_HeaderData>) => {
@@ -51,7 +62,7 @@ export function AppHeaderProvider(
 
       for (const field of list) {
         // TODO: Type issue, please seek guidance from the Type God!
-        (old[field] as any) = props[field] ?? old[field];
+        (old[field] as any) = props[field] ?? defaultHeader[field];
       }
 
       return old;
@@ -62,18 +73,30 @@ export function AppHeaderProvider(
     // console.log(headerInfo);
   }, [headerInfo]);
 
-  const { title } = headerInfo;
+  const { title, tabs } = headerInfo;
 
   useEffect(() => {
     document.title = title;
   }, [title]);
+
+  useEffect(() => {
+    if (!tabs.length) {
+      setCurrentTab("");
+      return;
+    }
+
+    const t = tabs[0];
+    setCurrentTab(t);
+  }, [tabs]);
 
   function resetHeader() {
     setHeaderInfo(defaultHeader);
   }
 
   return (
-    <AppHeaderContext.Provider value={{ info: headerInfo, setInfo, resetHeader }}>
+    <AppHeaderContext.Provider
+      value={{ info: headerInfo, setInfo, resetHeader, setCurrentTab, currentTab }}
+    >
       {props.children}
     </AppHeaderContext.Provider>
   );

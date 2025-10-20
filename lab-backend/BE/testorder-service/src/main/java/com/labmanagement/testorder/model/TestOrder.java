@@ -1,0 +1,171 @@
+package com.labmanagement.testorder.model;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.Hidden;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.index.Indexed;
+
+import java.util.*;
+
+@Document(collection = "testorders")
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public class TestOrder {
+
+    @Id
+    @Hidden
+    private String id;
+
+    @Indexed
+    private String orderCode; 
+
+
+    @Indexed
+    private String patientCode; 
+
+
+    private String patientName;
+    private Date dateOfBirth;
+    private int age;
+    private String gender;
+    
+   
+    
+
+    private String status = "Pending"; 
+    
+    private List<String> testTypes = new ArrayList<>(); 
+    
+
+    private String testResultId;
+    private Date completedAt; 
+
+    
+    // Audit Fields 
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String createdBy = "anonymous";
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @CreatedDate 
+    private Date createdAt = new Date(); 
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String updatedBy;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @LastModifiedDate 
+    private Date updatedAt = new Date(); 
+    
+   
+    @Hidden
+    private List<UpdateHistory> updateHistory = new ArrayList<>(); 
+    
+
+    private String runBy;
+    private Date runAt;
+
+    private List<String> comment = new ArrayList<>();
+    
+    // Soft delete 
+    @JsonProperty(value = "isDeleted", access = JsonProperty.Access.READ_ONLY)
+    private boolean isDeleted = false;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Date deletedAt;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String deletedBy;
+
+
+    // Nested Class 
+    @Hidden
+    public static class UpdateHistory {
+        private String updatedBy;
+        private Date updatedAt = new Date();
+        private List<String> changedFields = new ArrayList<>();
+
+        // Getters and Setters 
+        public String getUpdatedBy() { return updatedBy; }
+        public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
+
+        public Date getUpdatedAt() { return updatedAt; }
+        public void setUpdatedAt(Date updatedAt) { this.updatedAt = updatedAt; }
+
+        public List<String> getChangedFields() { return changedFields; }
+        public void setChangedFields(List<String> changedFields) { this.changedFields = changedFields; }
+    }
+
+
+    // ===============================================
+    //              GETTERS AND SETTERS
+    // ===============================================
+
+    public String getId() { return id; }
+
+    public String getPatientCode() { return patientCode; }
+    public void setPatientCode(String patientCode) { this.patientCode = patientCode; }
+    
+    public String getOrderCode() { return orderCode; }
+    public void setOrderCode(String orderCode) { this.orderCode = orderCode; }
+
+    public String getPatientName() { return patientName; }
+    public void setPatientName(String patientName) { this.patientName = patientName; }
+
+    public Date getDateOfBirth() { return dateOfBirth; }
+    public void setDateOfBirth(Date dateOfBirth) { this.dateOfBirth = dateOfBirth; }
+
+    public int getAge() { return age; }
+    public void setAge(int age) { this.age = age; }
+
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public List<String> getTestTypes() { return testTypes; }
+    public void setTestTypes(List<String> testTypes) { this.testTypes = testTypes; }
+
+    public String getTestResultId() { return testResultId; }
+    public void setTestResultId(String testResultId) { this.testResultId = testResultId; }
+
+    public Date getCompletedAt() { return completedAt; }
+    public void setCompletedAt(Date completedAt) { this.completedAt = completedAt; }
+    
+  
+    public String getCreatedBy() { return createdBy; }
+    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
+
+    public Date getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }
+
+    public String getUpdatedBy() { return updatedBy; }
+    public void setUpdatedBy(String updatedBy) { this.updatedBy = updatedBy; }
+
+    public Date getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Date updatedAt) { this.updatedAt = updatedAt; }
+
+    public List<UpdateHistory> getUpdateHistory() { return updateHistory; }
+    public void setUpdateHistory(List<UpdateHistory> updateHistory) { this.updateHistory = updateHistory; }
+    
+    public String getRunBy() { return runBy; }
+    public void setRunBy(String runBy) { this.runBy = runBy; }
+
+    public Date getRunAt() { return runAt; }
+    public void setRunAt(Date runAt) { this.runAt = runAt; }
+
+    public List<String> getComment() { return comment; }
+    public void setComment(List<String> comment) { this.comment = comment; }
+
+    public boolean getIsDeleted() { return isDeleted; }
+    public void setIsDeleted(boolean isDeleted) { this.isDeleted = isDeleted; }
+
+    public Date getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Date deletedAt) { this.deletedAt = deletedAt; }
+
+    public String getDeletedBy() { return deletedBy; }
+    public void setDeletedBy(String deletedBy) { this.deletedBy = deletedBy; }
+}

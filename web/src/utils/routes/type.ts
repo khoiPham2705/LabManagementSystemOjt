@@ -2,12 +2,15 @@ import type { useLocation, useParams } from "react-router";
 
 export type T_Comp = React.ReactNode;
 
+export type T_Loader = (params: T_CompLoader) => Promise<any>;
+
 export type T_ElementProps = {
   error?: T_Comp;
   loading?: T_Comp;
   element: T_Comp;
 
-  loader: (params: T_CompLoader) => Promise<any>;
+  loader?: T_Loader;
+  render?: boolean;
 };
 
 export type T_CompLoader = {
