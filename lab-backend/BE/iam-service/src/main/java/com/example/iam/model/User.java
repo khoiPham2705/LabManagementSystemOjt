@@ -69,6 +69,12 @@ public class User {
     
     private Boolean isActive = true;
     
+    private Boolean isDeleted = false;
+    
+    private String deletedBy; // User ID of who deleted this user
+    
+    private LocalDateTime deletedAt;
+    
     @CreatedDate
     private LocalDateTime createdAt;
     

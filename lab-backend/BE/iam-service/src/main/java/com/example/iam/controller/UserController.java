@@ -3,6 +3,9 @@ package com.example.iam.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -543,6 +546,124 @@ public class UserController {
         return ResponseEntity.ok(
             ApiResponse.success(200, "Users retrieved successfully", users)
         );
+    }
+    
+    /**
+     * Soft delete user by ID
+     * Required: Authentication + USER_DELETE privilege
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('USER_DELETE')")
+    @Operation(
+        summary = "Delete user (soft delete)",
+        description = "Soft delete a user by marking as deleted. The user will not be permanently removed. Requires USER_DELETE privilege.",
+        parameters = {
+            @Parameter(
+                name = "id",
+                description = "User ID to delete",
+                required = true,
+                example = "507f1f77bcf86cd799439011"
+            )
+        }
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "User deleted successfully",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 200,
+                          "message": "User deleted successfully",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Bad Request - Invalid ID format or user already deleted",
+            content = @Content(
+                mediaType = "application/json",
+                examples = {
+                    @ExampleObject(
+                        name = "Invalid ID",
+                        value = """
+                            {
+                              "status": 400,
+                              "message": "Invalid user ID format"
+                            }
+                            """
+                    ),
+                    @ExampleObject(
+                        name = "Already Deleted",
+                        value = """
+                            {
+                              "status": 400,
+                              "message": "User is already deleted"
+                            }
+                            """
+                    )
+                }
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "User not found",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 404,
+                          "message": "User not found"
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Unauthorized - Invalid or missing authentication token",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 401,
+                          "message": "Unauthenticated",
+                          "error": "Invalid or expired token"
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Forbidden - Missing USER_DELETE privilege",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 403,
+                          "message": "Access denied. You don't have permission to perform this action"
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable String id) {
+        // Get current authenticated user ID
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String currentUserId = authentication.getName();
+        System.out.println("Current User ID performing delete: " + currentUserId);
+        userService.deleteUser(id, currentUserId);
+        return ResponseEntity.ok(ApiResponse.success(200, "User deleted successfully", null));
     }
 }
 
