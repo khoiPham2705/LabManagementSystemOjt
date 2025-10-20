@@ -1,4 +1,5 @@
 import { Icon } from "@components/icons/google";
+import { useState } from "react";
 
 export type T_InputProps = {
   icon?: string;
@@ -9,6 +10,8 @@ export type T_InputProps = {
   onChange?: React.ChangeEventHandler;
   onInput?: React.FormEventHandler;
   onValue?: (value: string) => void;
+  value?: string;
+  readOnly?: boolean;
 } & Omit<React.ComponentProps<"div">, "onChange" | "onInput">;
 
 type T_TextInputProps = T_InputProps & {
@@ -28,9 +31,13 @@ export function Input(props: T_TextInputProps) {
     onChange,
     onInput,
     onValue,
+    readOnly,
+    value: _value,
     type = "text",
     ...rest
   } = props;
+
+  const [value, _] = useState(_value ?? "");
 
   const clss = [""];
   clss.push(className || "");
@@ -60,11 +67,11 @@ export function Input(props: T_TextInputProps) {
 
   return (
     <div className={clss.join(" ")} {...rest}>
-      <label htmlFor={title} className="text-sm ml-1 mb-1 inline-block">
+      <label htmlFor={title} className="mb-1 inline-block">
         {label}
       </label>
 
-      <div className="input h-11 outline-0! w-full field shadow-md">
+      <div className="input h-11 outline-0! w-full field bg-base-300 shadow-xs">
         <div className="flex aictr pl-1">{!icon || <Icon name={icon} />}</div>
         <input
           placeholder={placeholder}
@@ -72,6 +79,8 @@ export function Input(props: T_TextInputProps) {
           type={type}
           onChange={handleChange}
           onInput={handleInput}
+          value={value}
+          readOnly={readOnly}
         />
       </div>
 

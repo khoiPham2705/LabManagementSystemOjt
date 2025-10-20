@@ -15,7 +15,7 @@ import { parsePhoneNum } from "@utils/parsers";
 
 import { calculateAge, format } from "./utils";
 
-export function AccountsRender() {
+export default function AccountsRender() {
   // const alert = useAlertBanner();
   const slideProps = useSlideProps();
 

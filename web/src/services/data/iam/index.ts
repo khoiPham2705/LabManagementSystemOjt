@@ -118,7 +118,7 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
   }
 
   async getAllRoles() {
-    const res = await this.requester.get<{ data: T_RoleDetails[] }>("/role");
+    const res = await this.requester.get<{ data: T_RoleDetails[] }>("../role");
     return res.data.data;
   }
 }

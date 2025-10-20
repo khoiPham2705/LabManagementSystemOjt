@@ -3,16 +3,17 @@ import { useState } from "react";
 type T_TabsProps = {
   tabs?: string[];
   tabMinWidth?: number | string;
+  state?: [string, (s: string) => void];
 };
 
-const Divider = () => <div className="h-4 w-0.5 bg-base-content/10 my-auto mx-2"></div>;
+// const Divider = () => <div className="h-4 w-0.5 bg-base-content/10 my-auto mx-2"></div>;
 
 export function TabMenu(props: T_TabsProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const { tabs = [], tabMinWidth: minWidth, state } = props;
 
-  const { tabs = [], tabMinWidth: minWidth } = props;
+  const [activeItem, setActiveItem] = state ?? useState("");
 
-  const setTab = (i: number) => () => setActiveIndex(i);
+  const setTab = (i: string) => () => setActiveItem(i);
 
   if (!tabs.length) {
     return <></>;
@@ -23,8 +24,8 @@ export function TabMenu(props: T_TabsProps) {
       {tabs.map((tab, i) => {
         return (
           <Tab
-            active={activeIndex === i}
-            onClick={setTab(i)}
+            active={activeItem === tab}
+            onClick={setTab(tab)}
             style={{ minWidth }}
             key={i}
           >

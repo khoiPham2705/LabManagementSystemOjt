@@ -1,6 +1,6 @@
 import { Icon } from "@components/icons/google";
 import type { T_InputProps } from "@components/shared/inputs";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 type T_SearchInputProps = T_InputProps & {};
 

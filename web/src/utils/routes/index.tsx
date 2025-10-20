@@ -53,6 +53,7 @@ export function CustomRouteElement(props: T_ElementProps) {
     loading: LoadingElement,
     element: MainElement,
     error: ErrorElement,
+    render = true,
   } = props;
 
   const location = useLocation();
@@ -102,6 +103,10 @@ export function CustomRouteElement(props: T_ElementProps) {
   return (
     <CustomRouteContext.Provider value={{ data, reload, timestamp }}>
       {(() => {
+        if (!render) {
+          return;
+        }
+
         if (data === null) {
           return "";
         }
