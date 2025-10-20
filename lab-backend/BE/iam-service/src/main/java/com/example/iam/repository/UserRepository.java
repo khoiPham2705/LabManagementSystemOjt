@@ -1,10 +1,11 @@
 package com.example.iam.repository;
 
-import com.example.iam.model.User;
+import java.util.Optional;
+
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
+import com.example.iam.model.User;
 
 @Repository
 public interface UserRepository extends MongoRepository<User, String> {
