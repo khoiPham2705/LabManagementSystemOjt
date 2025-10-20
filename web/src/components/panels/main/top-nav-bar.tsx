@@ -23,7 +23,11 @@ export default function TopNavigationBar() {
         </div>
       </div>
 
-      <TabMenu tabs={header.info.tabs} tabMinWidth={100} />
+      <TabMenu
+        tabs={header.info.tabs}
+        tabMinWidth={100}
+        state={[header.currentTab, header.setCurrentTab]}
+      />
 
       <div className="opacity-0">
         <div>{header.info.title || "Title"}</div>
