@@ -1,8 +1,0 @@
-{
-  "java.project.sourcePaths": ["src/main/java"],
-  "java.project.outputPath": "target/classes",
-  "java.project.referencedLibraries": ["src/main/resources"],
-  "java.configuration.updateBuildConfiguration": "automatic",
-  "java.compile.nullAnalysis.mode": "automatic",
-  "java.debug.settings.onBuildFailureProceed": true
-}

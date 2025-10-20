@@ -1,17 +1,10 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router";
 
-import LoadingPanel from "@layouts/single/loading-panel";
-import RouteErrorPanel from "@layouts/single/route-error-panel";
+import LoadingPanel from "@layouts/single/LoadingPanel";
+import RouteErrorPanel from "@layouts/single/RouteErrorPanel";
 
-import type { T_Context, T_Data, T_ElementProps, T_Loader } from "./type";
+import type { T_Context, T_Data, T_ElementProps } from "./type";
 
 const RELOAD_PREFIX = "-RELOAD";
 
@@ -44,7 +37,7 @@ export function useRouteError() {
     ctx.data?.error ??
     new Error("useRouteError must be used within it's provided context");
 
-  return useMemo(() => ({ ...ctx, error }), [ctx]);
+  return { ...ctx, error };
 }
 
 export function CustomRouteElement(props: T_ElementProps) {
@@ -53,7 +46,6 @@ export function CustomRouteElement(props: T_ElementProps) {
     loading: LoadingElement,
     element: MainElement,
     error: ErrorElement,
-    render = true,
   } = props;
 
   const location = useLocation();
@@ -63,22 +55,18 @@ export function CustomRouteElement(props: T_ElementProps) {
   const [data, setData] = useState<T_Data<any> | null>(null);
   const [timestamp, setTimestamp] = useState(stamp());
 
-  async function load(loader: T_Loader, controller: AbortController) {
-    try {
-      const data = await loader({ params, location, signal: controller.signal });
-      setData({ state: "done", error: null, data });
-    } catch (error) {
-      setData({ state: "error", data: null, error });
-    }
-  }
-
   useEffect(() => {
-    if (!loader) {
-      setData({ state: "done", data: { message: "No loader function" }, error: null });
-      return;
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const data = await loader({ params, location, signal: controller.signal });
+        setData({ state: "done", error: null, data });
+      } catch (error) {
+        setData({ state: "error", data: null, error });
+      }
     }
 
-    const controller = new AbortController();
     const state = getState(timestamp);
 
     setData((d) => ({
@@ -87,7 +75,7 @@ export function CustomRouteElement(props: T_ElementProps) {
       error: null,
     }));
 
-    load(loader, controller);
+    load();
 
     return () => {
       controller.abort();
@@ -103,10 +91,6 @@ export function CustomRouteElement(props: T_ElementProps) {
   return (
     <CustomRouteContext.Provider value={{ data, reload, timestamp }}>
       {(() => {
-        if (!render) {
-          return;
-        }
-
         if (data === null) {
           return "";
         }

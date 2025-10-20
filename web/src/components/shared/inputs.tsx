@@ -1,7 +1,9 @@
 import { Icon } from "@components/icons/google";
-import { useState } from "react";
 
-export type T_InputProps = {
+type T_TextInputProps = {
+  label?: string;
+  title?: string;
+  error?: string;
   icon?: string;
   placeholder?: string;
 
@@ -10,15 +12,7 @@ export type T_InputProps = {
   onChange?: React.ChangeEventHandler;
   onInput?: React.FormEventHandler;
   onValue?: (value: string) => void;
-  value?: string;
-  readOnly?: boolean;
 } & Omit<React.ComponentProps<"div">, "onChange" | "onInput">;
-
-type T_TextInputProps = T_InputProps & {
-  label?: string;
-  title?: string;
-  error?: string;
-};
 
 export function Input(props: T_TextInputProps) {
   const {
@@ -31,13 +25,9 @@ export function Input(props: T_TextInputProps) {
     onChange,
     onInput,
     onValue,
-    readOnly,
-    value: _value,
     type = "text",
     ...rest
   } = props;
-
-  const [value, setValue] = useState(_value ?? "");
 
   const clss = [""];
   clss.push(className || "");
@@ -47,33 +37,31 @@ export function Input(props: T_TextInputProps) {
   }
 
   function handleChange(e: any) {
-    handleValue(e.target.value);
+    handleValue(e);
 
     if (!onChange) return;
     onChange(e);
   }
 
   function handleInput(e: any) {
-    handleValue(e.target.value);
+    handleValue(e);
 
     if (!onInput) return;
     onInput(e);
   }
 
-  function handleValue(v: string) {
-    setValue(v);
-
+  function handleValue(e: any) {
     if (!onValue) return;
-    onValue(v);
+    onValue(e.target.value);
   }
 
   return (
     <div className={clss.join(" ")} {...rest}>
-      <label htmlFor={title} className="mb-1 inline-block">
+      <label htmlFor={title} className="text-sm ml-1 mb-1 inline-block">
         {label}
       </label>
 
-      <div className="input h-11 outline-0! w-full field bg-base-300 shadow-xs">
+      <div className="input h-11 outline-0! w-full field shadow-md">
         <div className="flex aictr pl-1">{!icon || <Icon name={icon} />}</div>
         <input
           placeholder={placeholder}
@@ -81,8 +69,6 @@ export function Input(props: T_TextInputProps) {
           type={type}
           onChange={handleChange}
           onInput={handleInput}
-          value={value}
-          readOnly={readOnly}
         />
       </div>
 

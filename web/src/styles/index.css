@@ -6,7 +6,6 @@
 :root {
   --font-default: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
     sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Wingdings";
-  --font-mono: "JetBrains Mono", "Consolas", monospace;
 
   font-family: "SF Text Pro", var(--font-default);
 }
@@ -45,7 +44,6 @@ input:-webkit-autofill:active {
 
 .side-panel {
   @apply overflow-hidden;
-  width: 330px;
 
   .text {
     @apply text-left opacity-100 flex-1;

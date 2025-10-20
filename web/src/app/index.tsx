@@ -1,9 +1,8 @@
-import { AlertBannersDisplay } from "@components/alert-banner";
-import AuthorizationPanel from "@layouts/app/auth/auth-panel";
+import AuthorizationPanel from "@layouts/app/auth/AuthPanel";
 
-import MainPanel from "@layouts/app/main/main-panel";
-import SidePanel from "@layouts/app/main/side-panel";
-import LoadingPanel from "@layouts/single/loading-panel";
+import MainPanel from "@layouts/app/main/MainPanel";
+import SidePanel from "@layouts/app/main/SidePanel";
+import LoadingPanel from "@layouts/single/LoadingPanel";
 
 import ApplicationRoutes from "@routes/index";
 
@@ -12,8 +11,11 @@ import { useSettings } from "@services/settings/context";
 import { importFont } from "@utils/fonts";
 import { useEffect } from "react";
 
-export function AppWrapper() {
+function App() {
   const settings = useSettings();
+  const { auth } = useAppData();
+
+  const state = auth.getAuthState();
 
   function handleThemeChange(value: string) {
     document.documentElement.setAttribute("data-theme", value);
@@ -47,19 +49,6 @@ export function AppWrapper() {
     };
   }, [settings]);
 
-  return (
-    <div className="flex h-full coll">
-      <AlertBannersDisplay />
-      <App />
-    </div>
-  );
-}
-
-function App() {
-  const { auth } = useAppData();
-
-  const state = auth.getAuthState();
-
   switch (state) {
     case "NO_AUTH":
     case "AUTH_EXPIRED":
@@ -67,7 +56,7 @@ function App() {
 
     case "SIGNED_IN":
       return (
-        <div className="flex flex-1">
+        <div className="flex w-full h-full">
           <SidePanel />
           <MainPanel>
             <ApplicationRoutes />
@@ -81,3 +70,5 @@ function App() {
       return <LoadingPanel showLogo children={null} />;
   }
 }
+
+export default App;

@@ -1,9 +1,7 @@
-import { getEncryptor } from "@utils/cryptor";
+import { EventEmitter } from "events";
+import axios, { type AxiosInstance } from "axios";
+
 import { sleep } from "@utils/timing";
-
-import { StatusableService } from "@services/utils";
-
-import type { T_Subscription } from "../type";
 
 import type {
   I_IAMProvider,
@@ -11,16 +9,37 @@ import type {
   T_CreateUserProps,
   T_Page,
   T_RoleDetails,
+  T_Subscription,
   T_UserBasic,
   T_UserDetails,
 } from "./type";
 
-export default class IAMProvider extends StatusableService implements I_IAMProvider {
+import { getEncryptor } from "@utils/cryptor";
+
+export default class IAMProvider implements I_IAMProvider {
+  private emitter = new EventEmitter();
+
+  readonly serverOrigin: string;
   user: T_UserBasic | null = null;
 
+  private requester: AxiosInstance;
+
   constructor(serverOrigin: string) {
-    super(serverOrigin);
+    this.serverOrigin = serverOrigin;
     this.authState = "INITIAL";
+
+    this.requester = axios.create({
+      baseURL: serverOrigin,
+      withCredentials: true,
+      validateStatus(status) {
+        return status < 400;
+      },
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      responseType: "json",
+    });
   }
 
   getAuthState() {
@@ -118,7 +137,7 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
   }
 
   async getAllRoles() {
-    const res = await this.requester.get<{ data: T_RoleDetails[] }>("../role");
+    const res = await this.requester.get<{ data: T_RoleDetails[] }>("/role");
     return res.data.data;
   }
 }
