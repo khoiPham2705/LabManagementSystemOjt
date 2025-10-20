@@ -20,7 +20,7 @@ export function TabMenu(props: T_TabsProps) {
   }
 
   return (
-    <div role="tablist" className="tabs tabs-box rounded-box-border! gap-1">
+    <div role="tablist" className="tabs tabs-box rounded-full gap-1 p-2">
       {tabs.map((tab, i) => {
         return (
           <Tab
@@ -43,10 +43,10 @@ export function Tab({
   children,
   ...rest
 }: React.ComponentProps<"span"> & { active?: boolean }) {
-  const clss = ["tab transition-all", className];
+  const clss = ["tab rounded-full! flex aictr jcctr h-12 px-8", className];
 
   if (active) {
-    clss.push("bg-primary! text-primary-content! rounded-full!");
+    clss.push("bg-primary! text-primary-content! font-bold!");
   }
 
   return (

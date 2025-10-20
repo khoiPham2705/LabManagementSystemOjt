@@ -199,19 +199,18 @@ function Identify({ number }: { number: string }) {
 
 function Role({ role }: { role?: T_Role }) {
   const colors: Record<string, string | undefined> = {
-    ADMIN: "#00a7e1",
-    "": "#ffffff",
+    ADMIN: "var(--color-error)",
+    "": "var(--color-base-content)",
   };
 
   return (
     <div
-      className="flex aictr gap-1 badge capitalize"
+      className="flex aictr gap-1 capitalize whitespace-pre-line font-bold"
       style={{
         color: colors[role?.roleCode ?? ""],
       }}
     >
-      <Icon name="shield" size="1.5em" />
-      {role?.roleCode.toLowerCase() ?? "-"}
+      {role?.roleName.toLowerCase() ?? "-"}
     </div>
   );
 }

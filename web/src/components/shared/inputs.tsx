@@ -37,7 +37,7 @@ export function Input(props: T_TextInputProps) {
     ...rest
   } = props;
 
-  const [value, _] = useState(_value ?? "");
+  const [value, setValue] = useState(_value ?? "");
 
   const clss = [""];
   clss.push(className || "");
@@ -47,22 +47,24 @@ export function Input(props: T_TextInputProps) {
   }
 
   function handleChange(e: any) {
-    handleValue(e);
+    handleValue(e.target.value);
 
     if (!onChange) return;
     onChange(e);
   }
 
   function handleInput(e: any) {
-    handleValue(e);
+    handleValue(e.target.value);
 
     if (!onInput) return;
     onInput(e);
   }
 
-  function handleValue(e: any) {
+  function handleValue(v: string) {
+    setValue(v);
+
     if (!onValue) return;
-    onValue(e.target.value);
+    onValue(v);
   }
 
   return (

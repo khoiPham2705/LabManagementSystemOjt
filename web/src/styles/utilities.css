@@ -178,3 +178,16 @@
     @apply text-left gap-4 border-0 outline-0 shadow-none font-medium;
   }
 }
+
+/** Gradient BG **/
+
+@utility sp-gradient {
+  @apply outline-2 outline-primary/50!;
+
+  --p: var(--color-primary);
+  --c1: color-mix(in oklab, var(--color-base-200) 100%, transparent);
+  --c2: color-mix(in oklab, var(--color-base-300) 80%, transparent);
+
+  background-image: linear-gradient(60deg, var(--c1), var(--c2)),
+    linear-gradient(0deg, var(--p), var(--p));
+}

@@ -7,8 +7,7 @@ type T_RoleProps = {
   data?: T_RoleDetails;
 };
 
-const HEADER =
-  "text-xl font-bold px-4 py-6 flex aictr gap-2 bg-base-300 top-0 sticky z-1 border-b-2 border-base-200";
+const HEADER = "px-4 py-6 flex aictr gap-2 bg-base-300 top-0 sticky z-1 shadow-md";
 
 export default function RoleDetails(props: T_RoleProps) {
   const { data } = props;
@@ -18,13 +17,19 @@ export default function RoleDetails(props: T_RoleProps) {
   }
 
   return (
-    <div className="animate-fade-in" key={data._id}>
+    <div key={data._id}>
       <div className={HEADER}>
         <Icon name="info" size="1.2em" />
-        General Info
+        <div className="text-xl font-bold">General Info</div>
       </div>
-      <div className="flex coll gap-4 *:w-full p-4">
-        <Input type="text" icon="text_ad" value={data.roleName} label="Role Name" />
+      <div className="flex coll gap-4 *:w-full p-4 animate-fade-in">
+        <Input
+          type="text"
+          icon="text_ad"
+          value={data.roleName}
+          label="Role Name"
+          readOnly
+        />
 
         <div>
           <div className="mb-1">Description</div>
@@ -35,13 +40,14 @@ export default function RoleDetails(props: T_RoleProps) {
           ></textarea>
         </div>
       </div>
+
       <div className={HEADER}>
         <Icon name="shield" size="1.2em" />
-        Privileges ({data.privileges.length})
+        <div className="text-xl font-bold">Privileges ({data.privileges.length})</div>
       </div>
-      <div className="p-4">
+      <div className="animate-fade-in p-2">
         {data.privileges.map((priv) => (
-          <div className="bg-base-100 p-4 rounded-field mb-2">
+          <div className="p-4 rounded-field mb-2">
             <sub>Role</sub>
             <div className="text-lg">{priv}</div>
           </div>

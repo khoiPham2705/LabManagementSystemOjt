@@ -17,16 +17,17 @@ export default function RolesRender() {
   }
 
   return (
-    <div className="content-wrapper flex-row">
-      <div className="h-full w-140 *:my-4 mx-6">
-        <SearchInput placeholder={`Search in ${data.length} roles`} />
+    <div className="content-wrapper flex-row gap-4">
+      <div className="h-full max-w-140 w-4/10 *:my-4 pl-4 pr-2 overflow-y-auto overflow-x-hidden">
+        <SearchInput
+          placeholder={`Search in ${data.length} roles`}
+          className="sticky top-4"
+        />
 
         {data.map((role) => {
           return (
             <RoleItem
-              className={
-                role.roleCode === current ? "bg-primary text-primary-content" : ""
-              }
+              active={role.roleCode === current}
               onClick={viewRoleDetails(role.roleCode)}
               data={role}
             />
@@ -34,7 +35,7 @@ export default function RolesRender() {
         })}
       </div>
 
-      <div className="flex-1 bg-base-300 my-4 mr-4 overflow-y-scroll rounded-box overflow-hidden">
+      <div className="flex-1 bg-base-300 my-4 mr-4 overflow-y-auto rounded-box overflow-hidden">
         <RoleDetails data={data.find((r) => r.roleCode === current)} />
       </div>
     </div>

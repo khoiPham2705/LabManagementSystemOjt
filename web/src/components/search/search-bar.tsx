@@ -6,7 +6,7 @@ type T_SearchInputProps = T_InputProps & {};
 
 export default function SearchInput(props: T_SearchInputProps) {
   const [local, setLocal] = useState("");
-  const { placeholder = "Search", onValue } = props;
+  const { placeholder = "Search", onValue, className } = props;
 
   function handleInput(e: any) {
     setLocal(e.target.value);
@@ -23,8 +23,16 @@ export default function SearchInput(props: T_SearchInputProps) {
     _onValue(local);
   }, [local]);
 
+  const CLSS = [
+    "bg-base-100 outline-2 outline-base-content/20 flex aictr overflow-visible rounded-box",
+  ];
+
+  if (className) {
+    CLSS.push(className);
+  }
+
   return (
-    <div className="rounded-box-border flex aictr overflow-visible incest-shadow">
+    <div className={CLSS.join(" ")}>
       <div className="px-3">
         <Icon name="search" className="text-base-content/60" />
       </div>
@@ -39,7 +47,7 @@ export default function SearchInput(props: T_SearchInputProps) {
 
       <div className="tooltip tooltip-top" data-tip="Clear search query">
         <button
-          className="btn btn-ghost btn-sm btn-warning rounded-full m-1"
+          className="btn btn-ghost btn-sm btn-warning rounded-box m-1"
           onClick={clear}
         >
           <Icon name="close" />
