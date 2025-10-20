@@ -7,7 +7,7 @@ WORKDIR /app
 # Copy files directly from the build context (which is the api-gateway folder)
 COPY pom.xml .
 COPY src ./src
-
+RUN mvn dependency:go-offline -B
 # Build the JAR file.
 RUN mvn clean package -DskipTests
 

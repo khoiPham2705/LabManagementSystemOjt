@@ -9,7 +9,7 @@ WORKDIR /app
 
 # Copy the pom.xml file first to download dependencies (improves caching)
 COPY pom.xml .
-
+RUN mvn dependency:go-offline -B
 # Copy the source code
 COPY src ./src
 
