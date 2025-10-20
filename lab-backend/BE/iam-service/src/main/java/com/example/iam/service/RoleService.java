@@ -1,15 +1,16 @@
 package com.example.iam.service;
 
-import com.example.iam.dto.response.PrivilegeDTO;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
 import com.example.iam.dto.response.RoleDTO;
 import com.example.iam.exception.BusinessException;
 import com.example.iam.model.Role;
 import com.example.iam.repository.RoleRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
