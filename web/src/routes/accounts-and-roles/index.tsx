@@ -1,10 +1,13 @@
 import { useAppData } from "@services/data/context";
 
 import { CustomRouteElement } from "@utils/routes";
-import { AccountsRender } from "./render";
-import { AppHeader } from "@utils/header";
+import { AppHeader, useHeader } from "@utils/header";
+
+import AccountsRender from "./accounts/render";
+import RolesRender from "./roles/render";
 
 export default function AccountsRouteItem() {
+  const header = useHeader();
   const { auth } = useAppData();
 
   return (
@@ -18,6 +21,12 @@ export default function AccountsRouteItem() {
       <CustomRouteElement
         element={<AccountsRender />}
         loader={auth.getAllUsers.bind(auth)}
+        render={header.currentTab === "Accounts"}
+      />
+      <CustomRouteElement
+        element={<RolesRender />}
+        loader={auth.getAllRoles.bind(auth)}
+        render={header.currentTab === "Roles"}
       />
     </>
   );

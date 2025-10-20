@@ -10,6 +10,7 @@ export type T_ElementProps = {
   element: T_Comp;
 
   loader?: T_Loader;
+  render?: boolean;
 };
 
 export type T_CompLoader = {

@@ -53,7 +53,7 @@ export function Select(props: T_SelectOptions) {
 
   return (
     <div className={["w-auto", className].join(" ")}>
-      <label className="text-sm ml-1">{label}</label>
+      <label className="ml-1">{label}</label>
 
       <div className="dropdown dropdown-bottom dropdown-end w-full">
         <div
