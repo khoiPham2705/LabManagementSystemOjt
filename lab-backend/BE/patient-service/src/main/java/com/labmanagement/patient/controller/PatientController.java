@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -117,6 +118,18 @@ public class PatientController {
     public ResponseEntity<String> softDeletePatient(@PathVariable String id) {
         patientService.softDeletePatient(id, null);
         return ResponseEntity.ok("Patient soft deleted successfully");
+    }
+
+    @Operation(summary = "Get patient details by Patient Code", description = "Retrieves patient details using the human-readable code (e.g., PAT-0001).")
+    @GetMapping("/code/{code}") 
+    public ResponseEntity<PatientOutputDTO> getPatientByCode(@PathVariable String code) {
+        try {
+            PatientOutputDTO patient = patientService.getPatientByCode(code);
+            return ResponseEntity.ok(patient);
+        } catch (ResponseStatusException e) {
+    
+            return ResponseEntity.status(e.getStatusCode()).body(null);
+        }
     }
 
     // ---- Helper response wrappers ----

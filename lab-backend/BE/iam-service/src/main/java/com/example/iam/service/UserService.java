@@ -1,11 +1,16 @@
 package com.example.iam.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -13,7 +18,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.iam.dto.request.CreateUserRequest;
+import com.example.iam.dto.request.UpdateUserRequest;
 import com.example.iam.dto.request.UserQueryFilter;
+import com.example.iam.dto.response.PageResponse;
 import com.example.iam.dto.response.RoleDTO;
 import com.example.iam.dto.response.UserDTO;
 import com.example.iam.exception.BusinessException;
@@ -26,9 +33,58 @@ import com.example.iam.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * User management service
+ * Handles user CRUD operations with comprehensive validation
+ */
 @Service
 @RequiredArgsConstructor
 public class UserService {
+    
+    // Validation Constants
+    private static final String NAME_PATTERN = "^[a-zA-Z\\s]+$";
+    private static final String EMAIL_PATTERN = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}$";
+    private static final String PASSWORD_PATTERN = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_\\-+={}\\[\\]|\\\\:;\"'<>,.?/~`]).{8,}$";
+    private static final String IDENTIFY_NUMBER_PATTERN = "^\\d{9,12}$";
+    private static final String PHONE_NUMBER_PATTERN = "^(\\+84|0)\\d{9,10}$";
+    private static final String OBJECTID_PATTERN = "^[a-fA-F0-9]{24}$";
+    
+    // Validation Messages
+    private static final String FULLNAME_REQUIRED = "Full name is required";
+    private static final String FULLNAME_INVALID = "Full name can only contain letters and spaces";
+    private static final String EMAIL_REQUIRED = "Email is required";
+    private static final String EMAIL_INVALID = "Invalid email format";
+    private static final String EMAIL_IN_USE = "Email is already in use";
+    private static final String PASSWORD_REQUIRED = "Password is required";
+    private static final String PASSWORD_INVALID = "Password must be at least 8 characters and include lowercase, uppercase, number, and special character";
+    private static final String IDENTIFY_REQUIRED = "Identify number is required";
+    private static final String IDENTIFY_INVALID = "Identify number must be 9-12 digits";
+    private static final String IDENTIFY_IN_USE = "Identify number is already in use";
+    private static final String PHONE_REQUIRED = "Phone number is required";
+    private static final String PHONE_INVALID = "Invalid Phone number format (+84 or 0 followed by 9-10 digits)";
+    private static final String PHONE_IN_USE = "Phone number is already in use";
+    private static final String GENDER_REQUIRED = "Gender is required";
+    private static final String GENDER_INVALID = "Gender must be either MALE or FEMALE";
+    private static final String DOB_REQUIRED = "Date of birth is required";
+    private static final String DOB_FORMAT = "Date of birth must be in YYYY-MM-DD format (e.g., 2000-01-31)";
+    private static final String DOB_FUTURE = "Date of birth cannot be in the future";
+    private static final String DOB_TOO_OLD = "Date of birth must be after January 1, 1900";
+    private static final String DOB_TOO_YOUNG = "Person must be at least 1 year old";
+    private static final String ADDRESS_REQUIRED = "Address is required";
+    private static final String ADDRESS_TOO_LONG = "Address must not exceed 200 characters";
+    private static final String ROLE_REQUIRED = "Role is required";
+    private static final String ROLE_INVALID = "Invalid role ID format";
+    private static final String ROLE_NOT_FOUND = "Role not found";
+    
+    // Business Constants
+    private static final int MIN_YEAR = 1900;
+    private static final int MIN_AGE_YEARS = 1;
+    private static final int MAX_ADDRESS_LENGTH = 200;
+    private static final int DEFAULT_PAGE = 0;
+    private static final int DEFAULT_SIZE = 10;
+    private static final int MAX_PAGE_SIZE = 100;
+    private static final String DEFAULT_SORT_BY = "createdAt";
+    private static final String SORT_ASC = "asc";
     
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -73,18 +129,135 @@ public class UserService {
     
     /**
      * Get user by ID
+     * Returns error if user is deleted
      */
     public UserDTO getUserById(String id) {
+        // Validate ObjectId format
+        if (!isValidObjectId(id)) {
+            throw new BusinessException(400, "Invalid user ID format");
+        }
+        
         User user = userRepository.findById(id)
             .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Check if user is deleted
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            throw new BusinessException(404, "User not found");
+        }
+        
         return mapToDTO(user);
     }
     
     /**
-     * Query users with filters
+     * Update user with comprehensive validation
+     * Validates all fields and returns all errors at once
      */
-    public List<UserDTO> queryUsers(UserQueryFilter filter) {
+    public UserDTO updateUser(String userId, UpdateUserRequest request) {
+        // Validate ObjectId format
+        if (!isValidObjectId(userId)) {
+            throw new BusinessException(400, "Invalid user ID format");
+        }
+        
+        // Check if user exists
+        User existingUser = userRepository.findById(userId)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        Map<String, String> errors = new HashMap<>();
+        
+        // Validate all fields and collect errors
+        validateFullName(request.getFullName(), errors);
+        validateEmailForUpdate(request.getEmail(), userId, errors);
+        validatePhoneNumberForUpdate(request.getPhoneNumber(), userId, errors);
+        
+        // Validate and parse gender
+        User.Gender gender = validateAndParseGender(request.getGender(), errors);
+        
+        // Validate and parse date of birth
+        LocalDate dateOfBirth = validateAndParseDateOfBirth(request.getDateOfBirth(), errors);
+        
+        validateAddress(request.getAddress(), errors);
+        validateRole(request.getRoleId(), errors);
+        
+        // If there are validation errors, throw exception with all errors
+        if (!errors.isEmpty()) {
+            throw new BusinessException(400, "Validation failed", errors);
+        }
+        
+        // All fields are validated at this point, safe to update user
+        existingUser.setFullName(request.getFullName().trim());
+        existingUser.setEmail(request.getEmail().trim().toLowerCase());
+        existingUser.setPhoneNumber(request.getPhoneNumber().trim());
+        existingUser.setGender(gender);
+        existingUser.setDateOfBirth(dateOfBirth);
+        existingUser.setAddress(request.getAddress().trim());
+        existingUser.setRoleId(request.getRoleId());
+        
+        User updatedUser = updateUserInDb(existingUser);
+        
+        return mapToDTO(updatedUser);
+    }
+    
+    /**
+     * Soft delete user
+     * Marks user as deleted and tracks who deleted it
+     * 
+     * @param userId ID of user to delete
+     * @param deletedBy ID of user performing the deletion
+     */
+    public void deleteUser(String userId, String deletedBy) {
+        // Validate ObjectId format
+        if (!isValidObjectId(userId)) {
+            throw new BusinessException(400, "Invalid user ID format");
+        }
+        
+        // Check if user exists
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Check if user is already deleted
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            throw new BusinessException(400, "User is already deleted");
+        }
+        
+        // Soft delete: mark as deleted
+        user.setIsDeleted(true);
+        user.setDeletedBy(deletedBy);
+        user.setDeletedAt(LocalDateTime.now());
+        
+        userRepository.save(user);
+    }
+    
+    /**
+     * Query users with filters, pagination and sorting
+     */
+    public PageResponse<UserDTO> queryUsers(UserQueryFilter filter) {
+        Query query = buildQueryFromFilter(filter);
+        
+        // Get total count before pagination
+        long totalElements = mongoTemplate.count(query, User.class);
+        
+        // Apply sorting and pagination
+        applySortingAndPagination(query, filter);
+        
+        // Execute query
+        List<User> users = mongoTemplate.find(query, User.class);
+        List<UserDTO> userDTOs = users.stream()
+                .map(this::mapToDTO)
+                .collect(Collectors.toList());
+        
+        // Build paginated response
+        return buildPageResponse(userDTOs, filter, totalElements);
+    }
+    
+    /**
+     * Build MongoDB query from filter criteria
+     * Automatically excludes deleted users
+     */
+    private Query buildQueryFromFilter(UserQueryFilter filter) {
         Query query = new Query();
+        
+        // Exclude deleted users
+        query.addCriteria(Criteria.where("isDeleted").ne(true));
         
         if (filter.getFullName() != null && !filter.getFullName().isEmpty()) {
             query.addCriteria(Criteria.where("fullName").regex(filter.getFullName(), "i"));
@@ -114,72 +287,163 @@ public class UserService {
             query.addCriteria(Criteria.where("roleId").is(filter.getRole()));
         }
         
-        List<User> users = mongoTemplate.find(query, User.class);
-        return users.stream()
-                .map(this::mapToDTO)
-                .collect(Collectors.toList());
+        return query;
+    }
+    
+    /**
+     * Apply sorting and pagination to query
+     */
+    private void applySortingAndPagination(Query query, UserQueryFilter filter) {
+        // Apply sorting
+        Sort.Direction direction = SORT_ASC.equalsIgnoreCase(filter.getSortDirection()) 
+            ? Sort.Direction.ASC 
+            : Sort.Direction.DESC;
+        
+        String sortBy = (filter.getSortBy() != null && !filter.getSortBy().isEmpty()) 
+            ? filter.getSortBy() 
+            : DEFAULT_SORT_BY;
+        
+        query.with(Sort.by(direction, sortBy));
+        
+        // Apply pagination
+        int page = Optional.ofNullable(filter.getPage()).orElse(DEFAULT_PAGE);
+        int size = Optional.ofNullable(filter.getSize()).orElse(DEFAULT_SIZE);
+        
+        // Limit size to max
+        if (size > MAX_PAGE_SIZE) {
+            size = MAX_PAGE_SIZE;
+        }
+        
+        Pageable pageable = PageRequest.of(page, size);
+        query.with(pageable);
+    }
+    
+    /**
+     * Build paginated response
+     */
+    private PageResponse<UserDTO> buildPageResponse(List<UserDTO> content, UserQueryFilter filter, long totalElements) {
+        int page = Optional.ofNullable(filter.getPage()).orElse(DEFAULT_PAGE);
+        int size = Optional.ofNullable(filter.getSize()).orElse(DEFAULT_SIZE);
+        
+        if (size > MAX_PAGE_SIZE) {
+            size = MAX_PAGE_SIZE;
+        }
+        
+        int totalPages = (int) Math.ceil((double) totalElements / size);
+        
+        PageResponse<UserDTO> response = new PageResponse<>();
+        response.setContent(content);
+        response.setPage(page);
+        response.setSize(size);
+        response.setTotalElements(totalElements);
+        response.setTotalPages(totalPages);
+        response.setFirst(page == 0);
+        response.setLast(page >= totalPages - 1);
+        response.setHasNext(page < totalPages - 1);
+        response.setHasPrevious(page > 0);
+        
+        return response;
     }
     
     // ========== Validation Methods ==========
     
     private void validateFullName(String fullName, Map<String, String> errors) {
         if (fullName == null || fullName.trim().isEmpty()) {
-            errors.put("fullName", "Full name is required");
-        } else if (!fullName.matches("^[a-zA-Z\\s]+$")) {
-            errors.put("fullName", "Full name can only contain letters and spaces"); 
+            errors.put("fullName", FULLNAME_REQUIRED);
+        } else if (!fullName.matches(NAME_PATTERN)) {
+            errors.put("fullName", FULLNAME_INVALID); 
         }
     }
     
     private void validateEmail(String email, Map<String, String> errors) {
         if (email == null || email.trim().isEmpty()) {
-            errors.put("email", "Email is required");
+            errors.put("email", EMAIL_REQUIRED);
             return;
         }
         
-        String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}$";
-        if (!email.matches(emailRegex)) {
-            errors.put("email", "Invalid email format");
+        if (!email.matches(EMAIL_PATTERN)) {
+            errors.put("email", EMAIL_INVALID);
         } else if (userRepository.existsByEmail(email)) {
-            errors.put("email", "Email is already in use");
+            errors.put("email", EMAIL_IN_USE);
+        }
+    }
+    
+    /**
+     * Validate email for update (checks for duplicates excluding current user)
+     */
+    private void validateEmailForUpdate(String email, String userId, Map<String, String> errors) {
+        if (email == null || email.trim().isEmpty()) {
+            errors.put("email", EMAIL_REQUIRED);
+            return;
+        }
+        
+        if (!email.matches(EMAIL_PATTERN)) {
+            errors.put("email", EMAIL_INVALID);
+        } else {
+            // Check if email is already in use by another user
+            userRepository.findByEmail(email).ifPresent(existingUser -> {
+                if (!existingUser.getId().equals(userId)) {
+                    errors.put("email", EMAIL_IN_USE);
+                }
+            });
         }
     }
     
     private void validatePassword(String password, Map<String, String> errors) {
         if (password == null || password.isEmpty()) {
-            errors.put("password", "Password is required");
+            errors.put("password", PASSWORD_REQUIRED);
             return;
         }
         
-        String passwordRegex = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_\\-+={}\\[\\]|\\\\:;\"'<>,.?/~`]).{8,}$";
-        if (!password.matches(passwordRegex)) {
-            errors.put("password", 
-                "Password must be at least 8 characters and include lowercase, uppercase, number, and special character");
+        if (!password.matches(PASSWORD_PATTERN)) {
+            errors.put("password", PASSWORD_INVALID);
         }
     }
     
     private void validateIdentifyNumber(String identifyNumber, Map<String, String> errors) {
         if (identifyNumber == null || identifyNumber.trim().isEmpty()) {
-            errors.put("identifyNumber", "Identify number is required");
+            errors.put("identifyNumber", IDENTIFY_REQUIRED);
             return;
         }
         
-        if (!identifyNumber.matches("^\\d{9,12}$")) {
-            errors.put("identifyNumber", "Identify number must be 9-12 digits");
+        if (!identifyNumber.matches(IDENTIFY_NUMBER_PATTERN)) {
+            errors.put("identifyNumber", IDENTIFY_INVALID);
         } else if (userRepository.existsByIdentifyNumber(identifyNumber)) {
-            errors.put("identifyNumber", "Identify number is already in use");
+            errors.put("identifyNumber", IDENTIFY_IN_USE);
         }
     }
     
     private void validatePhoneNumber(String phoneNumber, Map<String, String> errors) {
         if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
-            errors.put("phoneNumber", "Phone number is required");
+            errors.put("phoneNumber", PHONE_REQUIRED);
             return;
         }
         
-        if (!phoneNumber.matches("^(\\+84|0)\\d{9,10}$")) {
-            errors.put("phoneNumber", "Invalid Phone number format (+84 or 0 followed by 9-10 digits)");
+        if (!phoneNumber.matches(PHONE_NUMBER_PATTERN)) {
+            errors.put("phoneNumber", PHONE_INVALID);
         } else if (userRepository.existsByPhoneNumber(phoneNumber)) {
-            errors.put("phoneNumber", "Phone number is already in use");
+            errors.put("phoneNumber", PHONE_IN_USE);
+        }
+    }
+    
+    /**
+     * Validate phone number for update (checks for duplicates excluding current user)
+     */
+    private void validatePhoneNumberForUpdate(String phoneNumber, String userId, Map<String, String> errors) {
+        if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
+            errors.put("phoneNumber", PHONE_REQUIRED);
+            return;
+        }
+        
+        if (!phoneNumber.matches(PHONE_NUMBER_PATTERN)) {
+            errors.put("phoneNumber", PHONE_INVALID);
+        } else {
+            // Check if phone number is already in use by another user
+            userRepository.findByPhoneNumber(phoneNumber).ifPresent(existingUser -> {
+                if (!existingUser.getId().equals(userId)) {
+                    errors.put("phoneNumber", PHONE_IN_USE);
+                }
+            });
         }
     }
     
@@ -189,14 +453,14 @@ public class UserService {
      */
     private User.Gender validateAndParseGender(String genderStr, Map<String, String> errors) {
         if (genderStr == null || genderStr.trim().isEmpty()) {
-            errors.put("gender", "Gender is required");
+            errors.put("gender", GENDER_REQUIRED);
             return null;
         }
         
         try {
             return User.Gender.valueOf(genderStr.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            errors.put("gender", "Gender must be either MALE or FEMALE");
+            errors.put("gender", GENDER_INVALID);
             return null;
         }
     }
@@ -207,7 +471,7 @@ public class UserService {
      */
     private LocalDate validateAndParseDateOfBirth(String dateStr, Map<String, String> errors) {
         if (dateStr == null || dateStr.trim().isEmpty()) {
-            errors.put("dateOfBirth", "Date of birth is required");
+            errors.put("dateOfBirth", DOB_REQUIRED);
             return null;
         }
         
@@ -215,21 +479,21 @@ public class UserService {
         try {
             dateOfBirth = LocalDate.parse(dateStr.trim());
         } catch (Exception e) {
-            errors.put("dateOfBirth", "Date of birth must be in YYYY-MM-DD format (e.g., 2000-01-31)");
+            errors.put("dateOfBirth", DOB_FORMAT);
             return null;
         }
         
         LocalDate now = LocalDate.now();
-        LocalDate minDate = LocalDate.of(1900, 1, 1);
+        LocalDate minDate = LocalDate.of(MIN_YEAR, 1, 1);
         
         if (dateOfBirth.isAfter(now)) {
-            errors.put("dateOfBirth", "Date of birth cannot be in the future");
+            errors.put("dateOfBirth", DOB_FUTURE);
             return null;
         } else if (dateOfBirth.isBefore(minDate)) {
-            errors.put("dateOfBirth", "Date of birth must be after January 1, 1900");
+            errors.put("dateOfBirth", DOB_TOO_OLD);
             return null;
-        } else if (dateOfBirth.isAfter(now.minusYears(1))) {
-            errors.put("dateOfBirth", "Person must be at least 1 year old");
+        } else if (dateOfBirth.isAfter(now.minusYears(MIN_AGE_YEARS))) {
+            errors.put("dateOfBirth", DOB_TOO_YOUNG);
             return null;
         }
         
@@ -238,26 +502,38 @@ public class UserService {
     
     private void validateAddress(String address, Map<String, String> errors) {
         if (address == null || address.trim().isEmpty()) {
-            errors.put("address", "Address is required");
-        } else if (address.length() > 200) {
-            errors.put("address", "Address must not exceed 200 characters");
+            errors.put("address", ADDRESS_REQUIRED);
+        } else if (address.length() > MAX_ADDRESS_LENGTH) {
+            errors.put("address", ADDRESS_TOO_LONG);
         }
     }
     
     private void validateRole(String roleId, Map<String, String> errors) {
         if (roleId == null || roleId.trim().isEmpty()) {
-            errors.put("role", "Role is required");
+            errors.put("role", ROLE_REQUIRED);
             return;
         }
         
-        try {
-            Role role = roleRepository.findById(roleId).orElse(null);
-            if (role == null) {
-                errors.put("role", "Role not found");
-            }
-        } catch (IllegalArgumentException e) {
-            errors.put("role", "Invalid role ID format");
+        if (!isValidObjectId(roleId)) {
+            errors.put("role", ROLE_INVALID);
+            return;
         }
+        
+        Role role = roleRepository.findById(roleId).orElse(null);
+        if (role == null) {
+            errors.put("role", ROLE_NOT_FOUND);
+        }
+    }
+    
+    /**
+     * Validate MongoDB ObjectId format
+     */
+    private boolean isValidObjectId(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            return false;
+        }
+        // MongoDB ObjectId is a 24-character hexadecimal string
+        return id.matches(OBJECTID_PATTERN);
     }
     
     // ========== Helper Methods ==========
@@ -291,6 +567,28 @@ public class UserService {
                 }
                 if (e.getMessage().contains("identifyNumber")) {
                     duplicateErrors.put("identifyNumber", "Identify number is already in use");
+                }
+                if (e.getMessage().contains("phoneNumber")) {
+                    duplicateErrors.put("phoneNumber", "Phone number is already in use");
+                }
+                throw new BusinessException(409, "Conflict", duplicateErrors);
+            }
+            throw e;
+        }
+    }
+    
+    /**
+     * Update user in database with duplicate key error handling
+     */
+    private User updateUserInDb(User user) {
+        try {
+            return userRepository.save(user);
+        } catch (Exception e) {
+            // Handle MongoDB duplicate key error (in case of race condition)
+            if (e.getMessage() != null && e.getMessage().contains("duplicate key")) {
+                Map<String, String> duplicateErrors = new HashMap<>();
+                if (e.getMessage().contains("email")) {
+                    duplicateErrors.put("email", "Email is already in use");
                 }
                 if (e.getMessage().contains("phoneNumber")) {
                     duplicateErrors.put("phoneNumber", "Phone number is already in use");

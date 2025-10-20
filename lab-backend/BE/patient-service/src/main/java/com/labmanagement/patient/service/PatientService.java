@@ -124,11 +124,16 @@ public class PatientService {
 
         // Validate updated fields (partial)
         Map<String, String> errors = new HashMap<>();
-        if (dto.getFullName() != null) validateFullName(dto.getFullName(), errors);
-        if (dto.getEmail() != null) validateEmail(dto.getEmail(), errors);
-        if (dto.getPhone() != null) validatePhone(dto.getPhone(), errors);
-        if (dto.getAddress() != null) validateAddress(dto.getAddress(), errors);
-        if (dto.getDateOfBirth() != null) validateDateOfBirth(dto.getDateOfBirth().toString(), errors);
+        if (dto.getFullName() != null)
+            validateFullName(dto.getFullName(), errors);
+        if (dto.getEmail() != null)
+            validateEmail(dto.getEmail(), errors);
+        if (dto.getPhone() != null)
+            validatePhone(dto.getPhone(), errors);
+        if (dto.getAddress() != null)
+            validateAddress(dto.getAddress(), errors);
+        if (dto.getDateOfBirth() != null)
+            validateDateOfBirth(dto.getDateOfBirth().toString(), errors);
         if (!errors.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
         }
@@ -138,18 +143,24 @@ public class PatientService {
             patientRepository.findByEmailAndIsDeletedFalse(dto.getEmail())
                     .filter(existing -> !existing.getId().equals(id))
                     .ifPresent(existing -> {
-                        throw new ResponseStatusException(HttpStatus.CONFLICT, "A patient with the same email already exists");
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                "A patient with the same email already exists");
                     });
         }
 
-        if (dto.getFullName() != null) patient.setFullName(dto.getFullName());
+        if (dto.getFullName() != null)
+            patient.setFullName(dto.getFullName());
         if (dto.getDateOfBirth() != null) {
             patient.setDateOfBirth(Date.from(dto.getDateOfBirth().atStartOfDay(ZoneId.systemDefault()).toInstant()));
         }
-        if (dto.getGender() != null) patient.setGender(dto.getGender());
-        if (dto.getEmail() != null) patient.setEmail(dto.getEmail());
-        if (dto.getPhone() != null) patient.setPhone(dto.getPhone());
-        if (dto.getAddress() != null) patient.setAddress(dto.getAddress());
+        if (dto.getGender() != null)
+            patient.setGender(dto.getGender());
+        if (dto.getEmail() != null)
+            patient.setEmail(dto.getEmail());
+        if (dto.getPhone() != null)
+            patient.setPhone(dto.getPhone());
+        if (dto.getAddress() != null)
+            patient.setAddress(dto.getAddress());
 
         return patientRepository.save(patient);
     }
@@ -172,6 +183,14 @@ public class PatientService {
         patientRepository.save(patient);
     }
 
+    public PatientOutputDTO getPatientByCode(String code) {
+        return patientRepository.findByPatientCodeAndIsDeletedFalse(code)
+                .map(this::mapToDTO)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Patient with code " + code + " not found or is deleted."));
+    }
+
     // ========== Validation Methods ==========
 
     private void validatePatientInput(PatientInputDTO dto) {
@@ -181,7 +200,8 @@ public class PatientService {
         validateEmail(dto.getEmail(), errors);
         validatePhone(dto.getPhone(), errors);
         validateAddress(dto.getAddress(), errors);
-        if (dto.getGender() == null) errors.put("gender", "Gender is required");
+        if (dto.getGender() == null)
+            errors.put("gender", "Gender is required");
         if (dto.getDateOfBirth() != null)
             validateDateOfBirth(dto.getDateOfBirth().toString(), errors);
         else

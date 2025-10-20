@@ -3,7 +3,6 @@ package com.example.iam.config;
 import java.util.Arrays;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -25,18 +24,43 @@ import com.example.iam.security.JwtAuthenticationFilter;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Security configuration for IAM service
+ * Configures JWT authentication, CORS, and authorization rules
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity(prePostEnabled = true) 
 @RequiredArgsConstructor
 public class SecurityConfig {
     
+    // Public endpoints that don't require authentication
+    private static final String[] PUBLIC_ENDPOINTS = {
+        "/api/auth/login",
+        "/api/auth/create-user",
+        "/api/auth/forgot-password",
+        "/api/auth/verify-otp",
+        "/api/roles/**",
+        "/swagger-ui/**",
+        "/swagger-ui.html",
+        "/v3/api-docs/**",
+        "/api-docs/**"
+    };
+    
+    // CORS configuration constants
+    private static final List<String> ALLOWED_METHODS = Arrays.asList(
+        "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"
+    );
+    
+    private static final List<String> EXPOSED_HEADERS = Arrays.asList(
+        "Authorization", "Content-Type"
+    );
+    
+    private static final Long CORS_MAX_AGE = 3600L;
+    
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
     private final CustomAccessDeniedHandler accessDeniedHandler;
-    
-    @Value("${client.url}")
-    private String clientUrl;
     
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -50,17 +74,7 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/api/auth/login",
-                    "/api/auth/create-user",
-                    "/api/auth/forgot-password",
-                    "/api/auth/verify-otp",
-                    "/api/roles/**",
-                    "/swagger-ui/**",
-                    "/swagger-ui.html",
-                    "/v3/api-docs/**",
-                    "/api-docs/**"
-                ).permitAll()
+                .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                 .anyRequest().authenticated()
             )
             .exceptionHandling(exception -> exception
@@ -72,16 +86,25 @@ public class SecurityConfig {
         return http.build();
     }
     
+    /**
+     * Configure CORS for development environment
+     * Allows all origins with credentials for local development
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(clientUrl));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With"));
+        
+        // Allow all origins for development
+        configuration.setAllowedOriginPatterns(Arrays.asList("*"));
+        configuration.setAllowedMethods(ALLOWED_METHODS);
+        configuration.setAllowedHeaders(Arrays.asList("*"));
+        configuration.setExposedHeaders(EXPOSED_HEADERS);
         configuration.setAllowCredentials(true);
+        configuration.setMaxAge(CORS_MAX_AGE);
         
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
+        
         return source;
     }
 }
