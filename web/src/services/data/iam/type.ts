@@ -1,3 +1,6 @@
+import type { StatusableService } from "@services/utils";
+import type { I_StatusableService, T_Subscription } from "../type";
+
 export type T_RoleBasic = string;
 
 export type T_UserBasic = {
@@ -46,8 +49,6 @@ export type T_AuthState =
   | "SIGNED_IN";
 
 export type T_SessionDetails = {};
-
-export type T_Subscription = { unsubscribe(): void };
 
 export type T_CreateUserProps = {
   fullName: string;

@@ -1,0 +1,15 @@
+server:
+  port: 8761 
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  client:
+    # This server is the registry, so it doesn't need to register itself or fetch the registry
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Optional: Enable the web dashboard for easy viewing
+    enable-self-preservation: false
