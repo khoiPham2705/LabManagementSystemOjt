@@ -3,12 +3,16 @@ package com.example.iam.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.iam.dto.request.CreateUserRequest;
@@ -410,26 +414,256 @@ public class UserController {
     @PreAuthorize("hasAuthority('USER_VIEW')")
     @Operation(
         summary = "Query users with filters, pagination and sorting",
-        description = "Retrieve a paginated and sorted list of users with optional filters. Requires USER_VIEW privilege.",
-        parameters = {
-            @Parameter(name = "fullName", description = "Filter by full name (partial match)", example = "Nguyen"),
-            @Parameter(name = "gender", description = "Filter by gender", example = "MALE"),
-            @Parameter(name = "identifyNumber", description = "Filter by identify number", example = "123456789"),
-            @Parameter(name = "phoneNumber", description = "Filter by phone number", example = "0987"),
-            @Parameter(name = "address", description = "Filter by address", example = "Ho Chi Minh"),
-            @Parameter(name = "email", description = "Filter by email", example = "example.com"),
-            @Parameter(name = "role", description = "Filter by role ID", example = "507f1f77bcf86cd799439011"),
-            @Parameter(name = "page", description = "Page number (0-indexed)", example = "0"),
-            @Parameter(name = "size", description = "Number of items per page (max 100)", example = "10"),
-            @Parameter(name = "sortBy", description = "Field to sort by", example = "fullName"),
-            @Parameter(name = "sortDirection", description = "Sort direction (asc/desc)", example = "desc")
-        }
+        description = "Retrieve a paginated and sorted list of users with optional filters. Requires USER_VIEW privilege."
     )
-    public ResponseEntity<ApiResponse<PageResponse<UserDTO>>> queryUsers(UserQueryFilter filter) {
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Users retrieved successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ApiResponse.class),
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 200,
+                          "message": "Users retrieved successfully",
+                          "data": {
+                            "content": [
+                              {
+                                "id": "507f1f77bcf86cd799439011",
+                                "fullName": "Nguyen Van A",
+                                "email": "nguyenvana@example.com",
+                                "phoneNumber": "0987654321",
+                                "identifyNumber": "123456789",
+                                "gender": "MALE",
+                                "dateOfBirth": "1990-05-15",
+                                "address": "123 Duong ABC, Quan 1, TP HCM",
+                                "lastLoginAt": "2025-10-20T10:30:00",
+                                "role": {
+                                  "id": "role_id",
+                                  "name": "Admin",
+                                  "code": "ADMIN"
+                                },
+                                "privilegeCodes": ["USER_VIEW", "USER_CREATE", "USER_MODIFY"]
+                              }
+                            ],
+                            "page": 0,
+                            "size": 10,
+                            "totalElements": 50,
+                            "totalPages": 5,
+                            "first": true,
+                            "last": false,
+                            "hasNext": true,
+                            "hasPrevious": false
+                          }
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Unauthorized - Invalid or missing authentication token",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 401,
+                          "message": "Unauthenticated",
+                          "error": "Invalid or expired token"
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Forbidden - Missing USER_VIEW privilege",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 403,
+                          "message": "Access denied. You don't have permission to perform this action"
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<PageResponse<UserDTO>>> queryUsers(
+            @Parameter(description = "Filter by full name (partial match)")
+            @RequestParam(required = false) String fullName,
+            
+            @Parameter(description = "Filter by email (partial match)")
+            @RequestParam(required = false) String email,
+            
+            @Parameter(description = "Filter by phone number (partial match)")
+            @RequestParam(required = false) String phoneNumber,
+            
+            @Parameter(description = "Filter by gender (MALE/FEMALE)")
+            @RequestParam(required = false) String gender,
+            
+            @Parameter(description = "Filter by identify number (exact match)")
+            @RequestParam(required = false) String identifyNumber,
+            
+            @Parameter(description = "Filter by address (partial match)")
+            @RequestParam(required = false) String address,
+            
+            @Parameter(description = "Filter by role ID")
+            @RequestParam(required = false) String role,
+            
+            @Parameter(description = "Page number (0-indexed)", example = "0")
+            @RequestParam(required = false, defaultValue = "0") Integer page,
+            
+            @Parameter(description = "Number of items per page (max 100)", example = "10")
+            @RequestParam(required = false, defaultValue = "10") Integer size,
+            
+            @Parameter(description = "Field to sort by", example = "fullName")
+            @RequestParam(required = false, defaultValue = "createdAt") String sortBy,
+            
+            @Parameter(description = "Sort direction (asc/desc)", example = "desc")
+            @RequestParam(required = false, defaultValue = "desc") String sortDirection
+    ) {
+        // Build filter object from request params
+        UserQueryFilter filter = new UserQueryFilter();
+        filter.setFullName(fullName);
+        filter.setEmail(email);
+        filter.setPhoneNumber(phoneNumber);
+        filter.setGender(gender);
+        filter.setIdentifyNumber(identifyNumber);
+        filter.setAddress(address);
+        filter.setRole(role);
+        filter.setPage(page);
+        filter.setSize(size);
+        filter.setSortBy(sortBy);
+        filter.setSortDirection(sortDirection);
+        
         PageResponse<UserDTO> users = userService.queryUsers(filter);
         return ResponseEntity.ok(
             ApiResponse.success(200, "Users retrieved successfully", users)
         );
+    }
+    
+    /**
+     * Soft delete user by ID
+     * Required: Authentication + USER_DELETE privilege
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('USER_DELETE')")
+    @Operation(
+        summary = "Delete user (soft delete)",
+        description = "Soft delete a user by marking as deleted. The user will not be permanently removed. Requires USER_DELETE privilege.",
+        parameters = {
+            @Parameter(
+                name = "id",
+                description = "User ID to delete",
+                required = true,
+                example = "507f1f77bcf86cd799439011"
+            )
+        }
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "User deleted successfully",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 200,
+                          "message": "User deleted successfully",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Bad Request - Invalid ID format or user already deleted",
+            content = @Content(
+                mediaType = "application/json",
+                examples = {
+                    @ExampleObject(
+                        name = "Invalid ID",
+                        value = """
+                            {
+                              "status": 400,
+                              "message": "Invalid user ID format"
+                            }
+                            """
+                    ),
+                    @ExampleObject(
+                        name = "Already Deleted",
+                        value = """
+                            {
+                              "status": 400,
+                              "message": "User is already deleted"
+                            }
+                            """
+                    )
+                }
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "User not found",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 404,
+                          "message": "User not found"
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Unauthorized - Invalid or missing authentication token",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 401,
+                          "message": "Unauthenticated",
+                          "error": "Invalid or expired token"
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Forbidden - Missing USER_DELETE privilege",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 403,
+                          "message": "Access denied. You don't have permission to perform this action"
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable String id) {
+        // Get current authenticated user ID
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String currentUserId = authentication.getName();
+        System.out.println("Current User ID performing delete: " + currentUserId);
+        userService.deleteUser(id, currentUserId);
+        return ResponseEntity.ok(ApiResponse.success(200, "User deleted successfully", null));
     }
 }
 

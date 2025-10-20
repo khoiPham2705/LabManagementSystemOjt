@@ -1,6 +1,7 @@
 package com.example.iam.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,6 +129,7 @@ public class UserService {
     
     /**
      * Get user by ID
+     * Returns error if user is deleted
      */
     public UserDTO getUserById(String id) {
         // Validate ObjectId format
@@ -137,6 +139,12 @@ public class UserService {
         
         User user = userRepository.findById(id)
             .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Check if user is deleted
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            throw new BusinessException(404, "User not found");
+        }
+        
         return mapToDTO(user);
     }
     
@@ -190,6 +198,36 @@ public class UserService {
     }
     
     /**
+     * Soft delete user
+     * Marks user as deleted and tracks who deleted it
+     * 
+     * @param userId ID of user to delete
+     * @param deletedBy ID of user performing the deletion
+     */
+    public void deleteUser(String userId, String deletedBy) {
+        // Validate ObjectId format
+        if (!isValidObjectId(userId)) {
+            throw new BusinessException(400, "Invalid user ID format");
+        }
+        
+        // Check if user exists
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Check if user is already deleted
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            throw new BusinessException(400, "User is already deleted");
+        }
+        
+        // Soft delete: mark as deleted
+        user.setIsDeleted(true);
+        user.setDeletedBy(deletedBy);
+        user.setDeletedAt(LocalDateTime.now());
+        
+        userRepository.save(user);
+    }
+    
+    /**
      * Query users with filters, pagination and sorting
      */
     public PageResponse<UserDTO> queryUsers(UserQueryFilter filter) {
@@ -213,9 +251,13 @@ public class UserService {
     
     /**
      * Build MongoDB query from filter criteria
+     * Automatically excludes deleted users
      */
     private Query buildQueryFromFilter(UserQueryFilter filter) {
         Query query = new Query();
+        
+        // Exclude deleted users
+        query.addCriteria(Criteria.where("isDeleted").ne(true));
         
         if (filter.getFullName() != null && !filter.getFullName().isEmpty()) {
             query.addCriteria(Criteria.where("fullName").regex(filter.getFullName(), "i"));
