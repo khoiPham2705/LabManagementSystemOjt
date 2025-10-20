@@ -4,6 +4,8 @@ import com.labmanagement.warehouse.dto.ReagentSupplyFilterDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
 import com.labmanagement.warehouse.interfaces.ReagentSupplyInterface;
+import com.labmanagement.warehouse.util.NoMatchingReagentSupplyException;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -48,7 +50,13 @@ public class ReagentSupplyController {
         return errors;
     }
 
-
+    @ResponseStatus(HttpStatus.NOT_FOUND) 
+    @ExceptionHandler(NoMatchingReagentSupplyException.class)
+    public Map<String, String> handleNoMatchingSupplyException(NoMatchingReagentSupplyException ex) {
+        Map<String, String> error = new HashMap<>();
+        error.put("error", ex.getMessage());
+        return error;
+    }
      
     /**
      * Logs a new reagent supply receipt into the warehouse history.
