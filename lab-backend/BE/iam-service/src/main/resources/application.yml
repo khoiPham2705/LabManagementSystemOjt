@@ -1,0 +1,77 @@
+server:
+  port: 5000
+
+spring:
+  application:
+    name: iam-service
+  cloud:
+    discovery:
+      enabled: true
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb+srv://ThucTap:admin1@cluster0.opnxhdw.mongodb.net/Laboratory-Management?retryWrites=true&w=majority}
+      auto-index-creation: false
+  mail:
+    host: ${MAIL_HOST:smtp.mailtrap.io}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:59f53d6428634b}
+    password: ${MAIL_PASSWORD:0253d6c8c375ad}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+  jackson:
+    default-property-inclusion: non_null
+
+# JWT Configuration
+jwt:
+  secret: ${JWT_SECRET:supersecret_key_for_jwt_token_generation_must_be_at_least_256_bits}
+  expiration: ${JWT_EXPIRATION:604800000} # 7 days in milliseconds
+  cookie-name: token
+
+# Security Settings
+security:
+  lock:
+    threshold: 5
+    duration-days: 1
+  password:
+    max-age-days: 90
+  inactivity:
+    lock-days: 30
+
+# Client URL for CORS
+client:
+  url: ${CLIENT_URL:http://localhost:5173}
+
+# Logging
+logging:
+  level:
+    com.example.iam: INFO
+    com.example.iam.security: INFO
+    org.springframework.data.mongodb.core.MongoTemplate: DEBUG
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n"
+
+# Eureka Configuration
+eureka:
+  client:
+    enabled: true
+    register-with-eureka: true
+    fetch-registry: true
+
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    # Recommended: Defines a unique instance ID for this service in Eureka
+    instance-id: ${spring.application.name}:${server.port}
+
+# Swagger/OpenAPI Configuration
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true

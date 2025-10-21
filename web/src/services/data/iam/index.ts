@@ -1,7 +1,9 @@
-import { EventEmitter } from "events";
-import axios, { type AxiosInstance } from "axios";
-
+import { getEncryptor } from "@utils/cryptor";
 import { sleep } from "@utils/timing";
+
+import { StatusableService } from "@services/utils";
+
+import type { T_Subscription } from "../type";
 
 import type {
   I_IAMProvider,
@@ -9,37 +11,17 @@ import type {
   T_CreateUserProps,
   T_Page,
   T_RoleDetails,
-  T_Subscription,
   T_UserBasic,
   T_UserDetails,
+  T_UserQueryProps,
 } from "./type";
 
-import { getEncryptor } from "@utils/cryptor";
-
-export default class IAMProvider implements I_IAMProvider {
-  private emitter = new EventEmitter();
-
-  readonly serverOrigin: string;
+export default class IAMProvider extends StatusableService implements I_IAMProvider {
   user: T_UserBasic | null = null;
 
-  private requester: AxiosInstance;
-
   constructor(serverOrigin: string) {
-    this.serverOrigin = serverOrigin;
+    super(serverOrigin);
     this.authState = "INITIAL";
-
-    this.requester = axios.create({
-      baseURL: serverOrigin,
-      withCredentials: true,
-      validateStatus(status) {
-        return status < 400;
-      },
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      responseType: "json",
-    });
   }
 
   getAuthState() {
@@ -80,7 +62,7 @@ export default class IAMProvider implements I_IAMProvider {
     // this.authState = "SIGNING_IN";
 
     const { data } = await this.requester.post<{ user: T_UserBasic }>(
-      this.getFullUrl("/login"),
+      this.getFullUrl("/auth/login"),
       body
     );
 
@@ -92,7 +74,7 @@ export default class IAMProvider implements I_IAMProvider {
   }
 
   async logout(): Promise<void> {
-    const res = await this.requester.post("/logout");
+    const res = await this.requester.post("/auth/logout");
     this.authState = "NO_AUTH";
     return res.data;
   }
@@ -107,14 +89,14 @@ export default class IAMProvider implements I_IAMProvider {
     await sleep(500);
 
     try {
-      const { data } = await this.requester.get<{ user: T_UserBasic }>(
-        this.getFullUrl("/me")
+      const { data } = await this.requester.get<{ data: T_UserBasic }>(
+        this.getFullUrl("/auth/me")
       );
 
       this.authState = "SIGNED_IN";
-      this.user = data.user;
+      this.user = data.data;
 
-      return data.user;
+      return data.data;
     } catch (err) {
       this.authState = "NO_AUTH";
       // console.log(err);
@@ -129,15 +111,24 @@ export default class IAMProvider implements I_IAMProvider {
     return res.data;
   }
 
-  async getAllUsers(): Promise<T_Page<T_UserDetails>> {
+  async getAllUsers(props?: T_UserQueryProps) {
+    const { query = "" } = props ?? {};
+
     const res = await this.requester.get<{ data: T_Page<T_UserDetails> }>(
-      "/getAllUser?limit=40"
+      "/users/query",
+      {
+        params: {
+          fullName: query,
+        },
+      }
     );
     return res.data.data;
   }
 
   async getAllRoles() {
-    const res = await this.requester.get<{ data: T_RoleDetails[] }>("/role");
+    throw new Error("(503 Service Unavailable) API not yet supported");
+
+    const res = await this.requester.get<{ data: T_RoleDetails[] }>("../role");
     return res.data.data;
   }
 }
