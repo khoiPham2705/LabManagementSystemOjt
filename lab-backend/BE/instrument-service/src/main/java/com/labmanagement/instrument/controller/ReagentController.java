@@ -5,6 +5,8 @@ import com.labmanagement.instrument.dto.ReagentOutputDTO;
 import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
 import com.labmanagement.instrument.interfaces.ReagentInterface; // Use the interface
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -18,8 +20,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.validation.FieldError;
 import org.springframework.http.converter.HttpMessageNotReadableException; // New import
 
+import java.util.HashMap;
 import java.util.List;
-
+import java.util.Map;
 
 @RestController
 @RequestMapping("/reagents")
@@ -34,8 +37,8 @@ public class ReagentController {
     private static record ErrorResponse(String message) {}
     private static record SuccessResponse(String message) {}
     // Custom record for validation errors (matches your requested format)
-    private static record ValidationErrorResponse(String message) {}
-    
+    //Record for the desired structured validation error response
+    private static record StructuredErrorResponse(String message, Map<String, String> error) {}
     // DTO for batch request body, using Java Records for immutability
     private static record IdRequest(List<String> ids) {}
 
@@ -43,11 +46,6 @@ public class ReagentController {
         return new ErrorResponse(msg);
     }
     
-    // Helper to format validation errors
-    private ValidationErrorResponse validationError(String msg) {
-        return new ValidationErrorResponse(msg);
-    }
-
     private SuccessResponse success(String msg) {
         return new SuccessResponse(msg);
     }
@@ -60,16 +58,22 @@ public class ReagentController {
      */
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ValidationErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
-        // Get the first error message
-        FieldError fieldError = ex.getBindingResult().getFieldError();
-        String errorMessage = "Validation failed.";
+    public StructuredErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
+        // This map collects all field errors, mapping the field name to its error message.
+        Map<String, String> errors = new HashMap<>();
         
-        if (fieldError != null) {
-            errorMessage = fieldError.getDefaultMessage();
-        }
+        ex.getBindingResult().getAllErrors().forEach(error -> {
+            // Check if it's a field error or a global object error
+            if (error instanceof FieldError fieldError) {
+                // For field-specific errors
+                errors.put(fieldError.getField(), fieldError.getDefaultMessage());
+            } else  {
+                // For class-level/global errors (if any are configured)
+                errors.put(error.getObjectName(), error.getDefaultMessage());
+            }
+        });
         
-        return validationError(errorMessage);
+        return new StructuredErrorResponse("Validation failed", errors);
     }
     
     /**
@@ -77,7 +81,7 @@ public class ReagentController {
      */
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ValidationErrorResponse handleJsonParsingExceptions(HttpMessageNotReadableException ex) {
+    public ErrorResponse handleJsonParsingExceptions(HttpMessageNotReadableException ex) {
         // Get the root cause, which is often a Jackson exception, and safely extract its message.
         Throwable rootCause = ex.getRootCause();
         String rootMsg = rootCause != null ? rootCause.getMessage() : null;
@@ -86,7 +90,7 @@ public class ReagentController {
         // DateTimeParseException messages typically contain "could not be parsed" or refer to LocalDate.
         if (rootMsg != null && (rootMsg.contains("LocalDate") || rootMsg.contains("could not be parsed"))) {
              // Specific error message for date format issues
-             return validationError("Invalid date format. Date must be YYYY-MM-DD.");
+             return error("Invalid date format. Date must be YYYY-MM-DD.");
         }
         
         // 2. Check for missing quotes or general JSON structure error (e.g., Malformed JSON)
@@ -94,18 +98,19 @@ public class ReagentController {
         String messageToCheck = rootMsg != null ? rootMsg : ex.getMessage();
         
         if (messageToCheck != null && messageToCheck.contains("Unexpected token")) {
-             return validationError("Malformed JSON. Please ensure all string values (like Lot Number) are enclosed in quotes.");
+             return error("Malformed JSON. Please ensure all string values (like Lot Number) are enclosed in quotes.");
         }
         
         // Fallback for any other parsing error
-        return validationError("Invalid request body. Please check the format of all fields.");
+        return error("Invalid request body. Please check the format of all fields.");
     }
 
     // --- CRUD Endpoints ---
 
     @Operation(summary = "Create a new reagent", description = "Creates a new reagent entry with a generated code.")
     @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Reagent created successfully"),
+        @ApiResponse(responseCode = "201", description = "Reagent created successfully",
+         content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class))),
         @ApiResponse(responseCode = "400", description = "Invalid data provided (empty fields, format error, or past expiration date)"),
         @ApiResponse(responseCode = "409", description = "Duplicate name and lot number")
     })
@@ -115,8 +120,10 @@ public class ReagentController {
             ReagentOutputDTO newReagent = reagentService.createReagent(data);
             return ResponseEntity.status(HttpStatus.CREATED).body(newReagent);
         } catch (DuplicateKeyException e) {
-            // Handle unique constraint violation (name + lotNumber)
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
+            Map<String, String> errors = new HashMap<>();
+            // Using "combination" key to indicate the error spans multiple fields
+            errors.put("combination", e.getMessage()); 
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Resource Conflict", errors));
         } catch (IllegalArgumentException e) {
             // Handle validation errors from the service layer (if any are introduced later)
             return ResponseEntity.badRequest().body(error(e.getMessage()));
@@ -126,7 +133,8 @@ public class ReagentController {
     }
 
     @Operation(summary = "Get all reagents", description = "Retrieves a list of all active (non-deleted) reagents, ordered by creation date descending.")
-    @ApiResponse(responseCode = "200", description = "List of all active reagents retrieved")
+    @ApiResponse(responseCode = "200", description = "List of all active reagents retrieved",
+    content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class)))
     @GetMapping
     public ResponseEntity<List<ReagentOutputDTO>> getAllReagents() {
         return ResponseEntity.ok(reagentService.getAllReagents());
@@ -134,7 +142,8 @@ public class ReagentController {
 
     @Operation(summary = "Get reagent by ID", description = "Retrieve a single active reagent using its MongoDB ID.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Reagent retrieved"),
+        @ApiResponse(responseCode = "200", description = "Reagent retrieved",
+        content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class))),
         @ApiResponse(responseCode = "400", description = "Invalid ID format"),
         @ApiResponse(responseCode = "404", description = "Reagent not found or is soft-deleted")
     })
@@ -157,7 +166,8 @@ public class ReagentController {
     
     @Operation(summary = "Get reagent by code", description = "Retrieve a single active reagent using its auto-generated unique code (e.g., REA-0001).")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Reagent retrieved"),
+        @ApiResponse(responseCode = "200", description = "Reagent retrieved",
+        content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class))),
         @ApiResponse(responseCode = "404", description = "Reagent not found or is soft-deleted")
     })
     @GetMapping("/code/{code}")
@@ -176,7 +186,8 @@ public class ReagentController {
 
     @Operation(summary = "Partially update reagent by ID", description = "Updates one or more fields of an existing active reagent. Omitted fields are not changed.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Reagent updated successfully"),
+        @ApiResponse(responseCode = "200", description = "Reagent updated successfully",
+        content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class))),
         @ApiResponse(responseCode = "400", description = "Invalid data or ID format"),
         @ApiResponse(responseCode = "404", description = "Reagent not found or is soft-deleted"),
         @ApiResponse(responseCode = "409", description = "Duplicate name and lot number combination")
@@ -191,8 +202,10 @@ public class ReagentController {
             }
             return ResponseEntity.ok(updatedReagent);
         } catch (DuplicateKeyException e) {
-            // Handle unique constraint violation during update check
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
+            Map<String, String> errors = new HashMap<>();
+            // Using "combination" key to indicate the error spans multiple fields
+            errors.put("combination", e.getMessage()); 
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors));
         } catch (IllegalArgumentException e) {
             // Catches ID validation errors from ErrorHandler
             return ResponseEntity.badRequest().body(error(e.getMessage()));
@@ -226,7 +239,8 @@ public class ReagentController {
 
     @Operation(summary = "Get multiple reagents by IDs", description = "Retrieve a list of active reagents matching multiple MongoDB IDs.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "List of active reagents retrieved"),
+        @ApiResponse(responseCode = "200", description = "List of active reagents retrieved",
+        content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class))),
         @ApiResponse(responseCode = "400", description = "Invalid or empty list of IDs or invalid ID format")
     })
     @PostMapping("/batch")
