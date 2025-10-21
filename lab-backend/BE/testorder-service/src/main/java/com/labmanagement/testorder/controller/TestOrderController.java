@@ -32,7 +32,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/test-orders")
+@RequestMapping("/test-orders")
 public class TestOrderController {
 
     private final TestOrderService testOrderService;
@@ -77,17 +77,15 @@ public class TestOrderController {
     @Operation(summary = "Get all test orders with search, filter, sort, and pagination")
     @GetMapping
     public ResponseEntity<?> getAllOrders(
-            @RequestParam(required = false) 
-            @Schema(description = "Keyword to search (matches Order Code, Patient Name)") 
-            String search,
+            @RequestParam(required = false) @Schema(description = "Keyword to search (matches Order Code, Patient Name)") String search,
             @RequestParam(required = false, defaultValue = "createdAt") @Schema(description = "Field to sort by", allowableValues = {
                     "orderCode", "patientCode", "patientName", "status", "createdAt" }) String sortBy,
             @RequestParam(required = false, defaultValue = "desc") @Schema(description = "Sort order direction", allowableValues = {
                     "asc", "desc" }) String sortOrder,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date startDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Date endDate,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int limit) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Schema(description = "Filter: start date (yyyy-MM-dd)") Date startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Schema(description = "Filter: start date (yyyy-MM-dd)") Date endDate,
+            @RequestParam(defaultValue = "1") @Schema(description = "Page number (starts from 1)") int page,
+            @RequestParam(defaultValue = "10") @Schema(description = "Number of records per page") int limit) {
         try {
             String userId = "anonymous";
             Page<TestOrderOutputDTO> records = testOrderService.getAllTestOrder(

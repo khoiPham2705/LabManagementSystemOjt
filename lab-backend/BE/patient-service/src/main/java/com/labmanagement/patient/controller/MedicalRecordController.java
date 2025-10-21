@@ -39,20 +39,21 @@ public class MedicalRecordController {
 
         try {
             String userId = "anonymous";
-            MedicalRecord saved = recordService.createRecord(dto, userId);
+            MedicalRecordOutputDTO savedDTO = recordService.createRecord(dto, userId);
 
-            return ResponseEntity.ok(Map.of(
-                    "message", "Medical record created successfully",
-                    "recordId", saved.getId(),
-                    "medicalRecordCode", saved.getMedicalRecordCode(),
-                    "patientCode", saved.getPatientCode(),
-                    "diagnosis", saved.getDiagnosis(),
-                    "visitDate", saved.getVisitDate(),
-                    "createdAt", saved.getCreatedAt()));
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "status", 201,
+                    "message", "New test order created successfully",
+                    "data", savedDTO));
         } catch (ResponseStatusException e) {
-            return handleServiceValidationErrors(e);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
+        } catch (RuntimeException e) {
+
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    "status", 500,
+                    "message", "Failed to create test order: " + e.getMessage()));
         }
     }
 
@@ -88,7 +89,8 @@ public class MedicalRecordController {
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Failed to fetch medical records: " + e.getMessage()));
         }
     }
 
@@ -100,10 +102,10 @@ public class MedicalRecordController {
             String userId = "anonymous";
             MedicalRecordDetailDTO detail = recordService.getDetailedRecord(id, userId);
             return ResponseEntity.ok(detail);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(404).body(Map.of("error", e.getMessage()));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
         }
     }
 
@@ -124,9 +126,13 @@ public class MedicalRecordController {
                     "updatedBy", updated.getUpdatedBy(),
                     "record", updated));
         } catch (ResponseStatusException e) {
-            return handleServiceValidationErrors(e);
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "status", 500,
+                    "message", "Internal error: " + e.getMessage()));
         }
     }
 
@@ -146,57 +152,16 @@ public class MedicalRecordController {
             return ResponseEntity.ok(response);
 
         } catch (ResponseStatusException e) {
-            return handleServiceValidationErrors(e);
+
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Failed to delete medical record: " + e.getMessage()));
+
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "status", 500,
+                    "message", "Internal error: " + e.getMessage()));
         }
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
-        Map<String, String> fieldErrors = ex.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .collect(Collectors.toMap(
-                        err -> err.getField(),
-                        err -> err.getDefaultMessage(),
-                        (a, b) -> a));
-
-        return ResponseEntity.badRequest().body(Map.of(
-                "status", 400,
-                "message", "Validation failed",
-                "errors", fieldErrors));
-    }
-
-    private ResponseEntity<Map<String, Object>> handleServiceValidationErrors(ResponseStatusException ex) {
-        HttpStatus status = (HttpStatus) ex.getStatusCode();
-        String reason = ex.getReason();
-
-        if (reason != null && reason.startsWith("{") && reason.endsWith("}")) {
-            try {
-
-                Map<String, String> errors = Arrays.stream(reason.substring(1, reason.length() - 1).split(", "))
-                        .collect(Collectors.toMap(
-                                s -> s.substring(0, s.indexOf('=')),
-                                s -> s.substring(s.indexOf('=') + 1),
-                                (a, b) -> a));
-
-                return ResponseEntity.status(status).body(Map.of(
-                        "status", status.value(),
-                        "message", "Validation failed (Service Layer)",
-                        "errors", errors));
-            } catch (Exception parseException) {
-
-                return ResponseEntity.status(status).body(Map.of(
-                        "status", status.value(),
-                        "message", reason));
-            }
-        }
-
-        return ResponseEntity.status(status).body(Map.of(
-                "status", status.value(),
-                "message", reason != null ? reason : status.getReasonPhrase()));
-    }
 }
