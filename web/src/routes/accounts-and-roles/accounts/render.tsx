@@ -1,13 +1,11 @@
-import { useState } from "react";
+import UserInfoPanel from "@layouts/slide-panels/user-info";
 
-import CreateUserPanel from "@layouts/slide-panels/create-user";
-
-import { FilterButton, SearchInput } from "@components/search";
+import { SearchInput } from "@components/search";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
 
-import type { T_Page, T_Role, T_UserDetails } from "@services/data/iam/type";
+import type { T_Page, T_RoleBasic, T_UserDetails } from "@services/data/iam/type";
 
 import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel/context";
 import { useRouteData } from "@utils/routes";
@@ -21,20 +19,15 @@ export default function AccountsRender() {
 
   const data = useRouteData<T_Page<T_UserDetails>>();
 
-  const [query, setQuery] = useState("");
-  function handleQuery(e: string) {
-    setQuery(e);
-  }
-
   // useEffect(() => {
   //   const a = alert.show({ message: "Your data has been loaded!", type: "success" });
   //   return () => a.remove();
   // }, []);
 
-  const filtered = data.data.items.filter((item) => {
+  const filtered = data.data.content; /*.filter((item) => {
     const str = JSON.stringify(item).toLowerCase();
     return str.includes(query.toLowerCase());
-  });
+  }); */
 
   function reload() {
     if (data.state === "reloading") return;
@@ -47,19 +40,17 @@ export default function AccountsRender() {
       <div className="p-4 mt-4 flex aictr gap-16 spbtw">
         <div className="flex gap-4 flex-1">
           <div className="flex-1">
-            <SearchInput onValue={handleQuery} />
+            <SearchInput className="max-w-160" onSubmit={reload} />
           </div>
-          <FilterButton />
         </div>
+
         <div>
           <div
             className="p-2 flex aictr gap-4 text-sm"
-            style={{
-              opacity: data.state === "reloading" ? 1 : 0,
-            }}
+            style={{ opacity: data.state === "reloading" ? 1 : 0 }}
           >
             <span className="loading loading-sm"></span>
-            Syncing data with server . . .
+            Loading data from server
           </div>
         </div>
 
@@ -82,26 +73,27 @@ export default function AccountsRender() {
         <MyTable
           renderArr={[...filtered]}
           columns={[
-            {
-              header: "",
-              render(item) {
-                return (
-                  !item.isLocked || (
-                    <Icon
-                      name="lock"
-                      title={`This account is locked (${item.lastLoginFailAt})`}
-                    />
-                  )
-                );
-              },
-              width: "w-5",
-            },
+            // {
+            //   header: "",
+            //   render(item) {
+            //     return (
+            //       !item.isLocked || (
+            //         <Icon
+            //           name="lock"
+            //           title={`This account is locked (${item.lastLoginFailAt})`}
+            //         />
+            //       )
+            //     );
+            //   },
+            //   width: "w-5",
+            // },
             {
               render(item) {
                 return <Role role={item.role} />;
               },
               width: "w-30",
               header: "Role",
+              className: "tactr",
             },
             {
               header: <div className="tactr">Gender</div>,
@@ -182,7 +174,7 @@ export default function AccountsRender() {
       </div>
 
       <SlidePanelWrapper controller={slideProps}>
-        <CreateUserPanel />
+        <UserInfoPanel mode="create" />
       </SlidePanelWrapper>
     </div>
   );
@@ -197,20 +189,20 @@ function Identify({ number }: { number: string }) {
   );
 }
 
-function Role({ role }: { role?: T_Role }) {
+function Role({ role }: { role?: T_RoleBasic }) {
   const colors: Record<string, string | undefined> = {
     ADMIN: "var(--color-error)",
-    "": "var(--color-base-content)",
+    UNASSIGNED: "color-mix(in oklab, var(--color-base-content) 60%, transparent)",
   };
 
   return (
     <div
-      className="flex aictr gap-1 capitalize whitespace-pre-line font-bold"
+      className="capitalize whitespace-pre-line tactr"
       style={{
-        color: colors[role?.roleCode ?? ""],
+        color: colors[role?.code ?? "UNASSIGNED"],
       }}
     >
-      {role?.roleName.toLowerCase() ?? "-"}
+      {role?.name.toLowerCase() ?? "Unassigned"}
     </div>
   );
 }

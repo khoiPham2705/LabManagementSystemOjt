@@ -13,6 +13,7 @@ import type {
   T_RoleDetails,
   T_UserBasic,
   T_UserDetails,
+  T_UserQueryProps,
 } from "./type";
 
 export default class IAMProvider extends StatusableService implements I_IAMProvider {
@@ -61,7 +62,7 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
     // this.authState = "SIGNING_IN";
 
     const { data } = await this.requester.post<{ user: T_UserBasic }>(
-      this.getFullUrl("/login"),
+      this.getFullUrl("/auth/login"),
       body
     );
 
@@ -73,7 +74,7 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
   }
 
   async logout(): Promise<void> {
-    const res = await this.requester.post("/logout");
+    const res = await this.requester.post("/auth/logout");
     this.authState = "NO_AUTH";
     return res.data;
   }
@@ -88,14 +89,14 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
     await sleep(500);
 
     try {
-      const { data } = await this.requester.get<{ user: T_UserBasic }>(
-        this.getFullUrl("/me")
+      const { data } = await this.requester.get<{ data: T_UserBasic }>(
+        this.getFullUrl("/auth/me")
       );
 
       this.authState = "SIGNED_IN";
-      this.user = data.user;
+      this.user = data.data;
 
-      return data.user;
+      return data.data;
     } catch (err) {
       this.authState = "NO_AUTH";
       // console.log(err);
@@ -110,14 +111,23 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
     return res.data;
   }
 
-  async getAllUsers(): Promise<T_Page<T_UserDetails>> {
+  async getAllUsers(props?: T_UserQueryProps) {
+    const { query = "" } = props ?? {};
+
     const res = await this.requester.get<{ data: T_Page<T_UserDetails> }>(
-      "/getAllUser?limit=40"
+      "/users/query",
+      {
+        params: {
+          fullName: query,
+        },
+      }
     );
     return res.data.data;
   }
 
   async getAllRoles() {
+    throw new Error("(503 Service Unavailable) API not yet supported");
+
     const res = await this.requester.get<{ data: T_RoleDetails[] }>("../role");
     return res.data.data;
   }
