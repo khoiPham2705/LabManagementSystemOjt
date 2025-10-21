@@ -27,7 +27,6 @@ public class ReagentInputDTO {
     @Schema(description = "Short description of the reagent", example = "Used for glucose testing")
     private String description;
 
-    @NotBlank(message = "Catalog number is required")
     @Pattern(regexp = "^[A-Za-z0-9-_]+$", message = "Catalog number format is invalid.  Only letters, numbers, hyphens (-), and underscores (_) are allowed.")
     @Schema(description = "Catalog number provided by manufacturer", example = "CAT-0001")
     private String catalogNumber;
@@ -36,7 +35,7 @@ public class ReagentInputDTO {
     @Schema(description = "Manufacturer's name", example = "Roche")
     private String manufacturer;
 
-    @NotBlank(message = "Lot number is required")
+  
     @Pattern(regexp = "^[A-Za-z0-9-_]+$", message = "Lot number format is invalid. Only letters, numbers, hyphens (-), and underscores (_) are allowed.")
     @Schema(description = "Batch/lot number of reagent", example = "LOT-2025-01A")
     private String lotNumber;
