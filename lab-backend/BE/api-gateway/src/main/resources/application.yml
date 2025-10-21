@@ -2,14 +2,24 @@
 server:
   port: 8762 # UPDATED: Standard port for an API Gateway
 
+# JWT Configuration (MUST be same as IAM service)
+jwt:
+  secret: ${JWT_SECRET:supersecret_key_for_jwt_token_generation_must_be_at_least_256_bits}
+  expiration: ${JWT_EXPIRATION:604800000} # 7 days in milliseconds
+  cookie-name: token
+
 # Spring Application Configuration
 spring:
   application:
     name: api-gateway # Service name for Eureka registration
 
-  # Spring Cloud Gateway Routing Configuration 
+  # Spring Cloud Gateway Routing Configuration
   cloud:
     gateway:
+      # Global default filters (applied to all routes)
+      default-filters:
+        - name: AuthenticationFilter # Extract user info from JWT and add to headers
+
       routes:
         # Route 1: Instrument Service
         - id: instrument-service-route
@@ -30,16 +40,16 @@ spring:
         - id: patient-service-route
           uri: lb://patient-service # Load balanced URI using Eureka service ID
           predicates:
-            - Path=/api/patient/** 
+            - Path=/api/patient/**
           filters:
-            - StripPrefix=2 
+            - StripPrefix=2
 
         - id: iam-service-route
           uri: lb://iam-service # Load balanced URI using Eureka service ID
           predicates:
-            - Path=/iam/** 
+            - Path=/api/auth/**, /api/users/**
           filters:
-            - StripPrefix=2 
+            - StripPrefix=0 # Keep full path: /api/auth/login -> /api/auth/login
 
 # Eureka Discovery Client Configuration
 eureka:
