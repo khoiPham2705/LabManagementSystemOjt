@@ -49,24 +49,6 @@ public class InstrumentService implements InstrumentInterface{
         }
     }
 
-    /**
-     * Validates essential fields in the InstrumentInputDTO for creation and update.
-     * Enforces non-empty name, non-empty createdBy, and valid status mode.
-     */
-    private void validateInputDTO(InstrumentInputDTO dto) {
-        if (dto.getName() == null || dto.getName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Instrument name is required.");
-        }
-
-
-        if (dto.getCreatedBy() == null || dto.getCreatedBy().trim().isEmpty()) {
-            throw new IllegalArgumentException("Created By user ID is required.");
-        }
-
-        if (dto.getStatus() != null && !dto.getStatus().trim().isEmpty()) {
-            validateMode(dto.getStatus());
-        }
-    }
 
     // Attach reagent details to the transient field
     private Instrument attachReagents(Instrument instrument, List<Object> reagents) {
@@ -127,10 +109,12 @@ public class InstrumentService implements InstrumentInterface{
     // Create a new instrument
     public InstrumentOutputDTO createInstrument(InstrumentInputDTO input) {
         // Validate core fields: name and createdBy required, status must be valid if provided.
-        validateInputDTO(input);
+        if (input.getStatus() != null && !input.getStatus().trim().isEmpty()) {
+            validateMode(input.getStatus());
+        }
 
         if (instrumentRepository.findByNameAndDeletedIsFalse(input.getName()).isPresent()) {
-            throw new IllegalArgumentException("Instrument with this name already exists");
+            throw new IllegalStateException("Instrument with this name already exists");
         }
 
         // Assign default values if null, ensuring createdBy is handled after validation
@@ -274,14 +258,14 @@ public class InstrumentService implements InstrumentInterface{
         if (instrument == null) return null;
 
 
-        // Name uniqueness check
-        if (!data.getName().equals(instrument.getName())) {
-            if (instrumentRepository.findByNameAndIdNotAndDeletedIsFalse(data.getName(), id).isPresent()) {
-                throw new IllegalArgumentException("Instrument with this name already exists");
+        // Name uniqueness check and update
+        if(StringUtils.hasText(data.getName())) {
+            // Only check uniqueness if the name is being changed
+            if (!data.getName().equals(instrument.getName())) {
+                if (instrumentRepository.findByNameAndIdNotAndDeletedIsFalse(data.getName(), id).isPresent()) {
+                    throw new IllegalStateException("Instrument with this name already exists");
+                }
             }
-        }
-        
-        if(StringUtils.hasText(data.getName())){
             instrument.setName(data.getName().trim());
         }
 
