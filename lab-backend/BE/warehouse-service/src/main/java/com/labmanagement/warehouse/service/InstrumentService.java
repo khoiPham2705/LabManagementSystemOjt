@@ -289,13 +289,13 @@ public class InstrumentService implements InstrumentInterface{
             instrument.setStatus(data.getStatus().trim());
         }
 
-        if (data.getReagentIds() != null) {
-            if (!data.getReagentIds().isEmpty()) ErrorHandler.validateArrayObjectIds(data.getReagentIds(), "reagentIds");
-            instrument.setReagentIds(data.getReagentIds());
+        if (data.getReagentIds() != null && !data.getReagentIds().isEmpty()) {
+        ErrorHandler.validateArrayObjectIds(data.getReagentIds(), "reagentIds");
+        instrument.setReagentIds(data.getReagentIds());
         }
 
-        if (data.getConfigurations() != null) {
-            if (!data.getConfigurations().isEmpty()) ErrorHandler.validateArrayObjectIds(data.getConfigurations(), "configurations");
+        if (data.getConfigurations() != null && !data.getConfigurations().isEmpty()) {
+            ErrorHandler.validateArrayObjectIds(data.getConfigurations(), "configurations");
             instrument.setConfigurations(data.getConfigurations());
         }
         
