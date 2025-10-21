@@ -13,10 +13,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.FieldError; 
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
-
+import jakarta.validation.Valid;
 
 import java.util.List;
+import java.util.Map; 
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/instruments")
@@ -25,6 +29,35 @@ import java.util.List;
 public class InstrumentController {
 
     private final InstrumentService instrumentService;
+    private static record StructuredErrorResponse(String message, Map<String, String> errors) {} 
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public StructuredErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
+    Map<String, String> errors = new HashMap<>();
+ 
+    ex.getBindingResult().getAllErrors().forEach(error -> {
+    if (error instanceof FieldError fieldError) {
+        errors.put(fieldError.getField(), fieldError.getDefaultMessage());
+    } else {
+        errors.put(error.getObjectName(), error.getDefaultMessage());
+    }
+    });
+ 
+    return new StructuredErrorResponse("Validation failed", errors);
+    }
+
+    //Response Models
+    private record ErrorResponse(String message) {}
+    private record SuccessResponse(String message) {}
+    private record ModeChangeRequest(String mode, String reason, String userId) {}
+
+    private ErrorResponse error(String msg) {
+        return new ErrorResponse(msg);
+    }
+
+    private SuccessResponse success(String msg) {
+        return new SuccessResponse(msg);
+    }
 
     // CREATE
     @Operation(summary = "Create a new instrument", description = "Create and store a new instrument in the database.")
@@ -44,20 +77,23 @@ public class InstrumentController {
         ),
     })
     @PostMapping
-    public ResponseEntity<?> createInstrument(@RequestBody InstrumentInputDTO instrumentInputDTO) {
+    public ResponseEntity<?> createInstrument(@Valid @RequestBody InstrumentInputDTO instrumentInputDTO) {
             if (instrumentInputDTO == null) {
             return ResponseEntity.badRequest().body(error("Request body cannot be empty. Please provide instrument data."));
         }
         try {
-            InstrumentOutputDTO saved = instrumentService.createInstrument(instrumentInputDTO);
-            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-         } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Instrument with this name already exists")) {
-                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
-            }
-
+            InstrumentOutputDTO createdInstrument = instrumentService.createInstrument(instrumentInputDTO);
+            return new ResponseEntity<>(createdInstrument, HttpStatus.CREATED);
+        }catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(error(e.getMessage()));
-         }
+        }catch (IllegalStateException e){
+    Map<String, String> errors = new HashMap<>();
+     errors.put("name", e.getMessage()); 
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors));
+    } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(error("Failed to create instrument: " + e.getMessage()));
+        }
     }
 
     //READ BY ID
@@ -141,13 +177,16 @@ public class InstrumentController {
                  return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Instrument not found"));
              }
              return ResponseEntity.ok(updated);
-         } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Instrument with this name already exists")) {
-                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
-            }
-            // Catches validation errors like "Invalid ID format" or missing 'createdBy'
+         }  catch (IllegalArgumentException e) {
+            // Catches validation errors like "Invalid ID format" or "Invalid status"
             return ResponseEntity.badRequest().body(error(e.getMessage()));
-         }
+        }catch (IllegalStateException e){
+    Map<String, String> errors = new HashMap<>();
+     errors.put("name", e.getMessage()); 
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors));
+    } catch (Exception e) {
+             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error(e.getMessage()));
+        }
     }
 
     //MODE CHANGE
@@ -203,16 +242,5 @@ public class InstrumentController {
         }
     }
 
-    //Response Models
-    private record ErrorResponse(String message) {}
-    private record SuccessResponse(String message) {}
-    private record ModeChangeRequest(String mode, String reason, String userId) {}
 
-    private ErrorResponse error(String msg) {
-        return new ErrorResponse(msg);
-    }
-
-    private SuccessResponse success(String msg) {
-        return new SuccessResponse(msg);
-    }
 }

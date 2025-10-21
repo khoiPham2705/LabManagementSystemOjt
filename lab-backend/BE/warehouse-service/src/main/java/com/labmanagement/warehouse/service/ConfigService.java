@@ -36,21 +36,13 @@ public class ConfigService implements ConfigInterface{
     // -----------------------------
     @Transactional
     public ConfigOutputDTO createConfig(ConfigInputDTO input) {
-        if (input.getName() == null || input.getName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Config name cannot be empty.");
-        }
+
         
         // Checks for existing non-deleted config by name (Requires existsByNameAndIsDeletedFalse in Repository)
         if (configRepository.existsByNameAndIsDeletedFalse(input.getName())) { 
-            throw new IllegalArgumentException("Configuration with this name already exists");
+            throw new IllegalStateException("Configuration with this name already exists");
         }
         
-        if (input.getDescription() == null || input.getDescription().trim().isEmpty()) {
-            throw new IllegalArgumentException("Config description cannot be empty.");
-        }
-        if (input.getValue() == null || input.getValue().trim().isEmpty()) {
-            throw new IllegalArgumentException("Config value cannot be empty.");
-        }
 
         Config config = new Config();
         config.setName(input.getName());
@@ -117,10 +109,21 @@ public class ConfigService implements ConfigInterface{
         String newName = input.getName();
         String newDescription = input.getDescription();
         String newValue = input.getValue();
+if (StringUtils.hasText(newName)) {
+    String trimmedName = newName.trim();
+    
 
-        if (StringUtils.hasText(newName)) {
-            existing.setName(newName.trim());
+    if (!trimmedName.equalsIgnoreCase(existing.getName())) {
+        
+
+        if (configRepository.existsByNameAndIsDeletedFalseAndIdNot(trimmedName, id)) {
+            throw new IllegalStateException("Configuration with this name already exists");
         }
+        
+
+        existing.setName(trimmedName);
+    }
+}
         if (StringUtils.hasText(newDescription)) {
             existing.setDescription(newDescription.trim());
         }
@@ -128,18 +131,14 @@ public class ConfigService implements ConfigInterface{
             existing.setValue(newValue.trim());
         }
 
-        if (!newName.equals(existing.getName())) {
-            // Checks for name conflicts with other non-deleted configs
-            if (configRepository.existsByNameAndIsDeletedFalseAndIdNot(newName, id)) {
-                throw new IllegalArgumentException("Configuration with this name already exists");
-            }
-        }
+
 
 
 
         Config updated = configRepository.save(existing);
         return mapToDTO(updated);
     }
+
 
     // -----------------------------
     // Delete configuration by ID (Soft Delete)

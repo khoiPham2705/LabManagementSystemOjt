@@ -17,8 +17,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import jakarta.validation.Valid;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/configs")
@@ -28,27 +33,69 @@ public class ConfigController {
      @Autowired
      private ConfigService configService;
 
+    private record ErrorResponse(String message) {}
+    private record SuccessResponse(String message) {}
+
+    private ErrorResponse error(String msg) {
+        return new ErrorResponse(msg);
+    }
+    private static record StructuredErrorResponse(String message, Map<String, String> errors) {} 
+
+    private SuccessResponse success(String msg) {
+        return new SuccessResponse(msg);
+    }
+
+    public static class IdRequest {
+        @ArraySchema(schema = @Schema(implementation = String.class),
+                arraySchema = @Schema(description = "List of configuration IDs to retrieve", example = "[\"651234abcd1234abcd5678ef\", \"651234abcd1234abcd5678fg\"]"))
+        private List<String> ids;
+
+        public List<String> getIds() { return ids; }
+        public void setIds(List<String> ids) { this.ids = ids; }
+    }
+
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public StructuredErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
+    Map<String, String> errors = new HashMap<>();
+ 
+    ex.getBindingResult().getAllErrors().forEach(error -> {
+    if (error instanceof FieldError fieldError) {
+        errors.put(fieldError.getField(), fieldError.getDefaultMessage());
+    } else {
+        errors.put(error.getObjectName(), error.getDefaultMessage());
+    }
+    });
+ 
+    return new StructuredErrorResponse("Validation failed", errors);
+    }
+
+
     // CREATE
     @Operation(summary = "Create a new configuration", description = "Add a new configuration record to the database.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Configuration created successfully",
                     content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class))),
-            @ApiResponse(responseCode = "400", description = "Invalid input data or duplicate name")
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "409", description = "Duplicate field")
     })
     @PostMapping
-    public ResponseEntity<?> createConfig(@RequestBody ConfigInputDTO input) {
+    public ResponseEntity<?> createConfig(@Valid @RequestBody ConfigInputDTO input) {
         try {
             ConfigOutputDTO output = configService.createConfig(input);
             return ResponseEntity.status(HttpStatus.CREATED).body(output);
         } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Configuration with this name already exists")) {
-                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
-            }
-
             return ResponseEntity.badRequest().body(error(e.getMessage()));
-        }
+        }catch (IllegalStateException e){
+    Map<String, String> errors = new HashMap<>();
+        // Map the conflict back to the specific field for structured error reporting
+     errors.put("name", e.getMessage()); 
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors));
+    }catch (Exception e) {
+     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+    .body(error("Failed to retrieve configuration: " + e.getMessage()));
     }
-
+    }
     // READ ALL
     @Operation(summary = "Get all configurations", description = "Retrieve all configuration records from the database.")
     @ApiResponses({
@@ -112,7 +159,8 @@ public class ConfigController {
             @ApiResponse(responseCode = "200", description = "Configuration updated successfully",
                     content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class))),
             @ApiResponse(responseCode = "400", description = "Invalid input data, ID format, or duplicate name"),
-            @ApiResponse(responseCode = "404", description = "Configuration not found")
+            @ApiResponse(responseCode = "404", description = "Configuration not found"),
+            @ApiResponse(responseCode = "409", description = "Duplicate field")
     })
     @PatchMapping("/{id}")
     public ResponseEntity<?> updateConfig(@PathVariable String id, @RequestBody ConfigUpdateInputDTO input) {
@@ -123,11 +171,15 @@ public class ConfigController {
             }
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
-            if (e.getMessage().contains("Configuration with this name already exists")) {
-                 return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage())); 
-            }
             return ResponseEntity.badRequest().body(error("Invalid instrument ID or data: " + e.getMessage()));
-        }
+        } catch (IllegalStateException e) { // Catches the 'Configuration with this name already exists' exception thrown by the Service
+                Map<String, String> errors = new HashMap<>();
+                 errors.put("name", e.getMessage()); 
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors)); 
+            }catch (Exception e) {
+     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+    .body(error("Failed to retrieve configuration: " + e.getMessage()));
+    }
     }
 
     // DELETE
@@ -174,26 +226,6 @@ public class ConfigController {
         }
     }
 
-    // -----------------------------
-    // Helper methods
-    // -----------------------------
-    private record ErrorResponse(String message) {}
-    private record SuccessResponse(String message) {}
 
-    private ErrorResponse error(String msg) {
-        return new ErrorResponse(msg);
-    }
 
-    private SuccessResponse success(String msg) {
-        return new SuccessResponse(msg);
-    }
-
-    public static class IdRequest {
-        @ArraySchema(schema = @Schema(implementation = String.class),
-                arraySchema = @Schema(description = "List of configuration IDs to retrieve", example = "[\"651234abcd1234abcd5678ef\", \"651234abcd1234abcd5678fg\"]"))
-        private List<String> ids;
-
-        public List<String> getIds() { return ids; }
-        public void setIds(List<String> ids) { this.ids = ids; }
-    }
 }
