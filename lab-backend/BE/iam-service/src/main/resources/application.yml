@@ -58,15 +58,15 @@ logging:
 # Eureka Configuration
 eureka:
   client:
-    enabled: true
-    register-with-eureka: true
-    fetch-registry: true
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
 
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
-  instance:
-    # Recommended: Defines a unique instance ID for this service in Eureka
-    instance-id: ${spring.application.name}:${server.port}
+  #   service-url:
+  #     defaultZone: http://localhost:8761/eureka/
+  # instance:
+  #   # Recommended: Defines a unique instance ID for this service in Eureka
+  #   instance-id: ${spring.application.name}:${server.port}
 
 # Swagger/OpenAPI Configuration
 springdoc:
