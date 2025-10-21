@@ -11,14 +11,13 @@ import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -34,31 +33,41 @@ public class PatientController {
     @Operation(summary = "Create new patient", description = "Add a new patient record to the database.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Patient created successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid input data")
+            @ApiResponse(responseCode = "400", description = "Invalid input data"),
+            @ApiResponse(responseCode = "409", description = "Email already exists")
     })
     @PostMapping
     public ResponseEntity<?> createPatient(@Valid @RequestBody PatientInputDTO dto) {
         try {
-            Patient saved = patientService.createPatient(dto);
+
+            PatientOutputDTO savedDTO = patientService.createPatient(dto);
+
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                     "status", 201,
                     "message", "Patient created successfully",
-                    "data", saved));
-        } catch (DuplicateKeyException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(error(e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error("Failed to create patient: " + e.getMessage()));
+                    "data", savedDTO));
+
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
+        } catch (RuntimeException e) {
+
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    "status", 500,
+                    "message", "Failed to create test order: " + e.getMessage()));
         }
     }
 
     @Operation(summary = "Get all patients", description = "Fetch all patients from the database.")
     @GetMapping
-    public ResponseEntity<?> getPatients() {
+    public ResponseEntity<?> getAllPatients() {
         try {
             List<PatientOutputDTO> patients = patientService.getAllPatients();
             return ResponseEntity.ok(patients);
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(error("Failed to fetch patients: " + e.getMessage()));
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Failed to fetch patients: " + e.getMessage()));
         }
     }
 
@@ -68,13 +77,25 @@ public class PatientController {
         try {
             String userId = "anonymous";
             PatientOutputDTO patient = patientService.getPatientById(id, userId);
-            if (patient == null)
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Patient not found"));
+
             return ResponseEntity.ok(patient);
-        } catch (IllegalArgumentException | InvalidDataAccessApiUsageException e) {
-            return ResponseEntity.badRequest().body(error("Invalid patient ID"));
+
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(error(e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
+        }
+    }
+
+    @Operation(summary = "Get patient details by Patient Code", description = "Retrieves patient details using the human-readable code (e.g., PAT-0001).")
+    @GetMapping("/code/{code}")
+    public ResponseEntity<PatientOutputDTO> getPatientByCode(@PathVariable String code) {
+        try {
+            PatientOutputDTO patient = patientService.getPatientByCode(code);
+            return ResponseEntity.ok(patient);
+        } catch (ResponseStatusException e) {
+
+            return ResponseEntity.status(e.getStatusCode()).body(null);
         }
     }
 
@@ -85,99 +106,89 @@ public class PatientController {
             @Valid @RequestBody PatientUpdateDTO dto) {
 
         try {
-            Patient updated = patientService.updatePatient(id, dto);
-            if (updated == null)
-                return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(error("Patient not found"));
+
+            Patient updatedPatientEntity = patientService.updatePatient(id, dto);
+
+            PatientOutputDTO updatedDTO = convertPatientEntityToOutputDTO(updatedPatientEntity); // Sử dụng hàm chuyển
+                                                                                                 // đổi
 
             return ResponseEntity.ok(Map.of(
                     "status", 200,
                     "message", "Patient updated successfully",
-                    "data", updated));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error(e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(error("Failed to update patient: " + e.getMessage()));
-        }
-    }
+                    "data", updatedDTO));
 
-    @Operation(summary = "Get next patient code")
-    @GetMapping("/next-code")
-    public ResponseEntity<?> getNextPatientCode() {
-        try {
-            String nextCode = patientService.generateNextPatientCode();
-            return ResponseEntity.ok(Map.of("NextCode", nextCode));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(Map.of("error", e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "status", 500,
+                    "message", "Internal error: " + e.getMessage()));
         }
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Soft delete a patient by ID")
-    public ResponseEntity<String> softDeletePatient(@PathVariable String id) {
-        patientService.softDeletePatient(id, null);
-        return ResponseEntity.ok("Patient soft deleted successfully");
-    }
-
-    @Operation(summary = "Get patient details by Patient Code", description = "Retrieves patient details using the human-readable code (e.g., PAT-0001).")
-    @GetMapping("/code/{code}") 
-    public ResponseEntity<PatientOutputDTO> getPatientByCode(@PathVariable String code) {
+    public ResponseEntity<Map<String, Object>> softDeletePatient(@PathVariable String id) {
         try {
-            PatientOutputDTO patient = patientService.getPatientByCode(code);
-            return ResponseEntity.ok(patient);
+
+            patientService.softDeletePatient(id, null);
+
+            return ResponseEntity.ok(Map.of("status", 200, "message", "Patient soft deleted successfully"));
+
         } catch (ResponseStatusException e) {
-    
-            return ResponseEntity.status(e.getStatusCode()).body(null);
+
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
+        } catch (Exception e) {
+
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "status", 500,
+                    "message", "Internal error: " + e.getMessage()));
         }
     }
 
-    // ---- Helper response wrappers ----
-    private static record ErrorResponse(String message) {
+    private PatientOutputDTO convertPatientEntityToOutputDTO(Patient patient) {
+
+        return patientService.getPatientById(patient.getId(), "system");
     }
 
-    private static record SuccessResponse(String message) {
-    }
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleServiceValidationErrors(ResponseStatusException ex) {
+        HttpStatus status = (HttpStatus) ex.getStatusCode();
+        String reason = ex.getReason();
 
-    private ErrorResponse error(String msg) {
-        return new ErrorResponse(msg);
-    }
+        
+        if (reason != null && reason.startsWith("{") && reason.endsWith("}")) {
+            try {
+           
+                Map<String, String> errors = Arrays.stream(reason.substring(1, reason.length() - 1).split(", "))
+                        .map(s -> s.split("=", 2)) 
+                        .collect(Collectors.toMap(
+                                a -> a[0].trim(),
+                                a -> a.length > 1 ? a[1].trim() : "",
+                                (a, b) -> a));
 
-    private SuccessResponse success(String msg) {
-        return new SuccessResponse(msg);
-    }
-
-    // ---- Validation and duplicate key error handling ----
-
-    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ResponseEntity<?> handleHttpMessageNotReadable(
-            org.springframework.http.converter.HttpMessageNotReadableException ex) {
-
-        Throwable cause = ex.getCause();
-        if (cause instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException invalidFormatEx) {
-            String fieldName = "unknown";
-            if (invalidFormatEx.getPath() != null && !invalidFormatEx.getPath().isEmpty()) {
-                fieldName = invalidFormatEx.getPath().get(0).getFieldName();
+                return ResponseEntity.status(status).body(Map.of(
+                        "status", status.value(),
+                        "message", "Validation failed (Service Layer)",
+                        "errors", errors)); 
+            } catch (Exception parseException) {
+             
+                return ResponseEntity.status(status).body(Map.of(
+                        "status", status.value(),
+                        "message", reason));
             }
-
-            String message;
-            if ("dateOfBirth".equals(fieldName)) {
-                message = "Invalid date of birth, please use format yyyy-MM-dd";
-            } else {
-                message = String.format(
-                        "Invalid date format for field '%s'. Expected format: yyyy-MM-dd", fieldName);
-            }
-
-            return ResponseEntity.badRequest().body(Map.of(
-                    "status", 400,
-                    "message", message));
         }
 
-        return ResponseEntity.badRequest().body(Map.of(
-                "status", 400,
-                "message", "Invalid request body format: " + ex.getMessage()));
+   
+        return ResponseEntity.status(status).body(Map.of(
+                "status", status.value(),
+                "message", reason != null ? reason : status.getReasonPhrase()));
     }
+
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -192,29 +203,36 @@ public class PatientController {
 
         return ResponseEntity.badRequest().body(Map.of(
                 "status", 400,
-                "message", "Validation failed",
+                "message", "Validation failed ",
                 "errors", fieldErrors));
     }
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<?> handleHttpMessageNotReadable(
+            org.springframework.http.converter.HttpMessageNotReadableException ex) {
 
-    @ExceptionHandler(DuplicateKeyException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public ResponseEntity<?> handleDuplicateKey(DuplicateKeyException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
-                "status", 409,
-                "message", ex.getMessage()));
-    }
+        Throwable cause = ex.getCause();
+ 
+        if (cause instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException invalidFormatEx) {
+            
+ 
+            String fieldName = "unknown";
+            if (invalidFormatEx.getPath() != null && !invalidFormatEx.getPath().isEmpty()) {
+                fieldName = invalidFormatEx.getPath().get(0).getFieldName();
+            }
 
-    @ExceptionHandler(RuntimeException.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ResponseEntity<?> handleRuntimeException(RuntimeException ex) {
-        if (ex.getMessage() != null && ex.getMessage().contains("Patient not found")) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                    "status", 404,
-                    "message", ex.getMessage()));
+       
+            String message = String.format("Invalid format for field '%s'. Expected format: yyyy-MM-dd", fieldName);
+
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", 400,
+                    "message", message));
         }
-        return ResponseEntity.internalServerError().body(Map.of(
-                "status", 500,
-                "message", "Unexpected error: " + ex.getMessage()));
+
+    
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400,
+                "message", "Invalid request body format or missing required fields."));
     }
 
 }

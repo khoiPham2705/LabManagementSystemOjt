@@ -3,23 +3,36 @@ package com.labmanagement.testorder.controller;
 import com.labmanagement.testorder.service.TestOrderService;
 import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
+import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.model.TestOrder;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
+
+import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Date;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/test-orders")
+@RequestMapping("/test-orders")
 public class TestOrderController {
 
     private final TestOrderService testOrderService;
@@ -28,7 +41,8 @@ public class TestOrderController {
         this.testOrderService = testOrderService;
     }
 
-    @Operation(summary = "Create a new patient's test order (3.5.1.3)")
+    // CREATE
+    @Operation(summary = "Create a new patient's test order ")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Test order created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid input data or business rule violation"),
@@ -37,28 +51,141 @@ public class TestOrderController {
     @PostMapping
     public ResponseEntity<?> createTestOrder(@Valid @RequestBody TestOrderInputDTO dto) {
         try {
-            String userId = "anonymous"; 
+            String userId = "anonymous";
             TestOrderOutputDTO savedDTO = testOrderService.createTestOrder(dto, userId);
 
-       
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                     "status", 201,
                     "message", "New test order created successfully",
-                    "data", savedDTO)); 
+                    "data", savedDTO));
 
         } catch (ResponseStatusException e) {
-     
+
             return ResponseEntity.status(e.getStatusCode()).body(Map.of(
-                "status", e.getStatusCode().value(),
-                "message", e.getReason()
-            ));
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
 
         } catch (RuntimeException e) {
-      
+
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                "status", 500,
-                "message", "Failed to create test order: " + e.getMessage()
-            ));
+                    "status", 500,
+                    "message", "Failed to create test order: " + e.getMessage()));
+        }
+    }
+
+    // GET ALL
+    @Operation(summary = "Get all test orders with search, filter, sort, and pagination")
+    @GetMapping
+    public ResponseEntity<?> getAllOrders(
+            @RequestParam(required = false) @Schema(description = "Keyword to search (matches Order Code, Patient Name)") String search,
+            @RequestParam(required = false, defaultValue = "createdAt") @Schema(description = "Field to sort by", allowableValues = {
+                    "orderCode", "patientCode", "patientName", "status", "createdAt" }) String sortBy,
+            @RequestParam(required = false, defaultValue = "desc") @Schema(description = "Sort order direction", allowableValues = {
+                    "asc", "desc" }) String sortOrder,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Schema(description = "Filter: start date (yyyy-MM-dd)") Date startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Schema(description = "Filter: start date (yyyy-MM-dd)") Date endDate,
+            @RequestParam(defaultValue = "1") @Schema(description = "Page number (starts from 1)") int page,
+            @RequestParam(defaultValue = "10") @Schema(description = "Number of records per page") int limit) {
+        try {
+            String userId = "anonymous";
+            Page<TestOrderOutputDTO> records = testOrderService.getAllTestOrder(
+                    search, sortBy, sortOrder, startDate, endDate, page, limit, userId);
+
+            if (records.isEmpty()) {
+
+                return ResponseEntity.ok(Map.of("message", "No Data", "records", new ArrayList<>()));
+            }
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("page", page);
+            response.put("limit", limit);
+            response.put("total", records.getTotalElements());
+            response.put("records", records.getContent());
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", "Failed to fetch orders: " + e.getMessage()));
+        }
+    }
+
+    // GET DETAIL
+    @Operation(summary = "View detailed patient's test order by ID ")
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getDetailedOrder(@PathVariable String id) {
+        try {
+            String userId = "anonymous";
+            TestOrderOutputDTO detail = testOrderService.getDetailedTestOrder(id, userId);
+
+            return ResponseEntity.ok(Map.of("data", detail));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
+        }
+    }
+
+    // PATCH - UPDATE
+    @Operation(summary = "Modify patient's test order details ")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Order updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid input or no changes detected"),
+            @ApiResponse(responseCode = "404", description = "Test order not found")
+    })
+    @PatchMapping("/{id}")
+    public ResponseEntity<?> modifyTestOrder(
+            @PathVariable String id,
+            @Valid @RequestBody TestOrderUpdateDTO dto) {
+
+        try {
+            String userId = "anonymous";
+
+            TestOrderOutputDTO updatedDTO = testOrderService.modifyTestOrder(id, dto, userId);
+
+            return ResponseEntity.ok(Map.of(
+                    "status", 200,
+                    "message", "Test order updated successfully",
+                    "data", updatedDTO));
+
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "status", 500,
+                    "message", "Internal error: " + e.getMessage()));
+        }
+    }
+
+    // DELETE (SOFT DELETE)
+    @Operation(summary = "Delete (Soft Delete) a test order by ID ")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Order deleted successfully"),
+            @ApiResponse(responseCode = "404", description = "Test order not found"),
+            @ApiResponse(responseCode = "409", description = "Test order already deleted")
+    })
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, Object>> deleteTestOrder(@PathVariable String id) {
+        try {
+            String userId = "anonymous";
+
+            testOrderService.deleteTestOrder(id, userId);
+
+            return ResponseEntity.ok(Map.of(
+                    "status", 200,
+                    "message", "Test order soft-deleted successfully"));
+
+        } catch (ResponseStatusException e) {
+
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                    "status", e.getStatusCode().value(),
+                    "message", e.getReason()));
+        } catch (Exception e) {
+
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "status", 500,
+                    "message", "Internal error: " + e.getMessage()));
         }
     }
 }
