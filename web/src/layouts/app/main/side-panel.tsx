@@ -13,7 +13,7 @@ const items = [
   { icon: "medical_information", name: "Medical Records", path: "/medical_records" },
   { icon: "fax", name: "Instruments & Devices", path: "/instruments" },
   { icon: "lab_panel", name: "Reagents", path: "/reagents" },
-  { icon: "user_attributes", name: "Accounts & Roles", path: "/accounts" },
+  { icon: "user_attributes", name: "Accounts & Roles", path: "/accounts_and_roles" },
   { icon: "monitor_heart", name: "System Monitor", path: "/monitor" },
 ];
 

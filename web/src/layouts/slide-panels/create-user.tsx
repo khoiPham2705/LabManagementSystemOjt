@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { AxiosError } from "axios";
 
 import SlidePanelHeader from "@components/slide-panels/sp-header";
@@ -15,6 +16,8 @@ import { useCreateUserForm } from "@hooks/forms";
 import { parseErrorMessage } from "@utils/parsers";
 import { useSlidePanel } from "@utils/slide-panel/context";
 import { useRouteData } from "@utils/routes";
+
+import type { T_RoleDetails } from "@services/data/iam/type";
 
 function getResError(error: any) {
   if (error instanceof AxiosError) {
@@ -36,6 +39,8 @@ export default function CreateUserPanel() {
 
   const toaster = useToaster();
   const { auth } = useAppData();
+
+  const [roles, setRoles] = useState<T_RoleDetails[]>([]);
 
   const form = useCreateUserForm({
     async handleSubmit(value) {
@@ -59,6 +64,14 @@ export default function CreateUserPanel() {
       }
     },
   });
+
+  useEffect(() => {
+    auth.getAllRoles().then((roles) => {
+      setRoles(roles);
+    });
+
+    return () => {};
+  }, []);
 
   async function submitPressed() {
     // console.log("Submitting info . . .");
@@ -129,7 +142,7 @@ export default function CreateUserPanel() {
         <Select
           {...form.register("role")}
           label="User Role"
-          options={[{ value: "68dcec96ab506cfea0d7f52e", name: "Administrator" }]}
+          options={roles.map((r) => ({ value: r._id, name: r.roleName }))}
         />
 
         <Input

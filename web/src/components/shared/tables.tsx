@@ -303,7 +303,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
             }
 
             if (AIs.isActive(rowIndex)) {
-              classModifier.push("bg-primary/30! active");
+              classModifier.push("bg-primary/30!");
             }
 
             classModifier.push(rowRadius[rowIndex] ?? "");
