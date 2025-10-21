@@ -1,6 +1,5 @@
 package com.labmanagement.gateway.filter;
 
-import com.labmanagement.gateway.util.JwtUtil;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
 import org.springframework.http.HttpCookie;
@@ -9,7 +8,8 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MultiValueMap;
-import reactor.core.publisher.Mono;
+
+import com.labmanagement.gateway.util.JwtUtil;
 
 /**
  * Gateway filter to extract user info from JWT cookie and add to request headers

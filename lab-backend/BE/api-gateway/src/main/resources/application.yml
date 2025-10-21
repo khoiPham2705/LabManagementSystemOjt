@@ -13,13 +13,13 @@ spring:
   application:
     name: api-gateway # Service name for Eureka registration
 
-  # Spring Cloud Gateway Routing Configuration 
+  # Spring Cloud Gateway Routing Configuration
   cloud:
     gateway:
       # Global default filters (applied to all routes)
       default-filters:
         - name: AuthenticationFilter # Extract user info from JWT and add to headers
-      
+
       routes:
         # Route 1: Instrument Service
         - id: instrument-service-route
@@ -40,16 +40,16 @@ spring:
         - id: patient-service-route
           uri: lb://patient-service # Load balanced URI using Eureka service ID
           predicates:
-            - Path=/api/patient/** 
+            - Path=/api/patient/**
           filters:
-            - StripPrefix=2 
+            - StripPrefix=2
 
         - id: iam-service-route
           uri: lb://iam-service # Load balanced URI using Eureka service ID
           predicates:
-            - Path=/api/auth/**, /api/users/** 
+            - Path=/api/auth/**, /api/users/**
           filters:
-            - StripPrefix=0 # Keep full path: /api/auth/login -> /api/auth/login 
+            - StripPrefix=0 # Keep full path: /api/auth/login -> /api/auth/login
 
 # Eureka Discovery Client Configuration
 eureka:
