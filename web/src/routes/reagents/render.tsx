@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import { FilterButton, SearchInput } from "@components/search";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
@@ -11,11 +9,6 @@ import { useRouteData } from "@utils/routes";
 export function ReagentsRender() {
   const data = useRouteData<T_ReagentInfo[]>();
 
-  const [query, setQuery] = useState("");
-  function handleQuery(e: string) {
-    setQuery(e);
-  }
-
   function reload() {
     data.reload(true);
   }
@@ -25,7 +18,7 @@ export function ReagentsRender() {
       <div className="p-4 mt-4 flex aictr gap-16 spbtw">
         <div className="flex gap-4 flex-1">
           <div className="flex-1">
-            <SearchInput onValue={handleQuery} />
+            <SearchInput />
           </div>
           <FilterButton />
         </div>
