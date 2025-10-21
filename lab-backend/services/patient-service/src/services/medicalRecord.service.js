@@ -96,15 +96,9 @@ export const getAllRecordsService = async ({
     // set sort 
     // 1 = asc -1 = desc
     const sortDir = sortOrder === "asc" ? 1 : -1;
-    let sortQuery = {};
+    let sortQuery = { [sortBy]: sortDir };
 
-    if (sortBy === "name") {
-        sortQuery = { "patientId.fullName": sortDir };
-    } else if (sortBy === "age") {
-        sortQuery = { "patientId.dateOfBirth": sortDir };
-    } else {
-        sortQuery[sortBy] = sortDir;
-    }
+    
 
     //  Query DB
     const records = await MedicalRecord.find(query)

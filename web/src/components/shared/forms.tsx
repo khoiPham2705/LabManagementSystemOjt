@@ -1,5 +1,5 @@
 import { Icon } from "@components/icons/google";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 type T_FieldValidData = Record<string, any>;
 

@@ -9,6 +9,7 @@ import { DataProvider } from "@services/data/index";
 import { AppHeaderProvider } from "@utils/header";
 
 import AppSettings from "./settings";
+import { AlertBannerProvider } from "@components/alert-banner/context";
 
 const labProvider = new DataProvider();
 
@@ -26,9 +27,11 @@ export default function AppProviderWrapper(props: React.PropsWithChildren) {
     <BrowserRouter>
       <AppSettingsProvider settings={AppSettings}>
         <AppHeaderProvider info={AppHeader}>
-          <AppDataProvider provider={labProvider}>
-            <ToasterProvider>{props.children}</ToasterProvider>
-          </AppDataProvider>
+          <AlertBannerProvider>
+            <AppDataProvider provider={labProvider}>
+              <ToasterProvider>{props.children}</ToasterProvider>
+            </AppDataProvider>
+          </AlertBannerProvider>
         </AppHeaderProvider>
       </AppSettingsProvider>
     </BrowserRouter>
