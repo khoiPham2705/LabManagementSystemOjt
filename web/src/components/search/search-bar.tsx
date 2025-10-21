@@ -53,7 +53,10 @@ export default function SearchInput(props: T_SearchInputProps) {
     onSubmit(query);
   }
 
-  const clear = () => setLocal("");
+  function clear() {
+    handleSubmit();
+    setLocal("");
+  }
 
   const CLSS = [
     "bg-base-100 outline-2 outline-base-content/20 flex aictr overflow-visible rounded-box",
