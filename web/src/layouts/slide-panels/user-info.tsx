@@ -9,13 +9,14 @@ import { Input } from "@components/shared/inputs";
 import { Icon } from "@components/icons/google";
 
 import { useAppData } from "@services/data/context";
-import type { T_RoleDetails } from "@services/data/iam/type";
 
 import { useCreateUserForm } from "@hooks/forms";
 
-import { useSlidePanel } from "@utils/slide-panel/context";
 import { parseErrorMessage } from "@utils/parsers";
+import { useSlidePanel } from "@utils/slide-panel/context";
 import { useRouteData } from "@utils/routes";
+
+import type { T_RoleDetails } from "@services/data/iam/type";
 
 function getResError(error: any) {
   if (error instanceof AxiosError) {
