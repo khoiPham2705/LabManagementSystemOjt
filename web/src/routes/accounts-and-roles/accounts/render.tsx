@@ -12,9 +12,11 @@ import { useRouteData } from "@utils/routes";
 import { parsePhoneNum } from "@utils/parsers";
 
 import { calculateAge, format } from "./utils";
+import { useNavigate } from "react-router";
 
 export default function AccountsRender() {
   // const alert = useAlertBanner();
+  const navigate = useNavigate();
   const slideProps = useSlideProps();
 
   const data = useRouteData<T_Page<T_UserDetails>>();
@@ -73,36 +75,12 @@ export default function AccountsRender() {
         <MyTable
           renderArr={[...filtered]}
           columns={[
-            // {
-            //   header: "",
-            //   render(item) {
-            //     return (
-            //       !item.isLocked || (
-            //         <Icon
-            //           name="lock"
-            //           title={`This account is locked (${item.lastLoginFailAt})`}
-            //         />
-            //       )
-            //     );
-            //   },
-            //   width: "w-5",
-            // },
             {
               render(item) {
                 return <Role role={item.role} />;
               },
-              width: "w-30",
+              width: "w-46",
               header: "Role",
-              className: "tactr",
-            },
-            {
-              header: <div className="tactr">Gender</div>,
-              render: (item) => (
-                <div className="capitalize tactr">
-                  {item.gender.toLowerCase() || "Unknown"}
-                </div>
-              ),
-              width: "w-20",
             },
             {
               header: "Full Name",
@@ -115,6 +93,15 @@ export default function AccountsRender() {
                 </div>
               ),
               width: "auto",
+            },
+            {
+              header: <div className="tactr">Gender</div>,
+              render: (item) => (
+                <div className="capitalize tactr">
+                  {item.gender.toLowerCase() || "Unknown"}
+                </div>
+              ),
+              width: "w-26",
             },
             {
               header: "Contact info",
@@ -151,24 +138,12 @@ export default function AccountsRender() {
               ),
               width: "w-40",
             },
-            {
-              header: <div className="tactr">Action</div>,
-              width: "w-38",
-              render() {
-                return (
-                  <div className="*:w-10! *:h-10! *:btn-soft flex aictr gap-2 show-on-hover">
-                    <Button icon="edit" />
-                    <Button icon="visibility" />
-                    <Button icon="delete" className="btn-error" />
-                  </div>
-                );
-              },
-            },
           ]}
-          rowProps={() => ({
-            className: "py-2.5 aictr *:px-2 hover-wrapper select-text!",
+          rowProps={(item) => ({
+            className: "py-2.5 aictr *:px-2 hover-wrapper select-text! gap-4",
+            onDoubleClick: () => navigate(`/accounts/${item.id}`),
           })}
-          headerClassName="bg-base-300/60 backdrop-blur-xl *:px-2"
+          headerClassName="bg-base-300/60 backdrop-blur-xl gap-4"
           footerClassName="border-t-1 border-base-content/10"
         />
       </div>
@@ -190,16 +165,15 @@ function Identify({ number }: { number: string }) {
 }
 
 function Role({ role }: { role?: T_RoleBasic }) {
-  const colors: Record<string, string | undefined> = {
-    ADMIN: "var(--color-error)",
-    UNASSIGNED: "color-mix(in oklab, var(--color-base-content) 60%, transparent)",
-  };
+  const DEFAULT = "var(--color-base-content)";
+
+  const colors: Record<string, string | undefined> = {};
 
   return (
     <div
-      className="capitalize whitespace-pre-line tactr"
+      className="capitalize whitespace-pre-line"
       style={{
-        color: colors[role?.code ?? "UNASSIGNED"],
+        color: colors[role?.code ?? ""] ?? DEFAULT,
       }}
     >
       {role?.name.toLowerCase() ?? "Unassigned"}

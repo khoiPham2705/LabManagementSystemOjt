@@ -36,6 +36,7 @@ const AppSettings = createStringConfigs({
       { name: "Segoe UI", value: "Segoe UI", sub: "Serif" },
       { name: "JetBrains Mono", value: "JetBrains Mono", sub: "Monospace" },
       { name: "Consolas", value: "Consolas", sub: "Monospace" },
+      { name: "Cascadia Code", value: "Cascadia Code", sub: "Monospace" },
       { name: "IBM Plex Mono", value: "IBM Plex Mono", sub: "Monospace" },
       { name: "Wingdings", value: "Wingdings", sub: "Cryptic" },
     ],

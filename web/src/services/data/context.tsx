@@ -40,7 +40,7 @@ export function AppDataProvider(props: React.PropsWithChildren<T_ProviderContext
 
     //? Request should have a signal attached to it
     // TODO: Attach a signal to the request
-    provider.auth.getUser();
+    provider.auth.getMe();
 
     return () => {
       controller.abort();
