@@ -1,1 +1,3 @@
+D:\Gitlab\hcm25_cpl_java_09_group_05\lab-backend\BE\api-gateway\src\main\java\com\labmanagement\gateway\filter\AuthenticationFilter.java
 D:\Gitlab\hcm25_cpl_java_09_group_05\lab-backend\BE\api-gateway\src\main\java\com\labmanagement\gateway\GatewayApplication.java
+D:\Gitlab\hcm25_cpl_java_09_group_05\lab-backend\BE\api-gateway\src\main\java\com\labmanagement\gateway\util\JwtUtil.java
