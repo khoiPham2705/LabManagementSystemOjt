@@ -11,11 +11,20 @@ export type T_ReagentInfo = {
   updatedAt: string;
 };
 
+export type T_ReagentProps = {
+  name: string;
+  description: string;
+  catalogNumber: string;
+  manufacturer: string;
+  lotNumber: string;
+  expirationDate: string;
+};
+
 type T_Message = {
   message: string;
 };
 
 export interface I_InstrumentProvider {
   getAllAgents(): Promise<T_ReagentInfo[]>;
-  createAgent(): Promise<T_Message>;
+  createReagent(props: T_ReagentProps): Promise<T_Message>;
 }

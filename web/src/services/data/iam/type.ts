@@ -93,7 +93,9 @@ export interface I_IAMProvider {
 
   user: T_UserBasic | null;
   getSession(): Promise<T_SessionDetails>;
-  getUser(): Promise<T_UserBasic>;
+  getMe(): Promise<T_UserBasic>;
+
+  getUser(id: string): Promise<T_UserDetails>;
 
   isAuthorized(): boolean;
 

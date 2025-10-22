@@ -10,7 +10,7 @@ type T_Props = {
 export function Button(props: T_Props) {
   const { children, className = "", loading, loadingPlaceholder, icon, ...rest } = props;
 
-  const clss = ["btn h-auto font-[400] shadow-sm border", className];
+  const clss = ["btn h-auto font-regular hover:shadow-sm transition-all", className];
 
   if (loading) {
     clss.push("btn-disabled");
@@ -19,10 +19,10 @@ export function Button(props: T_Props) {
   return (
     <button className={clss.join(" ")} {...rest}>
       {loading ? (
-        <div className="flex aictr gap-4">
-          <span className="loading"></span>
+        <>
           {loadingPlaceholder}
-        </div>
+          <span className="loading"></span>
+        </>
       ) : (
         <>
           {children}

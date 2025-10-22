@@ -1,4 +1,4 @@
-import type { I_InstrumentProvider, T_ReagentInfo } from "./type";
+import type { I_InstrumentProvider, T_ReagentInfo, T_ReagentProps } from "./type";
 import { StatusableService } from "@services/utils";
 
 export default class InstrumentProvider
@@ -14,7 +14,8 @@ export default class InstrumentProvider
     return res.data;
   }
 
-  createAgent(): Promise<{ message: string }> {
-    throw new Error("Method not implemented.");
+  async createReagent(props: T_ReagentProps): Promise<{ message: string }> {
+    const { data } = await this.requester.post("/reagents", props);
+    return data;
   }
 }
