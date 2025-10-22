@@ -56,7 +56,7 @@ export default function SearchInput(props: T_SearchInputProps) {
   const clear = () => setLocal("");
 
   const CLSS = [
-    "bg-base-100 outline-2 outline-base-content/20 flex aictr overflow-visible rounded-box",
+    "flex aictr overflow-visible rounded-box h-13 border-2 border-base-content/10",
   ];
 
   if (className) CLSS.push(className);
@@ -82,7 +82,7 @@ export default function SearchInput(props: T_SearchInputProps) {
         </button>
       </div>
 
-      <button className="btn btn-sm btn-secondary mr-2" onClick={handleSubmit}>
+      <button className="btn btn-sm btn-secondary mx-2" onClick={handleSubmit}>
         Search
       </button>
     </div>

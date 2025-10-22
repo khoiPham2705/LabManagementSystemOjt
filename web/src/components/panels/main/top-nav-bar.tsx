@@ -6,32 +6,30 @@ import useNav from "@hooks/use-nav";
 import { useHeader } from "@utils/header";
 
 export default function TopNavigationBar() {
-  const header = useHeader();
+  const { info, currentTab, setCurrentTab } = useHeader();
 
   return (
     <div className="px-4 py-2 gap-5 flex aictr spbtw">
       <div className="flex gap-5 aictr">
         <NavigateNextPrev />
 
-        <Icon name={header.info.icon} size="2.571rem" />
+        <Icon name={info.icon} size="2.571rem" />
 
         <div>
-          <div className="text-lg font-medium">{header.info.title || "Title"}</div>
+          <div className="text-lg font-medium">{info.title || "Title"}</div>
           <div className="text-sm text-base-content/50">
-            {header.info.description || "Description"}
+            {info.description || "Description"}
           </div>
         </div>
       </div>
 
-      <TabMenu
-        tabs={header.info.tabs}
-        tabMinWidth={100}
-        state={[header.currentTab, header.setCurrentTab]}
-      />
+      <div className="flex-1 flex jcctr">
+        <TabMenu tabs={info.tabs} tabMinWidth={100} state={[currentTab, setCurrentTab]} />
+      </div>
 
       <div className="opacity-0">
-        <div>{header.info.title || "Title"}</div>
-        <div>{header.info.description || "Description"}</div>
+        <div>{info.title}</div>
+        <div>{info.description}</div>
       </div>
     </div>
   );
@@ -44,7 +42,7 @@ function NavigateNextPrev() {
   const prev = () => nav(-1);
 
   return (
-    <div className="rounded-box-border flex aictr *:btn-ghost *:btn-sm *:py-2">
+    <div className="rounded-box-border flex aictr *:btn-ghost *:btn-md *:py-3">
       <Button onClick={prev}>
         <Icon name="chevron_left" />
       </Button>

@@ -83,7 +83,7 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
     throw new Error("Method not implemented.");
   }
 
-  async getUser(): Promise<T_UserBasic> {
+  async getMe(): Promise<T_UserBasic> {
     this.authState = "SIGNING_IN";
 
     await sleep(500);
@@ -109,6 +109,11 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
     const res = await this.requester.post<{ message: string }>("/create-user", body);
 
     return res.data;
+  }
+
+  async getUser(id: string) {
+    const res = await this.requester.get<{ data: T_UserDetails }>("/users/" + id);
+    return res.data.data;
   }
 
   async getAllUsers(props?: T_UserQueryProps) {
