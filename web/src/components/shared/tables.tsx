@@ -113,7 +113,7 @@ function getListRadius(indexes: number[]) {
  */
 
 const CLSS = {
-  t: "scrollbar my-table select-none text-sm rounded-field overflow-hidden h-full flex coll outline-0",
+  t: "scrollbar my-table select-none text-sm rounded-box overflow-hidden h-full flex coll outline-0",
 
   hr: "p-2 min-h-4 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100 z-1",
   hrc: "h-full border-r-1 border-base-content/10 m-auto",

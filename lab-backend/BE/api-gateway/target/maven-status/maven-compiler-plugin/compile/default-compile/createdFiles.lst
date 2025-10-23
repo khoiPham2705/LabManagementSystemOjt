@@ -1,1 +1,4 @@
+com\labmanagement\gateway\filter\AuthenticationFilter$Config.class
+com\labmanagement\gateway\util\JwtUtil.class
+com\labmanagement\gateway\filter\AuthenticationFilter.class
 com\labmanagement\gateway\GatewayApplication.class

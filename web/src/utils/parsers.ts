@@ -120,3 +120,17 @@ export function parsePhoneNum(pn: string): { code: string; number: string } {
 
   return res;
 }
+
+export function getResError(error: any) {
+  if (error instanceof AxiosError) {
+    const { data } = error.response || {};
+
+    if ("message" in data && data.message === "Validation failed") {
+      if ("error" in data) {
+        return data.error as any;
+      }
+    }
+  }
+
+  return null;
+}

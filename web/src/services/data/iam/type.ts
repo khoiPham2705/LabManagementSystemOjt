@@ -1,7 +1,10 @@
-import type { StatusableService } from "@services/utils";
-import type { I_StatusableService, T_Subscription } from "../type";
+import type { T_Subscription } from "../type";
 
-export type T_RoleBasic = string;
+export type T_RoleBasic = {
+  id: string;
+  name: string;
+  code: string;
+};
 
 export type T_UserBasic = {
   _id: string;
@@ -22,23 +25,17 @@ export type T_RoleDetails = {
 };
 
 export interface T_UserDetails {
-  _id: string;
+  id: string;
   fullName: string;
   email: string;
   identifyNumber: string;
   phoneNumber: string;
+  gender: string;
   dateOfBirth: string;
   address: string;
-  role?: T_Role;
-  loginfailCount: number;
-  lastLoginAt?: string;
-  isLocked: boolean;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  lastLoginFailAt: any;
-  lastActivityAt?: string;
-  gender: string;
+  role?: T_RoleBasic;
+  lastLoginAt: string;
+  privilegeCodes: string[];
 }
 
 export type T_AuthState =
@@ -66,7 +63,7 @@ export type T_CreateUserProps = {
 };
 
 export interface T_Page<T> {
-  items: T[];
+  content: T[];
   pagination: T_Pagination;
 }
 
@@ -86,13 +83,19 @@ export type T_Pagination = {
   pages: number;
 };
 
+export type T_UserQueryProps = {
+  query: string;
+};
+
 export interface I_IAMProvider {
   login(email: string, password: string): Promise<T_UserBasic>;
   logout(): Promise<void>;
 
   user: T_UserBasic | null;
   getSession(): Promise<T_SessionDetails>;
-  getUser(): Promise<T_UserBasic>;
+  getMe(): Promise<T_UserBasic>;
+
+  getUser(id: string): Promise<T_UserDetails>;
 
   isAuthorized(): boolean;
 
@@ -101,6 +104,6 @@ export interface I_IAMProvider {
 
   createUser(props: T_CreateUserProps): Promise<{ message: string }>;
 
-  getAllUsers(): Promise<T_Page<T_UserDetails>>;
+  getAllUsers(props?: T_UserQueryProps): Promise<T_Page<T_UserDetails>>;
   getAllRoles(): Promise<T_RoleDetails[]>;
 }

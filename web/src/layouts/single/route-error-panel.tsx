@@ -24,7 +24,7 @@ export default function RouteErrorPanel() {
   }
 
   return (
-    <div className="w-full h-full flex aictr jcctr coll gap-16">
+    <div className="w-full h-full flex aictr jcctr coll gap-16 animate-fade-in">
       <div className="flex coll gap-8">
         <Icon name="error" size="5rem" />
         <div className="flex aictr coll gap-2">

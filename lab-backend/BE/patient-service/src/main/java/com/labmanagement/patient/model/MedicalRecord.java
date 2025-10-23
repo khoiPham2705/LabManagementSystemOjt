@@ -18,11 +18,13 @@ public class MedicalRecord {
     @Hidden
     private String id;
 
+    @Hidden
+    private String medicalRecordCode;
+
     @Indexed
     private String patientCode;
 
-    @Hidden
-    private String medicalRecordCode;
+    
 
 
     private Date visitDate = new Date();
@@ -48,8 +50,7 @@ public class MedicalRecord {
     @Hidden
     private List<UpdateHistory> updateHistory = new ArrayList<>();
 
-    @Hidden
-    private List<AccessLog> accessLog = new ArrayList<>();
+   
 
     // Soft delete tracking
     @JsonProperty(value = "isDeleted", access = JsonProperty.Access.READ_ONLY)
@@ -80,21 +81,7 @@ public class MedicalRecord {
         public void setChangedFields(List<String> changedFields) { this.changedFields = changedFields; }
     }
 
-    @Hidden
-    public static class AccessLog {
-        private String accessedBy;
-        private Date accessedAt = new Date();
-        private String action = "view"; // view, create, update, delete...
-
-        public String getAccessedBy() { return accessedBy; }
-        public void setAccessedBy(String accessedBy) { this.accessedBy = accessedBy; }
-
-        public Date getAccessedAt() { return accessedAt; }
-        public void setAccessedAt(Date accessedAt) { this.accessedAt = accessedAt; }
-
-        public String getAction() { return action; }
-        public void setAction(String action) { this.action = action; }
-    }
+    
 
    
 
@@ -132,9 +119,6 @@ public class MedicalRecord {
 
     public List<UpdateHistory> getUpdateHistory() { return updateHistory; }
     public void setUpdateHistory(List<UpdateHistory> updateHistory) { this.updateHistory = updateHistory; }
-
-    public List<AccessLog> getAccessLog() { return accessLog; }
-    public void setAccessLog(List<AccessLog> accessLog) { this.accessLog = accessLog; }
 
     public boolean getIsDeleted() { return isDeleted; }
     public void setIsDeleted(boolean isDeleted) { this.isDeleted = isDeleted; }

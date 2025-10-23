@@ -20,7 +20,11 @@ export default function AccountsRouteItem() {
       />
       <CustomRouteElement
         element={<AccountsRender />}
-        loader={auth.getAllUsers.bind(auth)}
+        loader={({ location }) => {
+          const search = new URLSearchParams(location.search);
+          const query = search.get("query") ?? "";
+          return auth.getAllUsers({ query });
+        }}
         render={header.currentTab === "Accounts"}
       />
       <CustomRouteElement

@@ -13,25 +13,11 @@ import { useAppData } from "@services/data/context";
 
 import { useCreateUserForm } from "@hooks/forms";
 
-import { parseErrorMessage } from "@utils/parsers";
+import { getResError, parseErrorMessage } from "@utils/parsers";
 import { useSlidePanel } from "@utils/slide-panel/context";
 import { useRouteData } from "@utils/routes";
 
 import type { T_RoleDetails } from "@services/data/iam/type";
-
-function getResError(error: any) {
-  if (error instanceof AxiosError) {
-    const { data } = error.response || {};
-
-    if ("message" in data && data.message === "Validation failed") {
-      if ("error" in data) {
-        return data.error as any;
-      }
-    }
-  }
-
-  return null;
-}
 
 export default function CreateUserPanel() {
   const panel = useSlidePanel();

@@ -52,6 +52,11 @@ public class AuthService {
         User user = userRepository.findByEmail(request.getEmail())
             .orElseThrow(() -> new BusinessException(401, "Invalid email"));
         
+        // Check if user is deleted
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            throw new BusinessException(403, "This account has been deleted and is no longer accessible");
+        }
+        
         // Check if locked
         if (Boolean.TRUE.equals(user.getIsLocked())) {
             if (user.getLastLoginFailAt() != null) {

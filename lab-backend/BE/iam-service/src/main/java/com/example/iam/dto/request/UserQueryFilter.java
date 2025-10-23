@@ -40,7 +40,7 @@ public class UserQueryFilter {
     
     // Sorting
     @Schema(description = "Field to sort by", example = "fullName", 
-            allowableValues = {"fullName", "email", "createdAt", "updatedAt", "dateOfBirth"})
+            allowableValues = {"fullName", "email", "createdAt", "updatedAt", "dateOfBirth", "gender", "roleId"})
     private String sortBy = "createdAt";
     
     @Schema(description = "Sort direction", example = "desc", allowableValues = {"asc", "desc"}, defaultValue = "desc")

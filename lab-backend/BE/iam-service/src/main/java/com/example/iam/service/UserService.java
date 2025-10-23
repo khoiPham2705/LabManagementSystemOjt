@@ -32,6 +32,7 @@ import com.example.iam.repository.RoleRepository;
 import com.example.iam.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * User management service
@@ -39,6 +40,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService {
     
     // Validation Constants
@@ -225,6 +227,72 @@ public class UserService {
         user.setDeletedAt(LocalDateTime.now());
         
         userRepository.save(user);
+    }
+    
+    /**
+     * Change user password
+     * Validates old password, checks new password requirements, and updates password
+     * 
+     * @param userId ID of user changing password
+     * @param oldPassword Current password for verification
+     * @param newPassword New password to set
+     * @param confirmPassword Confirmation of new password
+     */
+    public void changePassword(String userId, String oldPassword, String newPassword, String confirmPassword) {
+        Map<String, String> errors = new HashMap<>();
+        
+        // Validate user exists
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Validate old password is not null/empty
+        if (oldPassword == null || oldPassword.trim().isEmpty()) {
+            errors.put("oldPassword", "Old password is required");
+        }
+        
+        // Validate new password is not null/empty
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            errors.put("newPassword", PASSWORD_REQUIRED);
+        }
+        
+        // Validate confirm password is not null/empty
+        if (confirmPassword == null || confirmPassword.trim().isEmpty()) {
+            errors.put("confirmPassword", "Confirm password is required");
+        }
+        
+        // Validate old password is correct (only if old password is provided)
+        if (oldPassword != null && !oldPassword.trim().isEmpty()) {
+            if (!passwordEncoder.matches(oldPassword, user.getPasswordHash())) {
+                errors.put("oldPassword", "The provided old password is incorrect");
+            }
+        }
+        
+        // Validate confirm password matches (only if both are provided)
+        if (newPassword != null && confirmPassword != null && !confirmPassword.equals(newPassword)) {
+            errors.put("confirmPassword", "Must match newPassword");
+        }
+        
+        // Validate new password is different from old (only if both are provided)
+        if (oldPassword != null && newPassword != null && newPassword.equals(oldPassword)) {
+            errors.put("newPassword", "The new password cannot be the same as the old one");
+        }
+        
+        // Validate new password format/complexity (only if provided)
+        if (newPassword != null && !newPassword.trim().isEmpty() && !newPassword.matches(PASSWORD_PATTERN)) {
+            errors.put("newPassword", PASSWORD_INVALID);
+        }
+        
+        // If there are validation errors, throw exception
+        if (!errors.isEmpty()) {
+            throw new BusinessException(400, "Validation failed", errors);
+        }
+        
+        // Update password
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setPasswordChangedAt(LocalDateTime.now());
+        userRepository.save(user);
+        
+        log.info("Password changed successfully for user ID: {} at {}", userId, LocalDateTime.now());
     }
     
     /**
