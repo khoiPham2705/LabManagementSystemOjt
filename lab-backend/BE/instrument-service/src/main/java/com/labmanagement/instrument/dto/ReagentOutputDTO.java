@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
+
 import java.util.Date;
 
 @Data
@@ -38,7 +38,7 @@ public class ReagentOutputDTO {
     private String lotNumber;
 
     @Schema(description = "Expiration date (YYYY-MM-DD)", example = "2025-12-31")
-    private LocalDate expirationDate;
+    private String expirationDate;
 
     @Schema(description = "Created timestamp", example = "2025-09-10T12:34:56")
     private Date createdAt;

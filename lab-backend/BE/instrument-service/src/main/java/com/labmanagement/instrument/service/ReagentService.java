@@ -3,212 +3,373 @@ package com.labmanagement.instrument.service;
 import com.labmanagement.instrument.dto.ReagentInputDTO;
 import com.labmanagement.instrument.dto.ReagentOutputDTO;
 import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
-import com.labmanagement.instrument.interfaces.ReagentInterface; // Correct interface package
+import com.labmanagement.instrument.interfaces.ReagentInterface;
 import com.labmanagement.instrument.model.Reagent;
 import com.labmanagement.instrument.repository.ReagentRepository;
-import com.labmanagement.instrument.util.ErrorHandler; // Utility for ID validation
+import com.labmanagement.instrument.util.ErrorHandler;
+import com.labmanagement.instrument.util.ReagentValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter; 
+import java.time.format.DateTimeParseException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class ReagentService implements ReagentInterface {
 
-    @Autowired
-    private ReagentRepository reagentRepository;
+private static final String DATE_FORMAT = "yyyy-MM-dd";
+private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern(DATE_FORMAT);
+private static final String PATTERN_REGEX = "^[A-Za-z0-9-_]+$";
 
-    // --- Helper Methods ---
+// Validation Error Messages
+private static final String CATALOG_REQUIRED_ERROR = "Catalog number is required";
+private static final String LOT_REQUIRED_ERROR = "Lot number is required";
 
-    /**
-     * Generates a new unique sequential reagent code (e.g., REA-0001, REA-0002).
-     */
-    private String generateReagentCode() {
-        // Get total count + 1 and format to REA-000X
-        long count = reagentRepository.count() + 1;
-        return String.format("REA-%04d", count);
-    }
-
-    /**
-     * Converts the Reagent entity to the ReagentOutputDTO for client response.
-     */
-    private ReagentOutputDTO toDTO(Reagent reagent) {
-        if (reagent == null) return null;
-
-
-        return ReagentOutputDTO.builder()
-                .id(reagent.getId())
-                .reagentCode(reagent.getReagentCode())
-                .name(reagent.getName())
-                .description(reagent.getDescription())
-                .catalogNumber(reagent.getCatalogNumber())
-                .manufacturer(reagent.getManufacturer())
-                .lotNumber(reagent.getLotNumber())
-                .expirationDate(reagent.getExpirationDate())
-                .createdAt(reagent.getCreatedAt())
-                .updatedAt(reagent.getUpdatedAt())
-                .build();
-    }
-
-    /**
-     * Converts the ReagentInputDTO to a Reagent entity.
-     */
-    private Reagent toEntity(ReagentInputDTO input) {
-        Reagent reagent = new Reagent();
-        reagent.setName(input.getName());
-        reagent.setDescription(input.getDescription());
-        reagent.setCatalogNumber(input.getCatalogNumber());
-        reagent.setManufacturer(input.getManufacturer());
-        reagent.setLotNumber(input.getLotNumber());
-        reagent.setExpirationDate(input.getExpirationDate());
-        return reagent;
-    }
+private static final String CATALOG_NUMBER_ERROR = "Catalog number format is invalid. Only letters, numbers, hyphens (-), and underscores (_) are allowed.";
+private static final String LOT_NUMBER_ERROR = "Lot number format is invalid. Only letters, numbers, hyphens (-), and underscores (_) are allowed.";
+private static final String DATE_FORMAT_ERROR = "Incorrect format, must be " + DATE_FORMAT;
+private static final String DATE_FUTURE_ERROR = "Expiration date must be today or in the future";
+private static final String NAME_REQUIRED_ERROR = "Reagent name is required";
+private static final String DESCRIPTION_REQUIRED_ERROR = "Description is required";
+private static final String MANUFACTURER_REQUIRED_ERROR = "Manufacturer is required";
+private static final String EXPIRATION_REQUIRED_ERROR = "Expiration date is required";
+// Corrected Duplicate Error Messages for clarity
+private static final String NAME_DUPLICATE_ERROR = "Name already exists with this Lot Number";
+	private static final String LOT_NUMBER_DUPLICATE_ERROR = "Lot number already exists with this Name";
 
 
-    // --- CRUD Operations ---
+@Autowired
+private ReagentRepository reagentRepository;
 
-    /**
-     * Create new reagent, generating a sequential code and checking for duplicates.
-     */
-    @Override
-    public ReagentOutputDTO createReagent(ReagentInputDTO data) {
-        // Check for duplicate (same name + lotNumber)
-        Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIsDeletedFalse(data.getName(), data.getLotNumber());
-        if (duplicate.isPresent()) {
-            throw new DuplicateKeyException("A reagent with the same name and lot number already exists");
-        }
+// --- Helper Methods ---
 
-        Reagent newReagent = toEntity(data);
-        newReagent.setReagentCode(generateReagentCode());
-        newReagent.setDeleted(false);
-        Reagent savedReagent = reagentRepository.save(newReagent);
-        return toDTO(savedReagent);
-    }
+/**
+* Generates a new unique sequential reagent code (e.g., REA-0001, REA-0002) 
+* based on the count of non-deleted reagents.
+*/
+private String generateReagentCode() {
+// Uses countByDeletedFalse() from the repository
+long count = reagentRepository.countByIsDeletedFalse() + 1;
+return String.format("REA-%04d", count);
+}
 
-    /**
-     * Get all reagents, ordered by creation date (descending).
-     */
-    @Override
-    public List<ReagentOutputDTO> getAllReagents() {
-        // Uses the method defined in the repository for sorted output
-        List<Reagent> reagents = reagentRepository.findByIsDeletedFalseOrderByCreatedAtDesc();
-        return reagents.stream().map(this::toDTO).collect(Collectors.toList());
-    }
+/**
+* Converts the Reagent Model to its DTO representation.
+*/
+private ReagentOutputDTO toDTO(Reagent reagent) {
+String expirationDateString = null;
+if (reagent.getExpirationDate() != null) {
+// Converts LocalDate back to the required String format (YYYY-MM-DD)
+expirationDateString = reagent.getExpirationDate().format(DATE_FORMATTER);
+}
 
-    /**
-     * Get one reagent by ID
-     */
-    @Override
-    public ReagentOutputDTO getReagentById(String id) {
-        ErrorHandler.validateObjectId(id); // Validate ID format
-        Reagent reagent = reagentRepository.findById(id).orElse(null);
-        return toDTO(reagent);
-    }
+return ReagentOutputDTO.builder()
+.id(reagent.getId())
+.name(reagent.getName())
+.description(reagent.getDescription())
+.catalogNumber(reagent.getCatalogNumber())
+.manufacturer(reagent.getManufacturer())
+.lotNumber(reagent.getLotNumber())
+.expirationDate(expirationDateString) 
+.reagentCode(reagent.getReagentCode()) 
+.createdAt(reagent.getCreatedAt())
+.updatedAt(reagent.getUpdatedAt())
+.build();
+}
 
-    /**
-     * Get one reagent by its unique sequential code
-     */
-    @Override
-    public ReagentOutputDTO getReagentByCode(String code) {
-        Reagent reagent = reagentRepository.findByReagentCodeAndIsDeletedFalse(code).orElse(null);
-        return toDTO(reagent);
-    }
+/**
+* Parses the expiration date string and validates it against the future date rule.
+* Adds errors to the map if format or future date checks fail.
+*/
+private LocalDate parseAndValidateExpirationDate(String dateString, Map<String, String> errors, boolean isRequired) {
+if (!StringUtils.hasText(dateString)) {
+if (isRequired) {
+errors.put("expirationDate", EXPIRATION_REQUIRED_ERROR);
+}
+return null;
+}
 
-    /**
-     * Update reagent by ID
-     */
-    @Override
-    public ReagentOutputDTO updateReagent(String id, ReagentUpdateInputDTO data) {
-        ErrorHandler.validateObjectId(id); // Validate ID format
-        Optional<Reagent> optionalReagent = reagentRepository.findById(id);
-        if (optionalReagent.isEmpty()) return null;
+LocalDate expirationDate = null;
+try {
+// Parse the string into a LocalDate object
+expirationDate = LocalDate.parse(dateString, DATE_FORMATTER);
+} catch (DateTimeParseException e) {
+errors.put("expirationDate", DATE_FORMAT_ERROR);
+return null; // Stop further validation if parsing failed
+}
 
-        Reagent reagent = optionalReagent.get();
-        
-        // Determine the values to check for duplicates
-        String newName = data.getName() != null ? data.getName() : reagent.getName();
-        String newLotNumber = data.getLotNumber() != null ? data.getLotNumber() : reagent.getLotNumber();
-        
-        // Name
-        if (StringUtils.hasText(data.getName())) {
-             reagent.setName(data.getName().trim());
-        }
+// FutureOrPresent check
+if (expirationDate.isBefore(LocalDate.now())) {
+errors.put("expirationDate", DATE_FUTURE_ERROR);
+}
 
-        // Description
-        if (StringUtils.hasText(data.getDescription())) {
-            reagent.setDescription(data.getDescription().trim());
-        }
-
-        // Catalog Number (Pattern validation handled by @Valid in controller if value is present)
-        if (StringUtils.hasText(data.getCatalogNumber())) {
-            reagent.setCatalogNumber(data.getCatalogNumber().trim());
-        }
-
-        // Manufacturer
-        if (StringUtils.hasText(data.getManufacturer())) {
-            reagent.setManufacturer(data.getManufacturer().trim());
-        }
-
-        // Lot Number (Pattern validation handled by @Valid in controller if value is present)
-        if (StringUtils.hasText(data.getLotNumber())) {
-            reagent.setLotNumber(data.getLotNumber().trim());
-        }
-
-        // Expiration Date (FutureOrPresent validation handled by @Valid in controller if value is present)
-        if (data.getExpirationDate() != null) {
-             reagent.setExpirationDate(data.getExpirationDate());
-        }
-
-        // Check for duplicate if name or lot number is being changed
-        if (!newName.equals(reagent.getName()) || !newLotNumber.equals(reagent.getLotNumber())) {
-             Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIdNotAndIsDeletedFalse(
-                    newName,
-                    newLotNumber,
-                    id
-             );
-             if (duplicate.isPresent()) {
-                 throw new DuplicateKeyException("A reagent with the same name and lot number already exists");
-             }
-        }
+return expirationDate;
+}
 
 
-        Reagent updatedReagent = reagentRepository.save(reagent);
-        return toDTO(updatedReagent);
-    }
+/**
+* Validation logic for creation (ReagentInputDTO).
+*/
+private void validateReagentCreation(ReagentInputDTO data, LocalDate parsedExpirationDate, Map<String, String> errors) {
 
-    /**
-     * Delete reagent by ID and re-sequence remaining codes.
-     */
-    @Override
-    public boolean deleteReagent(String id) {
-        ErrorHandler.validateObjectId(id); // Validate ID format
-        Optional<Reagent> optionalReagent = reagentRepository.findById(id);
-        if (optionalReagent.isEmpty()) return false;
-        
-        Reagent reagent = optionalReagent.get();
-        
-        // If it's already deleted, consider it a success or return false if the user expects a change.
-        if (reagent.isDeleted()) {
-             return false; // Already deleted
-        }
+// --- Required Fields Check ---
+if (!StringUtils.hasText(data.getName())) {
+errors.put("name", NAME_REQUIRED_ERROR);
+}
+if (!StringUtils.hasText(data.getDescription())) {
+errors.put("description", DESCRIPTION_REQUIRED_ERROR);
+}
+if (!StringUtils.hasText(data.getManufacturer())) {
+errors.put("manufacturer", MANUFACTURER_REQUIRED_ERROR);
+}
 
-        // Perform soft delete
-        reagent.setDeleted(true);
-        reagentRepository.save(reagent);
-        return true;
-    }
+// FIX: Added required checks for catalogNumber and lotNumber
+if (!StringUtils.hasText(data.getCatalogNumber())) {
+errors.put("catalogNumber", CATALOG_REQUIRED_ERROR);
+}
+if (!StringUtils.hasText(data.getLotNumber())) {
+errors.put("lotNumber", LOT_REQUIRED_ERROR);
+}
+// Note: Expiration date required check is handled inside parseAndValidateExpirationDate
 
-    /**
-     * Get multiple reagents by IDs
-     */
-    @Override
-    public List<ReagentOutputDTO> getReagentsByIds(List<String> ids) {
-        ErrorHandler.validateArrayObjectIds(ids, "IDs"); // Validate array of IDs
-        List<Reagent> reagents = reagentRepository.findAllByIdInAndIsDeletedFalse(ids);
-        return reagents.stream().map(this::toDTO).collect(Collectors.toList());
-    }
+// --- Pattern Validation (Common) ---
+// Only run pattern checks if the required field check didn't already fail and if the field has text
+if (!errors.containsKey("catalogNumber")) {
+validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_ERROR, errors);
+}
+if (!errors.containsKey("lotNumber")) {
+validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
+}
+}
+
+/**
+* Validation logic for update (ReagentUpdateInputDTO).
+* Ensures any field that IS provided is either non-empty (for required fields) or meets pattern.
+*/
+private void validateReagentUpdate(ReagentUpdateInputDTO data, LocalDate parsedExpirationDate, Map<String, String> errors) {
+
+if (StringUtils.hasText(data.getCatalogNumber())) {
+validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_ERROR, errors);
+}
+
+// Lot Number Check: Only validate pattern if a non-empty string is provided.
+if (StringUtils.hasText(data.getLotNumber())) {
+validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
+}
+
+}
+
+private void validatePatternFields(String value, String fieldName, String errorMessage, Map<String, String> errors) {
+if (StringUtils.hasText(value) && !value.matches(PATTERN_REGEX)) {
+errors.put(fieldName, errorMessage);
+}
+}
+
+
+// --- CRUD Methods ---
+
+/**
+* Create a new reagent.
+*/
+@Override
+public ReagentOutputDTO createReagent(ReagentInputDTO data) {
+Map<String, String> errors = new HashMap<>();
+
+// 1. Parse and Validate Date
+LocalDate expirationDate = parseAndValidateExpirationDate(data.getExpirationDate(), errors, true);
+
+// 2. Perform Other Manual Validation
+validateReagentCreation(data, expirationDate, errors);
+
+// Normalize Name and Lot Number for uniqueness check and saving
+String name = data.getName().trim();
+String lotNumber = StringUtils.hasText(data.getLotNumber()) ? data.getLotNumber().trim() : null;
+
+// 3. Check for Duplicates
+Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIsDeletedFalse(
+name, 
+lotNumber
+);
+
+if (duplicate.isPresent()) {
+errors.put("name", NAME_DUPLICATE_ERROR);
+errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
+}
+
+if (!errors.isEmpty()) {
+throw new ReagentValidationException("Validation failed", errors);
+}
+// 4. Create Entity and Save
+Reagent newReagent = Reagent.builder()
+.name(name)
+.description(data.getDescription().trim())
+.catalogNumber(StringUtils.hasText(data.getCatalogNumber()) ? data.getCatalogNumber().trim() : null)
+.manufacturer(data.getManufacturer().trim())
+.lotNumber(lotNumber)
+.expirationDate(expirationDate) 
+.reagentCode(generateReagentCode()) 
+.isDeleted(false)
+.build();
+
+Reagent savedReagent = reagentRepository.save(newReagent);
+return toDTO(savedReagent);
+}
+
+/**
+* Get all active (not deleted) reagents.
+*/
+@Override
+public List<ReagentOutputDTO> getAllReagents() {
+// Uses findByIsDeletedFalseOrderByCreatedAtDesc from repository
+List<Reagent> reagents = reagentRepository.findByIsDeletedFalseOrderByCreatedAtDesc();
+return reagents.stream()
+.map(this::toDTO)
+.collect(Collectors.toList());
+}
+
+/**
+* Get reagent by ID. Returns null if not found or if soft-deleted.
+*/
+@Override
+public ReagentOutputDTO getReagentById(String id) {
+ErrorHandler.validateObjectId(id);
+// Uses findByIdAndIsDeletedFalse from repository
+Optional<Reagent> optionalReagent = reagentRepository.findByIdAndIsDeletedFalse(id); 
+
+return optionalReagent.map(this::toDTO).orElse(null);
+}
+
+/**
+* Get reagent by unique code. Returns null if not found or if soft-deleted.
+*/
+@Override
+public ReagentOutputDTO getReagentByCode(String code) {
+// Uses findByReagentCodeAndIsDeletedFalse from repository
+Optional<Reagent> optionalReagent = reagentRepository.findByReagentCodeAndIsDeletedFalse(code); 
+
+return optionalReagent.map(this::toDTO).orElse(null);
+}
+
+
+/**
+* Update an existing reagent.
+*/
+@Override
+public ReagentOutputDTO updateReagent(String id, ReagentUpdateInputDTO data) {
+ErrorHandler.validateObjectId(id); 
+Optional<Reagent> optionalReagent = reagentRepository.findByIdAndIsDeletedFalse(id); 
+if (optionalReagent.isEmpty()) return null;
+
+Map<String, String> errors = new HashMap<>();
+Reagent reagent = optionalReagent.get();
+
+// Store original values before potentially applying updates for duplicate check later
+String originalName = reagent.getName();
+String originalLotNumber = reagent.getLotNumber();
+
+// 1. Parse and Validate Date (Not required for update, only validate if present)
+LocalDate newExpirationDate = parseAndValidateExpirationDate(data.getExpirationDate(), errors, false);
+
+// 2. Perform Other Structural/Pattern Validation
+validateReagentUpdate(data, newExpirationDate, errors);
+
+
+// 3. Apply Updates - Only update fields that are explicitly provided (not null/empty) in the DTO
+
+if (StringUtils.hasText(data.getName())) {
+reagent.setName(data.getName().trim());
+}
+
+if (StringUtils.hasText(data.getDescription())) {
+reagent.setDescription(data.getDescription().trim());
+}
+
+if (StringUtils.hasText(data.getCatalogNumber())) {
+reagent.setCatalogNumber(data.getCatalogNumber().trim());
+}
+
+if (StringUtils.hasText(data.getManufacturer())) {
+reagent.setManufacturer(data.getManufacturer().trim());
+}
+
+if (StringUtils.hasText(data.getLotNumber())) {
+reagent.setLotNumber(data.getLotNumber().trim());
+}
+
+        // Only update expiration date if text was provided AND no format error was detected
+if (StringUtils.hasText(data.getExpirationDate()) && !errors.containsKey("expirationDate")) { 
+reagent.setExpirationDate(newExpirationDate);
+}
+
+// 4. Check for Duplicates if the combination of name and lot number has changed
+String currentName = reagent.getName();
+String currentLotNumber = reagent.getLotNumber();
+
+// Safely check if name/lot combination has changed
+boolean nameChanged = !Optional.ofNullable(originalName).orElse("").equals(Optional.ofNullable(currentName).orElse(""));
+boolean lotChanged = !Optional.ofNullable(originalLotNumber).orElse("").equals(Optional.ofNullable(currentLotNumber).orElse(""));
+
+if (nameChanged || lotChanged) {
+ // Uses findByNameAndLotNumberAndIdNotAndIsDeletedFalse from repository
+Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIdNotAndIsDeletedFalse(
+currentName, 
+currentLotNumber, 
+id
+);
+if (duplicate.isPresent()) {
+errors.put("name", NAME_DUPLICATE_ERROR);
+errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
+
+}
+}
+
+// 5. Final Consolidated Exception Check
+if (!errors.isEmpty()) {
+throw new ReagentValidationException("Validation failed", errors);
+}
+
+// 6. Save the entity
+Reagent updatedReagent = reagentRepository.save(reagent);
+return toDTO(updatedReagent);
+}
+
+/**
+* Soft-deletes a reagent by setting the isDeleted flag to true.
+*/
+@Override
+public boolean deleteReagent(String id) {
+ErrorHandler.validateObjectId(id);
+// Find by ID regardless of deleted status
+Optional<Reagent> optionalReagent = reagentRepository.findById(id); 
+if (optionalReagent.isEmpty()) return false;
+
+Reagent reagent = optionalReagent.get();
+
+// If it's already deleted, return false (no change made)
+if (reagent.isDeleted()) {
+return false; 
+}
+
+// Perform soft delete
+reagent.setDeleted(true);
+reagentRepository.save(reagent);
+return true;
+}
+
+/**
+* Get multiple active (non-deleted) reagents by IDs.
+*/
+@Override
+public List<ReagentOutputDTO> getReagentsByIds(List<String> ids) {
+ErrorHandler.validateArrayObjectIds(ids, "IDs");
+List<Reagent> reagents = reagentRepository.findAllByIdInAndIsDeletedFalse(ids);
+return reagents.stream().map(this::toDTO).collect(Collectors.toList());
+}
 }
