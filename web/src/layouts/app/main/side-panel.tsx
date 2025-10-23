@@ -10,7 +10,7 @@ import { Icon } from "@components/icons/google";
 
 const items = [
   { icon: "experiment", name: "Laboratory", path: "/laboratory" },
-  { icon: "medical_information", name: "Medical Records", path: "/medical_records" },
+  { icon: "people", name: "Patients", path: "/patients" },
   { icon: "fax", name: "Instruments & Devices", path: "/instruments" },
   { icon: "lab_panel", name: "Reagents", path: "/reagents" },
   { icon: "user_attributes", name: "Accounts & Roles", path: "/accounts_and_roles" },

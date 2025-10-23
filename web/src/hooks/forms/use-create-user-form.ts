@@ -1,10 +1,12 @@
 import { format } from "date-fns";
 
-import { removeSpaces } from "@utils/string";
 import type { T_CreateUserProps } from "@services/data/iam/type";
 
-import { useForm } from ".";
+import { validateNotEmpty } from "@utils/validators";
+import { removeSpaces } from "@utils/string";
+
 import type { I_FormSubmitCallback } from "./use-form";
+import { useForm } from ".";
 
 const defaultValues: T_CreateUserProps = {
   fullName: "",
@@ -18,25 +20,21 @@ const defaultValues: T_CreateUserProps = {
   role: "",
 };
 
-function notBlank(fieldName = "Field") {
-  return (v: string) => (v.length === 0 ? `${fieldName} must not be blank!` : "");
-}
-
 export default function useCreateUserForm(
   props: I_FormSubmitCallback<T_CreateUserProps>
 ) {
   const form = useForm({
     defaultValues,
     validators: {
-      phoneNumber: notBlank("Phone number"),
-      fullName: notBlank("Full name"),
-      address: notBlank("Home address"),
-      identifyNumber: notBlank("Identify number"),
-      dateOfBirth: notBlank("Date of Birth"),
-      email: notBlank("Email address"),
-      password: notBlank("Password"),
-      gender: notBlank("Gender"),
-      role: notBlank("User Role"),
+      phoneNumber: [validateNotEmpty("Phone number")],
+      fullName: [validateNotEmpty("Full name")],
+      address: [validateNotEmpty("Home address")],
+      identifyNumber: [validateNotEmpty("Identify number")],
+      dateOfBirth: [validateNotEmpty("Date of Birth")],
+      email: [validateNotEmpty("Email address")],
+      password: [validateNotEmpty("Password")],
+      gender: [validateNotEmpty("Gender")],
+      role: [validateNotEmpty("User Role")],
     },
     transformers: {
       phoneNumber: (v) => removeSpaces(v),
