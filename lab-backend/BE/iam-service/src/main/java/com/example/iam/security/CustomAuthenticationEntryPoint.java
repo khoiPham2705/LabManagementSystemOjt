@@ -32,7 +32,7 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         
-        ApiResponse<?> apiResponse = ApiResponse.error(401, "Missing or invalid cookie token");
+        ApiResponse<?> apiResponse = ApiResponse.error(401, "Unauthenticated: " + authException.getMessage());
         
         response.getWriter().write(objectMapper.writeValueAsString(apiResponse));
     }
