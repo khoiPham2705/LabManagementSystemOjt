@@ -11,7 +11,7 @@ import java.util.Optional;
 public interface ReagentRepository extends MongoRepository<Reagent, String> {
 
     // Count only non-deleted reagents (used for generating the next sequential code)
-    long countByDeletedFalse();
+    long countByIsDeletedFalse();
 
     // Find reagent by name and lot number, ensuring it's not soft-deleted
     Optional<Reagent> findByNameAndLotNumberAndIsDeletedFalse(String name, String lotNumber);
