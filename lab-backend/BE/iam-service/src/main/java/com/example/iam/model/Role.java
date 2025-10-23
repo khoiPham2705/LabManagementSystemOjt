@@ -1,13 +1,17 @@
 package com.example.iam.model;
 
-import lombok.Data;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
 
-import java.util.ArrayList;
-import java.util.List;
+import lombok.Data;
 
 
 @Document(collection = "roles")
@@ -23,10 +27,16 @@ public class Role {
     @Indexed(unique = true)
     private String roleCode;
     
-    private String description;
+    private String roleDescription;
     
     @Field("privileges")
     private List<String> privilegeIds = new ArrayList<>();
     
     private Boolean isDefault = false;
+
+    @CreatedDate
+    private LocalDateTime createdAt;
+    
+    @LastModifiedDate
+    private LocalDateTime updatedAt;
 }

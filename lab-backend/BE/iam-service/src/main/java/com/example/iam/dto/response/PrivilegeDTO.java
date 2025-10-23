@@ -7,4 +7,5 @@ public class PrivilegeDTO {
     private String id;
     private String name;
     private String code;
+    private String description;
 }
