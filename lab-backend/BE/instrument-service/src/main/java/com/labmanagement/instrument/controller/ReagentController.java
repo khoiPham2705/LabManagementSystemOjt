@@ -4,7 +4,7 @@ import com.labmanagement.instrument.dto.ReagentInputDTO;
 import com.labmanagement.instrument.dto.ReagentOutputDTO;
 import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
 import com.labmanagement.instrument.interfaces.ReagentInterface;
-import com.labmanagement.instrument.util.ReagentValidationException; // New import
+import com.labmanagement.instrument.util.ReagentValidationException; 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,10 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
-import java.util.HashMap;
+
 import java.util.List;
 import java.util.Map;
 
@@ -91,10 +90,6 @@ public class ReagentController {
         try {
             ReagentOutputDTO newReagent = reagentService.createReagent(data);
             return ResponseEntity.status(HttpStatus.CREATED).body(newReagent);
-        } catch (DuplicateKeyException e) {
-            Map<String, String> errors = new HashMap<>();
-            errors.put("combination", e.getMessage()); 
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Resource Conflict", errors));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(error(e.getMessage()));
         } catch (ReagentValidationException e) {
@@ -147,7 +142,6 @@ public class ReagentController {
         try {
             ReagentOutputDTO reagent = reagentService.getReagentByCode(code);
             if (reagent == null) {
-                // Check for null because the service layer returns null if not found (or soft-deleted)
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active reagent not found with code: " + code));
             }
             return ResponseEntity.ok(reagent);
@@ -172,14 +166,10 @@ public class ReagentController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active reagent not found with ID: " + id));
             }
             return ResponseEntity.ok(updatedReagent);
-        } catch (DuplicateKeyException e) {
-            Map<String, String> errors = new HashMap<>();
-            errors.put("combination", e.getMessage()); 
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(error(e.getMessage()));
         } catch (ReagentValidationException e) {
-            // Handled by @ExceptionHandler
+
             throw e; 
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(error("Failed to update reagent: " + e.getMessage()));

@@ -1,15 +1,11 @@
 package com.labmanagement.warehouse.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.*;
+import lombok.Data;
 
 import java.util.List;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@Data
 @Schema(description = "Input data required to create or update an instrument")
 public class InstrumentUpdateInputDTO {
 

@@ -7,13 +7,13 @@ import java.util.Optional;
 
 public interface InstrumentRepository extends MongoRepository<Instrument, String> {
 
-    Optional<Instrument> findByNameAndDeletedIsFalse(String name);
+    Optional<Instrument> findByNameAndIsDeletedFalse(String name);
 
-    Optional<Instrument> findByNameAndIdNotAndDeletedIsFalse(String name, String id);
+    Optional<Instrument> findByNameAndIdNotAndIsDeletedFalse(String name, String id);
 
-    Optional<Instrument> findByIdAndDeletedIsFalse(String id);
+    Optional<Instrument> findByIdAndIsDeletedFalse(String id);
 
-    Optional<Instrument> findByInstrumentCodeAndDeletedIsFalse(String instrumentCode);
+    Optional<Instrument> findByInstrumentCodeAndIsDeletedFalse(String instrumentCode);
 
-    List<Instrument> findAllByDeletedIsFalseOrderByCreatedAtDesc();
+    List<Instrument> findAllByIsDeletedFalseOrderByCreatedAtDesc();
 }
