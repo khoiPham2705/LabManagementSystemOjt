@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
+
 
 @RestController
 @RequestMapping("/configs")
@@ -91,11 +91,7 @@ public class ConfigController {
             return ResponseEntity.status(HttpStatus.CREATED).body(output);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(error(e.getMessage()));
-        }catch (IllegalStateException e){
-    Map<String, String> errors = new HashMap<>();
-     errors.put("name", e.getMessage()); 
-    return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors));
-    }catch(ConfigValidationException e){
+        }catch(ConfigValidationException e){
         throw e;
     }
     catch (Exception e) {
@@ -131,7 +127,7 @@ public class ConfigController {
             }
             return ResponseEntity.ok(config);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error("Invalid configuration ID format"));
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
         }
     }
 
@@ -179,11 +175,7 @@ public class ConfigController {
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(error(e.getMessage()));
-        } catch (IllegalStateException e) { // Catches the 'Configuration with this name already exists' exception thrown by the Service
-                Map<String, String> errors = new HashMap<>();
-                 errors.put("name", e.getMessage()); 
-                return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors)); 
-            }catch(ConfigValidationException e){
+        }catch(ConfigValidationException e){
               throw e;
             }
             catch (Exception e) {
