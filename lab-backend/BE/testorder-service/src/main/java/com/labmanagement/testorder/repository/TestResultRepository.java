@@ -1,20 +1,19 @@
 package com.labmanagement.testorder.repository;
 
-import com.labmanagement.testorder.model.TestOrder;
+import com.labmanagement.testorder.model.TestResult;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+
 @Repository
-public interface TestResultRepository extends MongoRepository<TestOrder, String> {
+public interface TestResultRepository extends MongoRepository<TestResult, String> {
 
-    Optional<TestOrder> findTopByOrderByOrderCodeDesc();
-    
-    Optional<TestOrder> findByIdAndIsDeletedFalse(String id);
-    
-    Optional<TestOrder> findByOrderCodeAndIsDeletedFalse(String orderCode);
+    List<TestResult> findByOrderCodeAndIsDeletedFalse(String orderCode);
 
-    List<TestOrder> findByPatientCodeAndIsDeletedFalse(String patientCode);
     
+    Optional<TestResult> findTopByOrderByResultCodeDesc(); 
 }
+    
+

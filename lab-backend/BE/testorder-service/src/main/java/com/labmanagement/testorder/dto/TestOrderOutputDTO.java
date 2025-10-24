@@ -28,7 +28,7 @@ public class TestOrderOutputDTO {
     private String status;
     private List<String> testTypes;
     private List<String> comment;
-    private String testResultId;
+    private List<String> testResultIds;
     
    
     private String createdBy;

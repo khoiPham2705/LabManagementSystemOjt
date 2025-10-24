@@ -4,6 +4,7 @@ import com.labmanagement.testorder.service.TestOrderService;
 import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
+import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.model.TestOrder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -188,4 +189,38 @@ public class TestOrderController {
                     "message", "Internal error: " + e.getMessage()));
         }
     }
+
+    @Operation(summary = "Review and finalize a completed test order (3.5.2.3)", description = "Updates order status from COMPLETED to REVIEWED, allowing minor result adjustments.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Order status updated to Reviewed."),
+            @ApiResponse(responseCode = "400", description = "Validation failed (e.g., value out of range)."),
+            @ApiResponse(responseCode = "404", description = "Test order or result not found."),
+            @ApiResponse(responseCode = "409", description = "Order not in 'Completed' status.")
+    })
+    @PatchMapping("/{id}/review")
+    public ResponseEntity<?> reviewTestOrder(@PathVariable String id, @Valid @RequestBody TestResultReviewDTO dto) {
+        try {
+            String userId = "reviewer_01"; // Lấy ID người dùng
+
+            TestOrderOutputDTO updatedDTO = testOrderService.reviewResults(id, dto, userId);
+
+            return ResponseEntity.ok(Map.of(
+                    "status", 200,
+                    "message", "Order reviewed and finalized successfully.",
+                    "data", updatedDTO));
+
+        } catch (ResponseStatusException e) {
+            // Xử lý lỗi 404/409/400
+            return handleServiceValidationErrors(e);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
+        }
+    }
+
+    private ResponseEntity<?> handleServiceValidationErrors(ResponseStatusException e) {
+        return ResponseEntity.status(e.getStatusCode()).body(Map.of(
+                "status", e.getStatusCode().value(),
+                "message", e.getReason()));
+    }
+    
 }

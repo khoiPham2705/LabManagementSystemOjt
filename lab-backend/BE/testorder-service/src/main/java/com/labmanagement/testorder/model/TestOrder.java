@@ -40,7 +40,7 @@ public class TestOrder {
     private List<String> testTypes = new ArrayList<>(); 
     
 
-    private String testResultId;
+    private List<String> testResultIds = new ArrayList<>();
     private Date completedAt; 
 
     
@@ -129,8 +129,11 @@ public class TestOrder {
     public List<String> getTestTypes() { return testTypes; }
     public void setTestTypes(List<String> testTypes) { this.testTypes = testTypes; }
 
-    public String getTestResultId() { return testResultId; }
-    public void setTestResultId(String testResultId) { this.testResultId = testResultId; }
+    
+
+    public void setTestResultIds(List<String> testResultIds) {
+        this.testResultIds = testResultIds;
+    }
 
     public Date getCompletedAt() { return completedAt; }
     public void setCompletedAt(Date completedAt) { this.completedAt = completedAt; }
@@ -168,4 +171,8 @@ public class TestOrder {
 
     public String getDeletedBy() { return deletedBy; }
     public void setDeletedBy(String deletedBy) { this.deletedBy = deletedBy; }
+
+    public List<String> getTestResultIds() {
+        return testResultIds;
+    }
 }

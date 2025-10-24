@@ -2,12 +2,16 @@ package com.labmanagement.testorder.service;
 
 import com.labmanagement.testorder.model.TestOrder;
 import com.labmanagement.testorder.repository.TestOrderRepository;
+import com.labmanagement.testorder.repository.TestResultRepository;
 import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
+import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
+import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.service.PatientServiceClient;
 import com.labmanagement.testorder.service.AuditService;
+import com.labmanagement.testorder.model.TestResult;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -37,15 +41,18 @@ public class TestOrderService {
 
     private final TestOrderRepository testOrderRepository;
     private final PatientServiceClient patientServiceClient;
-
+    private final TestResultRepository testResultRepository;
     @Autowired
     private AuditService auditService;
 
     private static final List<String> VALID_STATUSES = List.of("Pending", "Completed", "Cancelled");
 
-    public TestOrderService(TestOrderRepository testOrderRepository, PatientServiceClient patientServiceClient) {
+    public TestOrderService(TestOrderRepository testOrderRepository,
+            PatientServiceClient patientServiceClient,
+            TestResultRepository testResultRepository) {
         this.testOrderRepository = testOrderRepository;
         this.patientServiceClient = patientServiceClient;
+        this.testResultRepository = testResultRepository;
     }
 
     private void validateTestOrderInput(TestOrderInputDTO dto, Map<String, String> errors) {
@@ -64,7 +71,7 @@ public class TestOrderService {
 
     public String generateNextOrderCode() {
         Optional<TestOrder> latest = testOrderRepository.findTopByOrderByOrderCodeDesc();
-        String prefix = "TO-";
+        String prefix = "ORD-";
         int nextNumber = 1;
         if (latest.isPresent() && latest.get().getOrderCode() != null) {
             try {
@@ -247,7 +254,7 @@ public class TestOrderService {
 
         List<Object> testResults = new ArrayList<>();
 
-        if ("Completed".equalsIgnoreCase(order.getStatus()) && order.getTestResultId() != null) {
+        if ("Completed".equalsIgnoreCase(order.getStatus()) && order.getTestResultIds() != null) {
 
             if (testResults.isEmpty()) {
 
@@ -404,5 +411,71 @@ public class TestOrderService {
 
         auditService.recordAccess("testorder", userId, "delete",
                 "Soft deleted Test Order: " + order.getOrderCode());
+    }
+
+    public TestOrderOutputDTO reviewResults(String orderId, TestResultReviewDTO dto, String userId) {
+
+        // 1. Tìm Order
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+        // 2. Validation Nghiệp vụ (SRS 3.5.2.3)
+        if (order.getIsDeleted() || !order.getStatus().equals("Completed")) {
+            // Chỉ cho phép Review khi status là COMPLETED
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Order must be in 'Completed' status to be reviewed.");
+        }
+
+        // 3. Xử lý điều chỉnh kết quả (Adjustments)
+        List<String> auditLog = new ArrayList<>();
+        if (dto.getAdjustments() != null) {
+            for (TestResultAdjustmentDTO adjustment : dto.getAdjustments()) {
+
+                // Tìm TestResult Entity cụ thể
+                TestResult result = testResultRepository.findById(adjustment.getResultId())
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                "Test Result ID " + adjustment.getResultId() + " not found."));
+
+                // ✅ Logic thay đổi giá trị và Audit (SRS 3.5.2.3)
+                if (adjustment.getNewValue() != null) {
+                    // [Logic kiểm tra acceptable ranges sẽ được gọi ở đây nếu có Flagging Service]
+
+                    String oldValue = result.getValue();
+
+                    // Ghi log Audit chi tiết
+                    auditLog.add(String.format("Result %s (ID:%s) changed from %s to %s.",
+                            result.getTestType(), result.getResultCode(), oldValue, adjustment.getNewValue()));
+
+                    result.setValue(adjustment.getNewValue());
+                    result.setUpdatedBy(userId);
+                    result.setUpdatedAt(new Date());
+
+                    // Ghi Update History (Internal Audit) cho TestResult Entity
+                    TestResult.UpdateHistory history = new TestResult.UpdateHistory();
+                    history.setUpdatedBy(userId);
+                    history.setChangedFields(List.of("value"));
+                    if (result.getUpdateHistory() == null)
+                        result.setUpdateHistory(new ArrayList<>());
+                    result.getUpdateHistory().add(history);
+
+                    testResultRepository.save(result); // Lưu lại kết quả đã điều chỉnh
+                }
+            }
+        }
+
+        // 4. Cập nhật trạng thái Order cuối cùng
+        order.setStatus(dto.getReviewStatus()); // Sử dụng status từ DTO (ví dụ: "Reviewed")
+        order.setUpdatedBy(userId);
+        order.setUpdatedAt(new Date());
+        testOrderRepository.save(order);
+
+        // 5. Ghi Audit Trail (Sự kiện tổng hợp)
+        auditService.recordAccess("test-order", userId, "review",
+                "Order " + order.getOrderCode() + " status updated to " + dto.getReviewStatus() +
+                        ". Adjustments count: " + auditLog.size());
+
+        // 6. Trả về DTO (cần Live Patient Data)
+        PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+        return mapToOutputDTO(order, livePatient);
     }
 }
