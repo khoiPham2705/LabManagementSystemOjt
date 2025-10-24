@@ -10,17 +10,56 @@ import com.labmanagement.warehouse.util.ErrorHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import com.labmanagement.warehouse.util.ConfigValidationException;
+
+import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class ConfigService implements ConfigInterface{
+
+private static final String NAME_REQUIRED_ERROR = "Config name is required.";
+private static final String DESCRIPTION_REQUIRED_ERROR = "Config description is required.";
+private static final String VALUE_REQUIRED_ERROR = "Config value is required.";
+private static final String NAME_DUPLICATE_ERROR = "Config name's already existed.";
+
 
     private final ConfigRepository configRepository;
 
     public ConfigService(ConfigRepository configRepository) {
         this.configRepository = configRepository;
     }
+
+        private ConfigOutputDTO mapToDTO(Config config) {
+        return ConfigOutputDTO.builder()
+                .id(config.getId())
+                .configCode(config.getConfigCode())
+                .name(config.getName())
+                .description(config.getDescription())
+                .value(config.getValue())
+                .createdAt(config.getCreatedAt())
+                .updatedAt(config.getUpdatedAt())
+                .build();
+    }
+
+    private void validateConfigCreation(ConfigInputDTO data, Map<String,String> errors){
+   if(!StringUtils.hasText(data.getName())){
+errors.put("name", NAME_REQUIRED_ERROR);
+
+   }
+   if(!StringUtils.hasText(data.getDescription())){
+    errors.put("description", DESCRIPTION_REQUIRED_ERROR);
+   }
+   if(!StringUtils.hasText(data.getValue())){
+    errors.put("value", VALUE_REQUIRED_ERROR);
+   }
+    }
+
+    
+
 
     private String generateConfigCode() {
         // Uses the total count (including soft-deleted records) to generate the next number.
@@ -36,22 +75,30 @@ public class ConfigService implements ConfigInterface{
     // -----------------------------
     @Transactional
     public ConfigOutputDTO createConfig(ConfigInputDTO input) {
-
+      Map<String,String> errors = new HashMap<>();
         
-        // Checks for existing non-deleted config by name (Requires existsByNameAndIsDeletedFalse in Repository)
-        if (configRepository.existsByNameAndIsDeletedFalse(input.getName())) { 
-            throw new IllegalStateException("Configuration with this name already exists");
+        validateConfigCreation(input, errors);
+
+        String name = input.getName().trim();
+        String description = input.getDescription().trim();
+        String value = input.getValue().trim();
+        Optional<Config> duplicate = configRepository.findByNameAndIsDeletedFalse(name);
+        if(duplicate.isPresent()){
+            errors.put("name", NAME_DUPLICATE_ERROR);
         }
-        
+        if (!errors.isEmpty()) {
+        throw new ConfigValidationException("Validation failed", errors);
+      }
 
-        Config config = new Config();
-        config.setName(input.getName());
-        config.setDescription(input.getDescription());
-        config.setConfigCode(generateConfigCode()); 
-        config.setValue(input.getValue());
-        config.setDeleted(false); 
 
-        Config saved = configRepository.save(config);
+        Config newConfig = Config.builder()
+        .name(name)
+        .description(description)
+        .value(value)
+        .isDeleted(false)
+        .configCode(generateConfigCode())
+        .build();
+        Config saved = configRepository.save(newConfig);
         return mapToDTO(saved);
     }
 
@@ -105,35 +152,49 @@ public class ConfigService implements ConfigInterface{
         // Fetch non-deleted entity to update
         Config existing = configRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new IllegalArgumentException("Configuration not found with ID: " + id));
+        Map<String,String> errors = new HashMap<>();
+
+        String originalName = existing.getName();
 
         String newName = input.getName();
         String newDescription = input.getDescription();
         String newValue = input.getValue();
-if (StringUtils.hasText(newName)) {
-    String trimmedName = newName.trim();
-    
-
-    if (!trimmedName.equalsIgnoreCase(existing.getName())) {
         
-
-        if (configRepository.existsByNameAndIsDeletedFalseAndIdNot(trimmedName, id)) {
-            throw new IllegalStateException("Configuration with this name already exists");
+        if (newName != null) {
+            if (!StringUtils.hasText(newName)) {
+                errors.put("name", NAME_REQUIRED_ERROR);
+            } else {
+                existing.setName(newName.trim());
+            }
         }
-        
 
-        existing.setName(trimmedName);
-    }
+        if (newDescription != null) {
+            if (!StringUtils.hasText(newDescription)) {
+                errors.put("description", DESCRIPTION_REQUIRED_ERROR);
+            } else {
+                existing.setDescription(newDescription.trim());
+            }
+        }
+
+        if (newValue != null) {
+            if (!StringUtils.hasText(newValue)) {
+                errors.put("value", VALUE_REQUIRED_ERROR);
+            } else {
+                existing.setValue(newValue.trim());
+            }
+        }
+ String currentName = existing.getName();
+ boolean nameChanged = !Optional.ofNullable(originalName).orElse("").equals(Optional.ofNullable(currentName).orElse(""));
+ 
+ if(nameChanged && !errors.containsKey("name")){
+Optional<Config> duplicate = configRepository.findByNameAndIdNotAndIsDeletedFalse(currentName,id);
+if(duplicate.isPresent()){
+    errors.put("name", NAME_DUPLICATE_ERROR);
 }
-        if (StringUtils.hasText(newDescription)) {
-            existing.setDescription(newDescription.trim());
-        }
-        if (StringUtils.hasText(newValue)) {
-            existing.setValue(newValue.trim());
-        }
-
-
-
-
+ }
+ if(!errors.isEmpty()){
+    throw new ConfigValidationException("Validation failed", errors);
+ }
 
         Config updated = configRepository.save(existing);
         return mapToDTO(updated);
@@ -176,19 +237,5 @@ if (StringUtils.hasText(newName)) {
                 .collect(Collectors.toList());
     }
 
-    // -----------------------------
-    // Mapper
-    // -----------------------------
-    private ConfigOutputDTO mapToDTO(Config config) {
-        return ConfigOutputDTO.builder()
-                .id(config.getId())
-                .configCode(config.getConfigCode())
-                .name(config.getName())
-                .description(config.getDescription())
-                .value(config.getValue())
-                .createdAt(config.getCreatedAt())
-                .updatedAt(config.getUpdatedAt())
-                // isDeleted field is intentionally omitted from the DTO
-                .build();
-    }
+
 }

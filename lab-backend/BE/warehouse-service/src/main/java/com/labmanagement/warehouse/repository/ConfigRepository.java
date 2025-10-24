@@ -13,11 +13,9 @@ public interface ConfigRepository extends MongoRepository<Config, String> {
 
   List<Config> findAllByIsDeletedFalseOrderByCreatedAtDesc();
 
-    boolean existsByNameAndIsDeletedFalse(String name);
+    Optional<Config> findByNameAndIsDeletedFalse(String name);
 
-
-    boolean existsByNameAndIsDeletedFalseAndIdNot(String name, String id);
-
+    Optional<Config> findByNameAndIdNotAndIsDeletedFalse(String name, String id);
 
     Optional<Config> findByIdAndIsDeletedFalse(String id);
     

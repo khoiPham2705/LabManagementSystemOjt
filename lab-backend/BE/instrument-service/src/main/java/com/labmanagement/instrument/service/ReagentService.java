@@ -42,7 +42,7 @@ private static final String MANUFACTURER_REQUIRED_ERROR = "Manufacturer is requi
 private static final String EXPIRATION_REQUIRED_ERROR = "Expiration date is required";
 // Corrected Duplicate Error Messages for clarity
 private static final String NAME_DUPLICATE_ERROR = "Name already exists with this Lot Number";
-	private static final String LOT_NUMBER_DUPLICATE_ERROR = "Lot number already exists with this Name";
+private static final String LOT_NUMBER_DUPLICATE_ERROR = "Lot number already exists with this Name";
 
 
 @Autowired

@@ -4,6 +4,7 @@ import com.labmanagement.warehouse.dto.ConfigInputDTO;
 import com.labmanagement.warehouse.dto.ConfigOutputDTO;
 import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
 import com.labmanagement.warehouse.service.ConfigService;
+import com.labmanagement.warehouse.util.ConfigValidationException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -16,10 +17,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.validation.FieldError;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import jakarta.validation.Valid;
+
 
 import java.util.List;
 import java.util.Map;
@@ -55,21 +55,26 @@ public class ConfigController {
     }
 
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public StructuredErrorResponse handleValidationExceptions(MethodArgumentNotValidException ex) {
-    Map<String, String> errors = new HashMap<>();
- 
-    ex.getBindingResult().getAllErrors().forEach(error -> {
-    if (error instanceof FieldError fieldError) {
-        errors.put(fieldError.getField(), fieldError.getDefaultMessage());
-    } else {
-        errors.put(error.getObjectName(), error.getDefaultMessage());
-    }
-    });
- 
-    return new StructuredErrorResponse("Validation failed", errors);
+    @ExceptionHandler(ConfigValidationException.class)
+    public StructuredErrorResponse handleValidationExceptions(ConfigValidationException ex) {
+   
+    return new StructuredErrorResponse(ex.getMessage(), ex.getErrors());
     }
 
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ErrorResponse handleJsonParsingExceptions(HttpMessageNotReadableException ex) {
+        Throwable rootCause = ex.getRootCause();
+        String rootMsg = rootCause != null ? rootCause.getMessage() : null;
+
+                String messageToCheck = rootMsg != null ? rootMsg : ex.getMessage();
+        
+        if (messageToCheck != null && messageToCheck.contains("Unexpected token")) {
+             return error("Malformed JSON. Please ensure all string values (like Lot Number) are enclosed in quotes.");
+        }
+        // Fallback for general JSON structure error
+        return error("Invalid request body. Please check the format and types of all fields.");
+    }
 
     // CREATE
     @Operation(summary = "Create a new configuration", description = "Add a new configuration record to the database.")
@@ -80,7 +85,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "409", description = "Duplicate field")
     })
     @PostMapping
-    public ResponseEntity<?> createConfig(@Valid @RequestBody ConfigInputDTO input) {
+    public ResponseEntity<?> createConfig(@RequestBody ConfigInputDTO input) {
         try {
             ConfigOutputDTO output = configService.createConfig(input);
             return ResponseEntity.status(HttpStatus.CREATED).body(output);
@@ -88,10 +93,12 @@ public class ConfigController {
             return ResponseEntity.badRequest().body(error(e.getMessage()));
         }catch (IllegalStateException e){
     Map<String, String> errors = new HashMap<>();
-        // Map the conflict back to the specific field for structured error reporting
      errors.put("name", e.getMessage()); 
     return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors));
-    }catch (Exception e) {
+    }catch(ConfigValidationException e){
+        throw e;
+    }
+    catch (Exception e) {
      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
     .body(error("Failed to retrieve configuration: " + e.getMessage()));
     }
@@ -171,12 +178,15 @@ public class ConfigController {
             }
             return ResponseEntity.ok(updated);
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error("Invalid instrument ID or data: " + e.getMessage()));
+            return ResponseEntity.badRequest().body(error(e.getMessage()));
         } catch (IllegalStateException e) { // Catches the 'Configuration with this name already exists' exception thrown by the Service
                 Map<String, String> errors = new HashMap<>();
                  errors.put("name", e.getMessage()); 
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(new StructuredErrorResponse("Conflict error", errors)); 
-            }catch (Exception e) {
+            }catch(ConfigValidationException e){
+              throw e;
+            }
+            catch (Exception e) {
      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
     .body(error("Failed to retrieve configuration: " + e.getMessage()));
     }
