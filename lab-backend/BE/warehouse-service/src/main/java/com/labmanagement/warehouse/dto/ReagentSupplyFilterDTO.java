@@ -4,9 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
-
-import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -23,11 +20,12 @@ public class ReagentSupplyFilterDTO {
     @Schema(description = "Filter by unit of measure.", example = "Bottle")
     private String unitOfMeasure;
 
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-    @Schema(description = "Start date for the receipt date range (YYYY-MM-DD).", example = "2024-01-01")
-    private LocalDate startDate;
+    @Schema(description = "Filter by quantity received (service applies exact match in-memory).", example = "10.0")
+    private String quantity;
 
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @Schema(description = "Start date for the receipt date range (YYYY-MM-DD).", example = "2024-01-01")
+    private String startDate;
+
     @Schema(description = "End date for the receipt date range (YYYY-MM-DD).", example = "2024-03-31")
-    private LocalDate endDate;
+    private String endDate;
 }
