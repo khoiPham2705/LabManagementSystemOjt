@@ -6,11 +6,13 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 
 public interface ReagentSupplyRepository extends MongoRepository<ReagentSupplyHistory, String> {
 
+    Optional<ReagentSupplyHistory> findByPurchaseOrderNumber(String po);
 
     List<ReagentSupplyHistory> findByNameContainingIgnoreCaseAndVendorNameContainingIgnoreCaseAndUnitOfMeasureContainingIgnoreCaseAndReceiptDateBetween(
         String reagentName,

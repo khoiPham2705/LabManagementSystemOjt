@@ -4,16 +4,15 @@ import com.labmanagement.warehouse.dto.ReagentSupplyFilterDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
 import com.labmanagement.warehouse.interfaces.ReagentSupplyInterface;
+import com.labmanagement.warehouse.util.ReagentSupplyValidationException;
 import com.labmanagement.warehouse.util.NoMatchingReagentSupplyException;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.FieldError;
-import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -32,23 +31,19 @@ import java.util.Map;
 public class ReagentSupplyController {
 
     private final ReagentSupplyInterface reagentSupplyService;
-
-        @ResponseStatus(HttpStatus.BAD_REQUEST)
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public Map<String, String> handleValidationExceptions(
-            MethodArgumentNotValidException ex) {
-        
-        // This map collects all field errors, mapping the field name to its error message.
-        Map<String, String> errors = new HashMap<>();
-        
-        ex.getBindingResult().getAllErrors().forEach(error -> {
-            String fieldName = ((FieldError) error).getField();
-            String errorMessage = error.getDefaultMessage();
-            errors.put(fieldName, errorMessage);
-        });
-        
-        return errors;
+    private static record StructuredErrorResponse(String message, Map<String, String> errors) {} 
+        private record ErrorResponse(String message) {}
+    private ErrorResponse error(String msg) {
+        return new ErrorResponse(msg);
     }
+
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(ReagentSupplyValidationException.class)
+    public StructuredErrorResponse handleValidationExceptions(ReagentSupplyValidationException ex) {
+    return new StructuredErrorResponse(ex.getMessage(),ex.getErrors());
+    }
+
+
 
     @ResponseStatus(HttpStatus.NOT_FOUND) 
     @ExceptionHandler(NoMatchingReagentSupplyException.class)
@@ -57,7 +52,23 @@ public class ReagentSupplyController {
         error.put("error", ex.getMessage());
         return error;
     }
+
      
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ErrorResponse handleJsonParsingExceptions(HttpMessageNotReadableException ex) {
+        Throwable rootCause = ex.getRootCause();
+        String rootMsg = rootCause != null ? rootCause.getMessage() : null;
+
+                String messageToCheck = rootMsg != null ? rootMsg : ex.getMessage();
+        
+        if (messageToCheck != null && messageToCheck.contains("Unexpected token")) {
+             return error("Malformed JSON. Please ensure all string values (like Lot Number) are enclosed in quotes.");
+        }
+        // Fallback for general JSON structure error
+        return error("Invalid request body. Please check the format and types of all fields.");
+    }
+    
     /**
      * Logs a new reagent supply receipt into the warehouse history.
      */
@@ -65,10 +76,13 @@ public class ReagentSupplyController {
     @Operation(summary = "Log a new reagent supply receipt",
                description = "Creates a new immutable supply record linked to a reagent in Instrument Service.")
     public ResponseEntity<ReagentSupplyOutputDTO> logNewSupply(
-            @Valid @RequestBody ReagentSupplyInputDTO inputDTO) {
-
+             @RequestBody ReagentSupplyInputDTO inputDTO) {
+        try{
         ReagentSupplyOutputDTO created = reagentSupplyService.logNewSupplyReceipt(inputDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        }catch(ReagentSupplyValidationException e){
+            throw e;
+        }
     }
 
     /**
@@ -93,10 +107,15 @@ public class ReagentSupplyController {
     @Operation(summary = "Retrieve filtered reagent supply history",
                description = "Fetches reagent supply history records matching filter criteria.")
     public ResponseEntity<List<ReagentSupplyOutputDTO>> getFilteredSupplyHistory(
-            @Valid @ModelAttribute ReagentSupplyFilterDTO filterDTO) {
-
+            @ModelAttribute ReagentSupplyFilterDTO filterDTO) {
+        try{
         List<ReagentSupplyOutputDTO> filteredHistory = reagentSupplyService.getSupplyHistory(filterDTO);
         return ResponseEntity.ok(filteredHistory);
+        }catch(NoMatchingReagentSupplyException e){
+          throw e;
+        }catch(ReagentSupplyValidationException e){
+        throw e;
+        }
     }
 
     /**
