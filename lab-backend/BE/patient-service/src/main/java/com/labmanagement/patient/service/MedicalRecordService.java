@@ -39,39 +39,37 @@ public class MedicalRecordService {
 
     // Create
     public MedicalRecordOutputDTO createRecord(MedicalRecordInputDTO dto, String userId) {
-    
-    Map<String, String> errors = new HashMap<>();
-    validateMedicalRecordInput(dto, errors);
 
-    if (!errors.isEmpty()) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
+        Map<String, String> errors = new HashMap<>();
+        validateMedicalRecordInput(dto, errors);
+
+        if (!errors.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
+        }
+
+        Patient livePatient = patientRepository.findByPatientCode(dto.getPatientCode())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found."));
+
+        MedicalRecord record = new MedicalRecord();
+        record.setPatientCode(dto.getPatientCode());
+        record.setDiagnosis(dto.getDiagnosis());
+        record.setClinicalNotes(dto.getClinicalNotes());
+        record.setTestResultIds(dto.getTestResultIds() != null ? dto.getTestResultIds() : new ArrayList<>());
+
+        Date visitDate = (dto.getVisitDate() != null)
+                ? Date.from(dto.getVisitDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
+                : new Date();
+        record.setVisitDate(visitDate);
+        long count = recordRepository.count() + 1;
+        record.setMedicalRecordCode(String.format("MR-%04d", count));
+        record.setCreatedBy(userId);
+        record.setCreatedAt(new Date());
+        record.setIsDeleted(false);
+
+        MedicalRecord savedRecord = recordRepository.save(record);
+
+        return mapToOutputDTO(savedRecord, livePatient);
     }
-
-    Patient livePatient = patientRepository.findByPatientCode(dto.getPatientCode())
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found."));
-
-
-    MedicalRecord record = new MedicalRecord();
-    record.setPatientCode(dto.getPatientCode());
-    record.setDiagnosis(dto.getDiagnosis());
-    record.setClinicalNotes(dto.getClinicalNotes());
-    record.setTestResultIds(dto.getTestResultIds() != null ? dto.getTestResultIds() : new ArrayList<>());
-
-    Date visitDate = (dto.getVisitDate() != null)
-            ? Date.from(dto.getVisitDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
-            : new Date();
-    record.setVisitDate(visitDate);
-    long count = recordRepository.count() + 1;
-    record.setMedicalRecordCode(String.format("MR-%04d", count));
-    record.setCreatedBy(userId);
-    record.setCreatedAt(new Date());
-    record.setIsDeleted(false);
-
-    MedicalRecord savedRecord = recordRepository.save(record);
-
-
-    return mapToOutputDTO(savedRecord, livePatient); 
-}
 
     // Get all (search, filter, sort)
     public Page<MedicalRecordOutputDTO> getAllRecords(
@@ -138,14 +136,14 @@ public class MedicalRecordService {
 
         // Convert to DTO
         List<MedicalRecordOutputDTO> dtoList = paged.stream()
-        .map((MedicalRecord r) -> {
-         
-            var patientOpt = patientRepository.findByPatientCode(r.getPatientCode());
-            Patient livePatientData = patientOpt.orElse(null);
-               
-            return mapToOutputDTO(r, livePatientData);
-        })
-        .collect(Collectors.toList());
+                .map((MedicalRecord r) -> {
+
+                    var patientOpt = patientRepository.findByPatientCode(r.getPatientCode());
+                    Patient livePatientData = patientOpt.orElse(null);
+
+                    return mapToOutputDTO(r, livePatientData);
+                })
+                .collect(Collectors.toList());
 
         Pageable pageable = PageRequest.of(page - 1, limit);
         return new PageImpl<>(dtoList, pageable, records.size());
@@ -153,167 +151,169 @@ public class MedicalRecordService {
 
     // Get by ID
     public MedicalRecordDetailDTO getDetailedRecord(String recordId, String userId) {
-    
- 
-    MedicalRecord record = recordRepository.findByIdAndIsDeletedFalse(recordId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medical record not found or already deleted."));
 
-    
-    auditService.recordAccess("medical-records", userId, "view detail", 
-                              "User viewed detail of record: " + record.getMedicalRecordCode());
+        MedicalRecord record = recordRepository.findByIdAndIsDeletedFalse(recordId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Medical record not found or already deleted."));
 
+        auditService.recordAccess("medical-records", userId, "view detail",
+                "User viewed detail of record: " + record.getMedicalRecordCode());
 
-   
-    Patient patient = patientRepository.findByPatientCode(record.getPatientCode())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
+        Patient patient = patientRepository.findByPatientCode(record.getPatientCode())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
 
-   
-    return MedicalRecordDetailDTO.builder()
-            .recordId(record.getId())
-            .visitDate(record.getVisitDate() == null ? null
-                    : record.getVisitDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate())
-            .diagnosis(record.getDiagnosis())
-            .clinicalNotes(record.getClinicalNotes())   
-            .patient(PatientSummaryDTO.from(patient))           
-            .createdAt(record.getCreatedAt())
-            .createdBy(record.getCreatedBy())
-            .updatedAt(record.getUpdatedAt())
-            .updatedBy(record.getUpdatedBy())
-            .build();
-}
-
+        return MedicalRecordDetailDTO.builder()
+                .recordId(record.getId())
+                .visitDate(record.getVisitDate() == null ? null
+                        : record.getVisitDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate())
+                .diagnosis(record.getDiagnosis())
+                .clinicalNotes(record.getClinicalNotes())
+                .patient(PatientSummaryDTO.from(patient))
+                .createdAt(record.getCreatedAt())
+                .createdBy(record.getCreatedBy())
+                .updatedAt(record.getUpdatedAt())
+                .updatedBy(record.getUpdatedBy())
+                .build();
+    }
 
     public MedicalRecord updateRecord(String id, MedicalRecordUpdateDTO dto, String userId) {
-    
-    MedicalRecord record = recordRepository.findByIdAndIsDeletedFalse(id)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medical record not found"));
 
-    Map<String, String> errors = new HashMap<>();
-    List<String> changedFields = new ArrayList<>();
+        MedicalRecord record = recordRepository.findByIdAndIsDeletedFalse(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Medical record not found"));
 
+        Map<String, String> errors = new HashMap<>();
+        List<String> changedFields = new ArrayList<>();
 
-    String newDiagnosis = dto.getDiagnosis() != null ? dto.getDiagnosis().trim() : null;
-    if (newDiagnosis != null) {
-        
-        if (!newDiagnosis.isEmpty() && !Objects.equals(record.getDiagnosis(), newDiagnosis)) {
-            validateDiagnosis(newDiagnosis, errors); 
-            
+        String newDiagnosis = dto.getDiagnosis() != null ? dto.getDiagnosis().trim() : null;
+        if (newDiagnosis != null) {
+
+            if (!newDiagnosis.isEmpty() && !Objects.equals(record.getDiagnosis(), newDiagnosis)) {
+                validateDiagnosis(newDiagnosis, errors);
+
+                if (errors.isEmpty()) {
+                    record.setDiagnosis(newDiagnosis);
+                    changedFields.add("diagnosis");
+                }
+            } else if (newDiagnosis.isEmpty()) {
+                errors.put("diagnosis", "Diagnosis cannot be empty or whitespace.");
+            }
+        }
+
+        String newClinicalNotes = dto.getClinicalNotes() != null ? dto.getClinicalNotes().trim() : null;
+        if (newClinicalNotes != null && !Objects.equals(record.getClinicalNotes(), newClinicalNotes)) {
+            record.setClinicalNotes(newClinicalNotes);
+            changedFields.add("clinicalNotes");
+        }
+
+        if (dto.getVisitDate() != null) {
+            LocalDate newVisitDate = dto.getVisitDate();
+
+            LocalDate currentVisitDate = record.getVisitDate() != null
+                    ? record.getVisitDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate()
+                    : null;
+
+            if (!Objects.equals(currentVisitDate, newVisitDate)) {
+                if (newVisitDate.isAfter(LocalDate.now())) {
+                    errors.put("visitDate", "Visit date cannot be in the future.");
+                }
+
+                if (!errors.containsKey("visitDate")) {
+                    Date dateToSave = Date.from(newVisitDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+                    record.setVisitDate(dateToSave);
+                    changedFields.add("visitDate");
+                }
+            }
+        }
+
+        if (dto.getTestResultIds() != null && !dto.getTestResultIds().equals(record.getTestResultIds())) {
+            validateTestResultIds(dto.getTestResultIds(), errors);
             if (errors.isEmpty()) {
-                record.setDiagnosis(newDiagnosis);
-                changedFields.add("diagnosis");
-            }
-        } 
-        else if (newDiagnosis.isEmpty()) {
-             errors.put("diagnosis", "Diagnosis cannot be empty or whitespace.");
-        }
-    }
-
-    String newClinicalNotes = dto.getClinicalNotes() != null ? dto.getClinicalNotes().trim() : null;
-    if (newClinicalNotes != null && !Objects.equals(record.getClinicalNotes(), newClinicalNotes)) {
-        record.setClinicalNotes(newClinicalNotes);
-        changedFields.add("clinicalNotes");
-    }
-    
-
-    if (dto.getVisitDate() != null) {
-        LocalDate newVisitDate = dto.getVisitDate();
-        
-
-        LocalDate currentVisitDate = record.getVisitDate() != null 
-            ? record.getVisitDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate()
-            : null;
-
-
-        if (!Objects.equals(currentVisitDate, newVisitDate)) {
-            if (newVisitDate.isAfter(LocalDate.now())) {
-                errors.put("visitDate", "Visit date cannot be in the future.");
-            }
-            
-
-            if (!errors.containsKey("visitDate")) {
-                Date dateToSave = Date.from(newVisitDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
-                
-                record.setVisitDate(dateToSave);
-                changedFields.add("visitDate");
+                record.setTestResultIds(dto.getTestResultIds());
+                changedFields.add("testResultIds");
             }
         }
-    }
 
-   
-    if (dto.getTestResultIds() != null && !dto.getTestResultIds().equals(record.getTestResultIds())) {
-        validateTestResultIds(dto.getTestResultIds(), errors);
-        if (errors.isEmpty()) {
-            record.setTestResultIds(dto.getTestResultIds());
-            changedFields.add("testResultIds");
+        if (!errors.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Validation failed: " + errors.toString());
         }
+
+        if (changedFields.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No changes detected in request");
+        }
+
+        record.setUpdatedBy(userId);
+        record.setUpdatedAt(new Date());
+
+        MedicalRecord.UpdateHistory history = new MedicalRecord.UpdateHistory();
+        history.setUpdatedBy(userId);
+        history.setUpdatedAt(new Date());
+        history.setChangedFields(changedFields);
+        record.getUpdateHistory().add(history);
+
+        auditService.recordAccess("medical-records", userId, "update",
+                "Modified fields: " + String.join(", ", changedFields) + " for record: "
+                        + record.getMedicalRecordCode());
+
+        return recordRepository.save(record);
     }
-
-
-    if (!errors.isEmpty()) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Validation failed: " + errors.toString());
-    }
-
-    if (changedFields.isEmpty()) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No changes detected in request");
-    }
-
-
-    record.setUpdatedBy(userId);
-    record.setUpdatedAt(new Date());
-
-    MedicalRecord.UpdateHistory history = new MedicalRecord.UpdateHistory();
-    history.setUpdatedBy(userId);
-    history.setUpdatedAt(new Date());
-    history.setChangedFields(changedFields);
-    record.getUpdateHistory().add(history);
-    
-
-    auditService.recordAccess("medical-records", userId, "update", 
-    "Modified fields: " + String.join(", ", changedFields) + " for record: " + record.getMedicalRecordCode());
-
-
-    return recordRepository.save(record);
-}
 
     // Soft delete
     public void deleteRecord(String id, String userId) {
+
+        Optional<MedicalRecord> optional = recordRepository.findById(id);
+
+        if (optional.isEmpty()) {
+
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Medical record not found.");
+        }
+
+        MedicalRecord record = optional.get();
+
+        if (Boolean.TRUE.equals(record.getIsDeleted())) {
+
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Medical record is already deleted.");
+        }
+
+        record.setIsDeleted(true);
+        record.setDeletedAt(new Date());
+        record.setDeletedBy(userId);
+        record.setUpdatedAt(new Date());
+
+        MedicalRecord.UpdateHistory history = new MedicalRecord.UpdateHistory();
+        history.setUpdatedBy(userId);
+        history.setUpdatedAt(record.getUpdatedAt());
+        history.setChangedFields(List.of("isDeleted"));
+
+        if (record.getUpdateHistory() == null) {
+            record.setUpdateHistory(new ArrayList<>());
+        }
+        record.getUpdateHistory().add(history);
+
+        recordRepository.save(record);
+
+        auditService.recordAccess("medical-records", userId, "delete",
+                "Soft deleted record: " + record.getMedicalRecordCode());
+    }
+
+    public MedicalRecordOutputDTO getMedicalRecordByCode(String code) {
     
-    Optional<MedicalRecord> optional = recordRepository.findById(id); 
+    // 1. Tìm Medical Record
+    MedicalRecord record = recordRepository.findByMedicalRecordCodeAndIsDeletedFalse(code)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, 
+                    "Medical Record with code " + code + " not found or is deleted."
+            ));
     
-    if (optional.isEmpty()) {
-       
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Medical record not found.");
-    }
+  
+    Patient livePatientData = patientRepository.findByPatientCode(record.getPatientCode())
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, 
+                    "Patient associated with Medical Record " + code + " not found."
+            ));
 
-    MedicalRecord record = optional.get();
-
-
-    if (Boolean.TRUE.equals(record.getIsDeleted())) {
-
-        throw new ResponseStatusException(HttpStatus.CONFLICT, "Medical record is already deleted.");
-    }
-
-
-    record.setIsDeleted(true);
-    record.setDeletedAt(new Date());
-    record.setDeletedBy(userId);
-    record.setUpdatedAt(new Date()); 
- 
-    MedicalRecord.UpdateHistory history = new MedicalRecord.UpdateHistory();
-    history.setUpdatedBy(userId);
-    history.setUpdatedAt(record.getUpdatedAt());
-    history.setChangedFields(List.of("isDeleted"));
-
-    if (record.getUpdateHistory() == null) { 
-        record.setUpdateHistory(new ArrayList<>());
-    }
-    record.getUpdateHistory().add(history);
-
-    recordRepository.save(record);
-
-
-    auditService.recordAccess("medical-records", userId, "delete",
-        "Soft deleted record: " + record.getMedicalRecordCode());
+    // 3. ✅ Gọi hàm mapping 2 tham số
+    return mapToOutputDTO(record, livePatientData);
 }
 
     private LocalDateTime convertToLocalDateTime(Date date) {
@@ -324,30 +324,29 @@ public class MedicalRecordService {
     }
 
     private LocalDate convertToLocalDate(Date date) {
-    return date == null ? null
-            : date.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
-}
+        return date == null ? null
+                : date.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+    }
 
     public MedicalRecordOutputDTO mapToOutputDTO(MedicalRecord record, Patient livePatientData) {
-    
-   
-    String fullName = livePatientData.getFullName();
-    String patientCode = livePatientData.getPatientCode();
-    
-    return MedicalRecordOutputDTO.builder()
-            .medicalRecordCode(record.getMedicalRecordCode())
-            .patientCode(patientCode)
-            .fullName(fullName)
-            .visitDate(convertToLocalDate(record.getVisitDate()))
-            .testResultIds(record.getTestResultIds())
-            .diagnosis(record.getDiagnosis())
-            .clinicalNotes(record.getClinicalNotes())
-            .updatedBy(record.getUpdatedBy())
-            .deleted(record.getIsDeleted())
-            .createdAt(convertToLocalDateTime(record.getCreatedAt()))
-            .updatedAt(convertToLocalDateTime(record.getUpdatedAt()))
-            .build();
-}
+
+        String fullName = livePatientData.getFullName();
+        String patientCode = livePatientData.getPatientCode();
+
+        return MedicalRecordOutputDTO.builder()
+                .medicalRecordCode(record.getMedicalRecordCode())
+                .patientCode(patientCode)
+                .fullName(fullName)
+                .visitDate(convertToLocalDate(record.getVisitDate()))
+                .testResultIds(record.getTestResultIds())
+                .diagnosis(record.getDiagnosis())
+                .clinicalNotes(record.getClinicalNotes())
+                .updatedBy(record.getUpdatedBy())
+                .deleted(record.getIsDeleted())
+                .createdAt(convertToLocalDateTime(record.getCreatedAt()))
+                .updatedAt(convertToLocalDateTime(record.getUpdatedAt()))
+                .build();
+    }
 
     // ========== Validation Methods ==========
     private void validateMedicalRecordInput(MedicalRecordInputDTO dto, Map<String, String> errors) {

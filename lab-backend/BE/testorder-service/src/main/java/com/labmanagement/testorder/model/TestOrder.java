@@ -26,6 +26,8 @@ public class TestOrder {
     @Indexed
     private String patientCode; 
 
+    private String medicalRecordCode;
+
 
     private String patientName;
     private Date dateOfBirth;
@@ -110,6 +112,9 @@ public class TestOrder {
     
     public String getOrderCode() { return orderCode; }
     public void setOrderCode(String orderCode) { this.orderCode = orderCode; }
+
+    public String getMedicalRecordCode() { return medicalRecordCode; }
+    public void setMedicalRecordCode(String medicalRecordCode) { this.medicalRecordCode = medicalRecordCode; }
 
     public String getPatientName() { return patientName; }
     public void setPatientName(String patientName) { this.patientName = patientName; }

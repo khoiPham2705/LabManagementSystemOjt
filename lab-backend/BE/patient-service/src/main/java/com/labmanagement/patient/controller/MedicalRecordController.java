@@ -164,4 +164,11 @@ public class MedicalRecordController {
         }
     }
 
+    @Operation(summary = "Get Medical Record's details by Medical Record Code")
+    @GetMapping("/code/{code}")
+    public ResponseEntity<MedicalRecordOutputDTO> getMedicalRecordDetailsByCode(@PathVariable String code) {
+        MedicalRecordOutputDTO dto = recordService.getMedicalRecordByCode(code);
+        return ResponseEntity.ok(dto);
+    }
+
 }

@@ -8,6 +8,7 @@ import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
 import com.labmanagement.testorder.dto.TestResultReviewDTO;
+import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.service.PatientServiceClient;
 import com.labmanagement.testorder.service.AuditService;
@@ -55,10 +56,37 @@ public class TestOrderService {
         this.testResultRepository = testResultRepository;
     }
 
-    private void validateTestOrderInput(TestOrderInputDTO dto, Map<String, String> errors) {
-        if (!patientServiceClient.getPatientByCode(dto.getPatientCode()).isPresent()) {
+    private void validateTestOrderInput(TestOrderInputDTO dto, Map<String, String> errors, 
+                                        Optional<PatientSummaryDTO> patientOpt, 
+                                        Optional<MedicalRecordDetailsDTO> mrDetailsOpt) {
+        
+        // 1. KIỂM TRA TỒN TẠI PATIENT (Cốt lõi)
+        if (patientOpt.isEmpty()) {
             errors.put("patientCode", "The patient code does not exist or is deleted.");
+        } else {
+            // 2. KIỂM TRA LIÊN KẾT CHÉO MEDICAL RECORD (Chỉ khi Patient tồn tại)
+            if (dto.getMedicalRecordCode() != null && !dto.getMedicalRecordCode().isBlank()) {
+                
+                String patientCodeInDTO = dto.getPatientCode();
+                
+                if (mrDetailsOpt.isEmpty()) {
+                    // Trường hợp 2A: MR không tồn tại
+                    errors.put("medicalRecordCode", "Associated Medical Record does not exist.");
+                } else {
+                    // Trường hợp 2B: MR tồn tại, kiểm tra quyền sở hữu
+                    String mrOwnerPatientCode = mrDetailsOpt.get().getPatientCode();
+                    
+                    // 💡 KIỂM TRA LIÊN KẾT CHÉO (Ownership Check)
+                    if (!patientCodeInDTO.equals(mrOwnerPatientCode)) {
+                        errors.put("medicalRecordCode", 
+                                   String.format("Medical Record %s does not belong to Patient %s.", 
+                                                 dto.getMedicalRecordCode().trim(), patientCodeInDTO));
+                    }
+                }
+            }
         }
+        
+        // 3. KIỂM TRA CÁC TRƯỜNG CÒN LẠI (Comment, Status)
         if (dto.getComment() != null) {
             if (dto.getComment().stream().anyMatch(String::isBlank)) {
                 errors.put("comment", "Comments cannot contain empty or blank messages.");
@@ -96,6 +124,7 @@ public class TestOrderService {
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
                 .patientCode(order.getPatientCode())
+                .medicalRecordCode(order.getMedicalRecordCode())
                 .patientName(order.getPatientName())
                 .gender(order.getGender())
                 .age(order.getAge())
@@ -116,22 +145,42 @@ public class TestOrderService {
     public TestOrderOutputDTO createTestOrder(TestOrderInputDTO dto, String userId) {
 
         Map<String, String> errors = new HashMap<>();
-        validateTestOrderInput(dto, errors);
+
+        // --- 1. GATHER DATA (Chạy API 2 lần) ---
+        Optional<PatientSummaryDTO> patientOpt = patientServiceClient.getPatientByCode(dto.getPatientCode());
+        Optional<MedicalRecordDetailsDTO> mrDetailsOpt = Optional.empty();
+        
+        if (dto.getMedicalRecordCode() != null && !dto.getMedicalRecordCode().isBlank()) {
+            try {
+                 mrDetailsOpt = patientServiceClient.getMedicalRecordDetailsByCode(dto.getMedicalRecordCode());
+            } catch (RuntimeException e) {
+                 // Nếu API MR Service bị lỗi 5xx, ta không thể xác thực được.
+                 errors.put("medicalRecordCode", "Error communicating with Medical Record Service for validation.");
+            }
+        }
+        
+        // --- 2. VALIDATE & THROW (Buộc kiểm tra lỗi) ---
+        validateTestOrderInput(dto, errors, patientOpt, mrDetailsOpt);
 
         if (!errors.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
         }
 
-        Optional<PatientSummaryDTO> patientOpt = patientServiceClient.getPatientByCode(dto.getPatientCode());
-        PatientSummaryDTO patient = patientOpt.get();
+        // --- 3. EXECUTION (Chỉ chạy khi Validation Pass) ---
+        
+        // Dữ liệu Patient đã được xác thực
+        PatientSummaryDTO patient = patientOpt.get(); 
 
         LocalDate dob = patient.getDateOfBirth().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
         long age = ChronoUnit.YEARS.between(dob, LocalDate.now());
 
         TestOrder order = new TestOrder();
-
         order.setOrderCode(generateNextOrderCode());
         order.setPatientCode(dto.getPatientCode());
+        
+        // ✅ Gán giá trị chỉ sau khi Validation Pass
+        order.setMedicalRecordCode(dto.getMedicalRecordCode()); 
+        
         order.setPatientName(patient.getFullName());
         order.setDateOfBirth(patient.getDateOfBirth());
         order.setAge((int) age);
@@ -146,6 +195,8 @@ public class TestOrderService {
         order.setIsDeleted(false);
 
         TestOrder savedOrder = testOrderRepository.save(order);
+        
+        
 
         return mapToOutputDTO(savedOrder, patient);
     }
@@ -359,6 +410,20 @@ public class TestOrderService {
 
         if (changedFields.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No changes detected in request.");
+        }
+
+        if (dto.getMedicalRecordCode() != null) {
+            String newMrCode = dto.getMedicalRecordCode().trim();
+
+            if (newMrCode.isEmpty()) {
+                errors.put("medicalRecordCode", "Medical Record Code cannot be empty.");
+            }
+
+            else if (!errors.containsKey("medicalRecordCode")
+                    && !Objects.equals(newMrCode, order.getMedicalRecordCode())) {
+                order.setMedicalRecordCode(newMrCode);
+                changedFields.add("medicalRecordCode");
+            }
         }
 
         order.setUpdatedBy(userId);

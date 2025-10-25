@@ -13,6 +13,7 @@ public class TestOrderOutputDTO {
     private String id;
     private String orderCode; 
     private String patientCode;
+    private String medicalRecordCode;
     
    
     private String patientName; 
