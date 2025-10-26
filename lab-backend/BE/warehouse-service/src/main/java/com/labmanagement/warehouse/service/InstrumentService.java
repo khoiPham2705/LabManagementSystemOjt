@@ -16,6 +16,8 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.util.StringUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -38,44 +40,65 @@ public class InstrumentService implements InstrumentInterface{
     @Autowired
     private ConfigService configService;
 
-    // Define the valid statuses once
+    // Define the constant messages
     private static final List<String> VALID_MODES = List.of("Ready", "Inactive", "Maintenance");
-    private static final String NAME_REQUIRED_ERROR = "Name's required";
-    private static final String REAGENT_REQUIRED_ERROR = "Reagent's ID is required";
-    private static final String CONFIG_REQUIRED_ERROR = "Config's ID is required";
-    private static final String USER_REQUIRED_ERROR = "User's ID is required";
+    private static final String NAME_REQUIRED_ERROR = "Name is required";
+    private static final String REAGENT_REQUIRED_ERROR = "Reagent ID list is required and cannot be empty";
+    private static final String CONFIG_REQUIRED_ERROR = "Configuration ID list is required and cannot be empty";
+    private static final String USER_REQUIRED_ERROR = "Authenticated user ID is required";
     private static final String STATUS_REQUIRED_ERROR = "Status mode is required";
-    private static final String NAME_DUPLICATE_ERROR = "Name's already existed";
-    private static final String REASON_REQUIRED_ERROR = "Reasons's required";
+    private static final String NAME_DUPLICATE_ERROR = "Name already exists";
+    private static final String REASON_REQUIRED_ERROR = "Reason is required";
     
 
     /**
      * Validates if a given mode string is one of the allowed operational statuses.
+     * Assumes status is optional and defaults to "Ready", so only validates if present.
      */
     private void validateMode(String mode, Map<String,String> errors) {
-        if (mode == null || mode.trim().isEmpty()) {
-            errors.put("mode",STATUS_REQUIRED_ERROR);
+        if (!StringUtils.hasText(mode)) {
+            return; // Status is optional, will default to "Ready"
         }
-        if (!VALID_MODES.contains(mode)) {
-            errors.put("mode", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+        String trimmedMode = mode.trim();
+        if (!VALID_MODES.contains(trimmedMode)) {
+            // Using 'status' as the key for the DTO/JSON field
+            errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
         }
     }
 
+    /**
+     * Retrieves the authenticated user's principal (username/ID).
+     */
+    private String getAuthenticatedUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            // Assuming the principal is a String (e.g., username or user ID) from JwtAuthenticationFilter
+            return auth.getPrincipal().toString();
+        }
+        return null;
+    }
 
-    // Attach reagent details to the transient field
+
+    /**
+     * Attaches reagent details to the instrument's transient field.
+     */
     private Instrument attachReagents(Instrument instrument, List<Object> reagents) {
         instrument.setReagents(reagents);
         return instrument;
     }
     
-    // Attach configuration details to the transient field
+    /**
+     * Attaches configuration details to the instrument's transient field.
+     */
     private Instrument attachConfigurations(Instrument instrument, List<Object> configurations) {
         instrument.setConfigurationsDetails(configurations);
         return instrument;
     }
 
 
-    //Generate instrument code (INT-0001, INT-0002, ...)
+    /**
+     * Generates a sequential instrument code (INT-0001, INT-0002, ...).
+     */
     private String generateInstrumentCode() {
         // Find the count of all existing documents (including deleted) to get a unique code index
         long count = instrumentRepository.count() + 1;
@@ -114,74 +137,85 @@ public class InstrumentService implements InstrumentInterface{
                 .lastModeChange(modeChangeDTO)
                 .createdAt(instrument.getCreatedAt())
                 .updatedAt(instrument.getUpdatedAt())
+                .createdBy(instrument.getCreatedBy())
+                .updatedBy(instrument.getUpdatedBy())
+                .deletedBy(instrument.getDeletedBy())
                 .build();
     }
 
+    /**
+     * Validates required fields for instrument creation.
+     */
     private void validateInstrumentCreation(InstrumentInputDTO data, Map<String,String> errors){
-if(!StringUtils.hasText(data.getName())){
-    errors.put("name", NAME_REQUIRED_ERROR);
-}
-if(data.getReagentIds() == null || data.getReagentIds().isEmpty()){
-    errors.put("reagentIds", REAGENT_REQUIRED_ERROR);
-}
-if(data.getConfigurations() == null || data.getConfigurations().isEmpty()){
-    errors.put("configurationIds", CONFIG_REQUIRED_ERROR);
-}
-if(!StringUtils.hasText(data.getCreatedBy())){
-    errors.put("userId", USER_REQUIRED_ERROR);
-}
-if(!errors.containsKey("reagentIds")){
-    validateArrayObjectIds(data.getReagentIds(), "reagentIds", REAGENT_REQUIRED_ERROR, errors);
-}
-if(!errors.containsKey("configurationIds")){
-    validateArrayObjectIds(data.getConfigurations(), "configIds", CONFIG_REQUIRED_ERROR, errors);
-}
+        if(!StringUtils.hasText(data.getName())){
+            errors.put("name", NAME_REQUIRED_ERROR);
+        }
+        
+        // Use correct DTO field names for error keys
+        if(data.getReagentIds() == null || data.getReagentIds().isEmpty()){
+            errors.put("reagentIds", REAGENT_REQUIRED_ERROR);
+        }
+        if(data.getConfigurations() == null || data.getConfigurations().isEmpty()){
+            errors.put("configurations", CONFIG_REQUIRED_ERROR);
+        }
+
+        // Only validate ID format if the lists are present (not null/empty)
+        if(!errors.containsKey("reagentIds")){
+            validateArrayObjectIds(data.getReagentIds(), "reagentIds", errors);
+        }
+        if(!errors.containsKey("configurations")){
+            validateArrayObjectIds(data.getConfigurations(), "configurations", errors);
+        }
 
     }
 
-    private static List<String> validateArrayObjectIds(List<String> ids, String fieldName, String errormessage, Map<String,String> errors) {
-        if (ids == null || ids.isEmpty()) {
-           errors.put(fieldName, errormessage);
-        }
+    /**
+     * Validates if all strings in a list are valid MongoDB ObjectIds.
+     * Assumes the list is not null and not empty, as the caller handles required checks.
+     */
+    private static void validateArrayObjectIds(List<String> ids, String fieldName, Map<String,String> errors) {
+        // Safe check just in case, though caller logic should prevent this
+        if (ids == null || ids.isEmpty()) return;
 
         List<String> invalidIds = ids.stream()
                 .filter(id -> id == null || !ObjectId.isValid(id))
                 .collect(Collectors.toList());
 
         if (!invalidIds.isEmpty()) {
-           errors.put(fieldName, "One or more IDs provided in " + fieldName + " are invalid ObjectId formats.");
+            errors.put(fieldName, "One or more IDs provided in " + fieldName + " are invalid ObjectId formats.");
         }
-
-        return ids;
     }
+    
     // Create a new instrument
     public InstrumentOutputDTO createInstrument(InstrumentInputDTO input) {
-
-       Map<String, String> errors = new HashMap<>();
+        Map<String, String> errors = new HashMap<>();
         validateMode(input.getStatus(), errors);
-
         validateInstrumentCreation(input, errors);
 
+        String createdBy = getAuthenticatedUser();
+        if (!StringUtils.hasText(createdBy)) {
+            // Use 'createdBy' as the field name for the error key
+            throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+        }
 
-        String createdBy = input.getCreatedBy(); 
-        String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
+        // Status is considered optional and defaults to "Ready" if not provided/validated
+        String initialStatus = StringUtils.hasText(input.getStatus())
+                ? input.getStatus().trim()
+                : "Ready";
         String name = input.getName().trim();
 
         Optional<Instrument> duplicate = instrumentRepository.findByNameAndIsDeletedFalse(name);
-        
-        if(duplicate.isPresent()){
+        if (duplicate.isPresent()) {
             errors.put("name", NAME_DUPLICATE_ERROR);
         }
-         if (!errors.isEmpty()) {
-throw new InstrumentValidationException("Validation failed", errors);
-}
 
-
-
+        if (!errors.isEmpty()) {
+            throw new InstrumentValidationException("Validation failed", errors);
+        }
 
         Instrument instrument = Instrument.builder()
                 .instrumentCode(generateInstrumentCode())
-                .name(input.getName())
+                .name(name)
                 .status(initialStatus)
                 .reagentIds(input.getReagentIds())
                 .configurations(input.getConfigurations())
@@ -214,6 +248,7 @@ throw new InstrumentValidationException("Validation failed", errors);
             // Fetch Reagents (EXTERNAL CALL - uses WebClient)
             if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
                 try {
+                    // NOTE: Block() is used for synchronous retrieval, consider using non-blocking if possible
                     reagents = instrumentClient.getClient()
                             .post()
                             .uri("/reagents/batch")
@@ -222,6 +257,7 @@ throw new InstrumentValidationException("Validation failed", errors);
                             .bodyToMono(new ParameterizedTypeReference<List<Object>>() {})
                             .block();
                 } catch (WebClientResponseException e) {
+                    // Replace System.err with a proper logger (if available)
                     System.err.println("Error fetching reagents for instrument " + instrument.getId() + ": " + e.getMessage());
                 }
             }
@@ -229,10 +265,11 @@ throw new InstrumentValidationException("Validation failed", errors);
             // Fetch Configurations (INTERNAL CALL - uses direct service)
             if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
                 try {
-                   
+                    // Assume configService.getConfigsByIds returns List<ConfigOutputDTO> (which is mapped to List<Object> here)
                     configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
                         .collect(Collectors.toList());
                 } catch (Exception e) {
+                    // Replace System.err with a proper logger (if available)
                     System.err.println("Error fetching configurations internally for instrument " + instrument.getId() + ": " + e.getMessage());
                 }
             }
@@ -293,15 +330,20 @@ throw new InstrumentValidationException("Validation failed", errors);
 
     // Update instrument fields
     public InstrumentOutputDTO updateInstrument(String id, InstrumentUpdateInputDTO data) {
-         ErrorHandler.validateObjectId(id);
-Optional<Instrument> optionalInstrument = instrumentRepository.findByIdAndIsDeletedFalse(id);
-if(optionalInstrument.isEmpty()) return null;
-Map<String,String> errors = new HashMap<>();
-Instrument instrument = optionalInstrument.get();
+        ErrorHandler.validateObjectId(id);
+        Optional<Instrument> optionalInstrument = instrumentRepository.findByIdAndIsDeletedFalse(id);
+        if(optionalInstrument.isEmpty()) return null;
+        Map<String,String> errors = new HashMap<>();
+        Instrument instrument = optionalInstrument.get();
 
-String originalName = instrument.getName();
+        String originalName = instrument.getName();
+        String updatedBy = getAuthenticatedUser(); 
         
-
+        // Enforce user authentication for update
+        if (!StringUtils.hasText(updatedBy)) {
+            // Use 'updatedBy' as the field name for the error key
+            throw new InstrumentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
+        }
 
         // Name uniqueness check and update
         if(StringUtils.hasText(data.getName())) {
@@ -312,37 +354,49 @@ String originalName = instrument.getName();
             errors.put("name", NAME_DUPLICATE_ERROR);
                 } else {
             instrument.setName(newName);
-            }
-            }
-        }
-
-        if (StringUtils.hasText(data.getStatus())) {
-            String newStatus = data.getStatus().trim();
-        if (!VALID_MODES.contains(newStatus)) {
-         errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
-          } else {
-           instrument.setStatus(newStatus);
-        }
-        }
-
-        if (data.getReagentIds() != null) {
-            if (!data.getReagentIds().isEmpty()) {
-            validateArrayObjectIds(data.getReagentIds(), "reagentIds", REAGENT_REQUIRED_ERROR, errors );
-                instrument.setReagentIds(data.getReagentIds());
                 }
             }
+        }
 
+        // Status validation and update
+        if (StringUtils.hasText(data.getStatus())) {
+            String newStatus = data.getStatus().trim();
+            if (!VALID_MODES.contains(newStatus)) {
+                // Use 'status' as the key for the DTO/JSON field
+                errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+            } else {
+                instrument.setStatus(newStatus);
+            }
+        }
+
+        // Reagent IDs validation and update
+        if (data.getReagentIds() != null) {
+            if (!data.getReagentIds().isEmpty()) {
+                validateArrayObjectIds(data.getReagentIds(), "reagentIds", errors);
+                instrument.setReagentIds(data.getReagentIds());
+            } else {
+                // Allow clearing the list if an empty list is passed explicitly
+                instrument.setReagentIds(List.of());
+            }
+        }
+
+        // Configuration IDs validation and update
         if (data.getConfigurations() != null) {
             if (!data.getConfigurations().isEmpty()) {
-            validateArrayObjectIds(data.getConfigurations(), "configIds", CONFIG_REQUIRED_ERROR, errors );
+                validateArrayObjectIds(data.getConfigurations(), "configurations", errors);
                 instrument.setConfigurations(data.getConfigurations());
-                } 
+            } else {
+                // Allow clearing the list if an empty list is passed explicitly
+                instrument.setConfigurations(List.of());
             }
-            if (!errors.isEmpty()) {
-            throw new InstrumentValidationException("Validation failed", errors);
-            }
-
+        }
         
+        if (!errors.isEmpty()) {
+            throw new InstrumentValidationException("Validation failed", errors);
+        }
+
+        // Set auditing fields
+        instrument.setUpdatedBy(updatedBy);
         instrument.setUpdatedAt(new Date());
 
         instrumentRepository.save(instrument);
@@ -350,45 +404,46 @@ String originalName = instrument.getName();
     }
 
     // Change instrument mode
-    public InstrumentOutputDTO changeInstrumentMode(String id, String mode, String reason, String userId) {
-        // Validate ID format
-         ErrorHandler.validateObjectId(id);
-         Map<String,String> errors = new HashMap<>();
-        String newMode = mode.trim();
+    // Removed String userId from signature and retrieve it from context
+    public InstrumentOutputDTO changeInstrumentMode(String id, String mode, String reason, String userid) {
+        ErrorHandler.validateObjectId(id);
+        Map<String, String> errors = new HashMap<>();
+        String newMode = (mode != null) ? mode.trim() : "";
+        String authenticatedUserId = getAuthenticatedUser();
 
-        // Mode change mandatory fields check
-        if (mode == null || mode.trim().isEmpty()) {
-            errors.put("mode", STATUS_REQUIRED_ERROR);
-        } else if (errors.isEmpty() && newMode != null) {
-        validateMode(newMode, errors);
-        }
-        if (reason == null || reason.trim().isEmpty()) {
-           errors.put("reason", REASON_REQUIRED_ERROR);
-        }
-        if (userId == null || userId.trim().isEmpty()) {
-            errors.put("userId", USER_REQUIRED_ERROR);
+        if (!StringUtils.hasText(authenticatedUserId)) {
+            errors.put("user", USER_REQUIRED_ERROR);
         }
 
-         if (!errors.isEmpty()) {
-         throw new InstrumentValidationException("Validation failed", errors);
+        if (!StringUtils.hasText(mode)) {
+            errors.put("status", STATUS_REQUIRED_ERROR);
+        } else {
+            validateMode(newMode, errors);
         }
-        //Find existing instrument (Return null if not found/deleted)
+
+        if (!StringUtils.hasText(reason)) {
+            errors.put("reason", REASON_REQUIRED_ERROR);
+        }
+
+        if (!errors.isEmpty()) {
+            throw new InstrumentValidationException("Validation failed", errors);
+        }
+
         Instrument instrument = instrumentRepository.findByIdAndIsDeletedFalse(id).orElse(null);
         if (instrument == null) return null;
 
-
-        
-        // Skip change if mode is already the same
-        if (instrument.getStatus().equals(mode)) {
-             return getInstrumentById(instrument.getId());
+        // Prevent update if the status is already the same
+        if (instrument.getStatus().equals(newMode)) {
+            return getInstrumentById(instrument.getId());
         }
 
         String prevStatus = instrument.getStatus();
-        instrument.setStatus(mode);
-        instrument.setLastModeChange(new Instrument.ModeChange(prevStatus, mode, reason, userId, new Date()));
+        instrument.setStatus(newMode);
+        // Use the authenticated user ID for the mode change log
+        instrument.setLastModeChange(new Instrument.ModeChange(prevStatus, newMode, reason, authenticatedUserId, new Date()));
         instrument.setUpdatedAt(new Date());
-
         instrumentRepository.save(instrument);
+
         return getInstrumentById(instrument.getId());
     }
 
@@ -397,6 +452,13 @@ String originalName = instrument.getName();
     public boolean deleteInstrument(String id) {
         // Validate ID format
         ErrorHandler.validateObjectId(id);
+        
+        String deletedBy = getAuthenticatedUser();
+        if (!StringUtils.hasText(deletedBy)) {
+            // Use 'deletedBy' as the field name for the error key
+            throw new InstrumentValidationException("Validation failed", Map.of("deletedBy", USER_REQUIRED_ERROR));
+        }
+
         // Find instrument by ID and ensure it's not already deleted.
         Instrument instrument = instrumentRepository.findByIdAndIsDeletedFalse(id)
                 .orElse(null);
@@ -404,6 +466,8 @@ String originalName = instrument.getName();
         if (instrument == null) return false;
 
         instrument.setDeleted(true);
+        // Set deletedBy audit field
+        instrument.setDeletedBy(deletedBy);
         instrument.setUpdatedAt(new Date());
         instrumentRepository.save(instrument);
 

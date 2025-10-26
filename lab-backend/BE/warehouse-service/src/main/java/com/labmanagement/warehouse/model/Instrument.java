@@ -41,9 +41,9 @@ public class Instrument {
 
     private String createdBy;
 
-    // @Field("updatedBy")
-    // @Schema(description = "User who last updated the instrument record", example = "lab_manager")
-    // private String updatedBy;
+    private String updatedBy;
+
+    private String deletedBy;
 
     @Builder.Default
     private boolean isDeleted = false;

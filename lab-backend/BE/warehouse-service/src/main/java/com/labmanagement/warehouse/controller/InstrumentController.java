@@ -10,6 +10,9 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme; 
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +29,15 @@ import java.util.Map;
 @RequestMapping("/instruments")
 @Tag(name = "Instruments", description = "CRUD operations for laboratory instruments")
 @RequiredArgsConstructor
+@SecurityScheme(
+    name = "bearerAuth", // The name used in @SecurityRequirement later
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class InstrumentController {
+
 
     private final InstrumentService instrumentService;
     private static record StructuredErrorResponse(String message, Map<String, String> errors) {} 
