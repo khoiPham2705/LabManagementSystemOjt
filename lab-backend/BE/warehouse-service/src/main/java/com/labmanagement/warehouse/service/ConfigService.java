@@ -42,6 +42,8 @@ private static final String NAME_DUPLICATE_ERROR = "Config name's already existe
                 .value(config.getValue())
                 .createdAt(config.getCreatedAt())
                 .updatedAt(config.getUpdatedAt())
+                .createdBy(config.getCreatedBy())
+                .updatedBy(config.getUpdatedBy())
                 .build();
     }
 
@@ -80,6 +82,8 @@ errors.put("name", NAME_REQUIRED_ERROR);
         validateConfigCreation(input, errors);
 
         String name = input.getName().trim();
+        String createdBy = "null";
+        String updatedBy = "null";
         String description = input.getDescription().trim();
         String value = input.getValue().trim();
         Optional<Config> duplicate = configRepository.findByNameAndIsDeletedFalse(name);
@@ -97,6 +101,8 @@ errors.put("name", NAME_REQUIRED_ERROR);
         .value(value)
         .isDeleted(false)
         .configCode(generateConfigCode())
+        .createdBy(createdBy)
+        .updatedBy(updatedBy)
         .build();
         Config saved = configRepository.save(newConfig);
         return mapToDTO(saved);

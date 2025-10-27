@@ -80,6 +80,8 @@ return ReagentOutputDTO.builder()
 .reagentCode(reagent.getReagentCode()) 
 .createdAt(reagent.getCreatedAt())
 .updatedAt(reagent.getUpdatedAt())
+.createdBy(reagent.getCreatedBy())
+.updatedBy(reagent.getUpdatedBy())
 .build();
 }
 
@@ -205,6 +207,9 @@ errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
 if (!errors.isEmpty()) {
 throw new ReagentValidationException("Validation failed", errors);
 }
+String createdBy = "null";
+String updatedBy = "null";
+
 // 4. Create Entity and Save
 Reagent newReagent = Reagent.builder()
 .name(name)
@@ -215,6 +220,8 @@ Reagent newReagent = Reagent.builder()
 .expirationDate(expirationDate) 
 .reagentCode(generateReagentCode()) 
 .isDeleted(false)
+.createdBy(createdBy)
+.updatedBy(updatedBy)
 .build();
 
 Reagent savedReagent = reagentRepository.save(newReagent);

@@ -114,6 +114,8 @@ public class InstrumentService implements InstrumentInterface{
                 .lastModeChange(modeChangeDTO)
                 .createdAt(instrument.getCreatedAt())
                 .updatedAt(instrument.getUpdatedAt())
+                .createdBy(instrument.getCreatedBy())
+                .updatedBy(instrument.getUpdatedBy())
                 .build();
     }
 
@@ -126,9 +128,6 @@ if(data.getReagentIds() == null || data.getReagentIds().isEmpty()){
 }
 if(data.getConfigurations() == null || data.getConfigurations().isEmpty()){
     errors.put("configurationIds", CONFIG_REQUIRED_ERROR);
-}
-if(!StringUtils.hasText(data.getCreatedBy())){
-    errors.put("userId", USER_REQUIRED_ERROR);
 }
 if(!errors.containsKey("reagentIds")){
     validateArrayObjectIds(data.getReagentIds(), "reagentIds", REAGENT_REQUIRED_ERROR, errors);
@@ -163,7 +162,8 @@ if(!errors.containsKey("configurationIds")){
         validateInstrumentCreation(input, errors);
 
 
-        String createdBy = input.getCreatedBy(); 
+        String createdBy = "null"; 
+        String updatedBy = "null";
         String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
         String name = input.getName().trim();
 
@@ -189,6 +189,8 @@ throw new InstrumentValidationException("Validation failed", errors);
                 .isDeleted(false)
                 .createdAt(new Date())
                 .updatedAt(new Date())
+                .createdBy(createdBy)
+                .updatedBy(updatedBy)
                 .lastModeChange(new Instrument.ModeChange(
                         null,
                         initialStatus,

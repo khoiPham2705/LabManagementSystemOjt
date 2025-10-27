@@ -40,6 +40,10 @@ public class Config {
     @LastModifiedDate
     private Date updatedAt;
 
+    private String createdBy;
+
+    private String updatedBy;
+
     @Builder.Default
     private boolean isDeleted = false; 
  

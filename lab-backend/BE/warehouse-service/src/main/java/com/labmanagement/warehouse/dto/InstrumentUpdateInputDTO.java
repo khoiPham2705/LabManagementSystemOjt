@@ -28,6 +28,4 @@ public class InstrumentUpdateInputDTO {
     @Schema(description = "List of configuration IDs linked to this instrument", example = "[\"660123abcd1234abcd5678ef\"]")
     private List<String> configurations;
 
-    @Schema(description = "User who created or modified this instrument", example = "admin")
-    private String createdBy;
 }

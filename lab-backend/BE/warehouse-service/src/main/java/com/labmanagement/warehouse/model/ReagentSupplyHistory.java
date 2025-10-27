@@ -16,8 +16,7 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "reagentSupplyHistory")
-// This entity holds the immutable record of a reagent shipment receipt,
-// combining details from the vendor supply process with a snapshot of the reagent's master data.
+
 public class ReagentSupplyHistory {
 
     @Id
