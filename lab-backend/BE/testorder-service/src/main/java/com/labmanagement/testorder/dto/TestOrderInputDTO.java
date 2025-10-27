@@ -32,8 +32,7 @@ public class TestOrderInputDTO {
     private List<String> testTypes;
 
     
-    @Schema(description = "Current status of the test order", example = "Pending", defaultValue = "Pending")
-    private String status;
+   
     
 
     @Schema(description = "List of comments related to the test order", example = "[\"Urgent sample.\", \"Patient fasting.\"]")

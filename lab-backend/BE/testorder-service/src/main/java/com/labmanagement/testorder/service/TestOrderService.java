@@ -83,9 +83,7 @@ public class TestOrderService {
                 errors.put("comment", "Comments cannot contain empty or blank messages.");
             }
         }
-        if (dto.getStatus() != null && !VALID_STATUSES.contains(dto.getStatus())) {
-            errors.put("status", "Status must be one of: " + VALID_STATUSES);
-        }
+        
     }
 
     public String generateNextOrderCode() {
@@ -171,7 +169,6 @@ public class TestOrderService {
         order.setGender(patient.getGender());
         order.setTestTypes(dto.getTestTypes());
         order.setComment(dto.getComment() != null ? dto.getComment() : new ArrayList<>());
-        order.setStatus(dto.getStatus() != null ? dto.getStatus() : "Pending");
         order.setRunAt(dto.getRunAt());
         order.setRunBy(dto.getRunBy());
         order.setCreatedBy(userId);
