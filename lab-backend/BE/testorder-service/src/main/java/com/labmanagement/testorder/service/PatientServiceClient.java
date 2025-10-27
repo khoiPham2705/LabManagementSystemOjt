@@ -3,7 +3,6 @@ package com.labmanagement.testorder.service;
 import com.labmanagement.testorder.client.PatientClient;
 import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
-import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ClientResponse;
@@ -58,25 +57,21 @@ public class PatientServiceClient {
     }
 
     public boolean checkMedicalRecordExists(String mrCode) {
-        // 💡 ENDPOINT GIẢ ĐỊNH: /medical-records/code/{mrCode}
         String fullPath = "/medical-records/code/" + mrCode;
 
         try {
-            // Sử dụng WebClient hiện tại (đã trỏ đến http://PATIENT-SERVICE)
             this.patientClient.getClient().get()
                     .uri(fullPath)
                     .retrieve()
                     .onStatus(status -> status.is4xxClientError(), PatientServiceClient::handleClientError)
-                    .toBodilessEntity() // Chỉ kiểm tra status code
+                    .toBodilessEntity() 
                     .block();
-            return true; // Status 2xx -> Tồn tại
+            return true; 
 
         } catch (WebClientResponseException ex) {
-            // Chỉ trả về false nếu là 404 NOT FOUND
             if (ex.getStatusCode() == HttpStatus.NOT_FOUND) {
                 return false;
             }
-            // Ném lỗi khác (5xx, Timeout, v.v.)
             throw new RuntimeException("Error checking Medical Record existence: " + ex.getMessage(), ex);
         }
     }
@@ -89,7 +84,6 @@ public class PatientServiceClient {
                     .uri(fullPath)
                     .retrieve()
                     .onStatus(status -> status.is4xxClientError(), PatientServiceClient::handleClientError)
-                    // ✅ Hứng vào DTO bản sao
                     .bodyToMono(MedicalRecordDetailsDTO.class)
                     .block();
 
@@ -97,9 +91,8 @@ public class PatientServiceClient {
 
         } catch (WebClientResponseException ex) {
             if (ex.getStatusCode() == HttpStatus.NOT_FOUND) {
-                return Optional.empty(); // Không tìm thấy
+                return Optional.empty(); 
             }
-            // Ném lỗi khác (5xx, Timeout, v.v.)
             throw new RuntimeException("Error fetching Medical Record details: " + ex.getMessage(), ex);
         }
     }

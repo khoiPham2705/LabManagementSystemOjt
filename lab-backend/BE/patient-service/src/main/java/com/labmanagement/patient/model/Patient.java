@@ -9,9 +9,9 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.util.ArrayList;
+
 import java.util.Date;
-import java.util.List;
+
 
 @Document(collection = "patients")
 public class Patient {

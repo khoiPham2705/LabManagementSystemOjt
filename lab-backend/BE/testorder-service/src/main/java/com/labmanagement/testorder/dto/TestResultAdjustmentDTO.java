@@ -14,6 +14,6 @@ public class TestResultAdjustmentDTO {
     @NotBlank(message = "Result ID is required for adjustment")
     private String resultId; 
     
-    private String newValue; // Giá trị kết quả mới
-    private String newInterpretation; // Nhận định mới
+    private String newValue; 
+    private String newInterpretation; 
 }

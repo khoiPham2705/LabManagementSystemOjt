@@ -10,11 +10,9 @@ import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
 import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
-import com.labmanagement.testorder.service.PatientServiceClient;
-import com.labmanagement.testorder.service.AuditService;
 import com.labmanagement.testorder.model.TestResult;
 
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -28,13 +26,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Date;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import java.util.Comparator;
 
 @Service
@@ -43,50 +39,45 @@ public class TestOrderService {
     private final TestOrderRepository testOrderRepository;
     private final PatientServiceClient patientServiceClient;
     private final TestResultRepository testResultRepository;
-    @Autowired
-    private AuditService auditService;
+    private final AuditService auditService;
 
     private static final List<String> VALID_STATUSES = List.of("Pending", "Completed", "Cancelled");
 
     public TestOrderService(TestOrderRepository testOrderRepository,
             PatientServiceClient patientServiceClient,
-            TestResultRepository testResultRepository) {
+            TestResultRepository testResultRepository,
+            AuditService auditService) {
         this.testOrderRepository = testOrderRepository;
         this.patientServiceClient = patientServiceClient;
         this.testResultRepository = testResultRepository;
+        this.auditService = auditService;
     }
 
-    private void validateTestOrderInput(TestOrderInputDTO dto, Map<String, String> errors, 
-                                        Optional<PatientSummaryDTO> patientOpt, 
-                                        Optional<MedicalRecordDetailsDTO> mrDetailsOpt) {
-        
-        // 1. KIỂM TRA TỒN TẠI PATIENT (Cốt lõi)
+    private void validateTestOrderInput(TestOrderInputDTO dto, Map<String, String> errors,
+            Optional<PatientSummaryDTO> patientOpt,
+            Optional<MedicalRecordDetailsDTO> mrDetailsOpt) {
+
         if (patientOpt.isEmpty()) {
             errors.put("patientCode", "The patient code does not exist or is deleted.");
         } else {
-            // 2. KIỂM TRA LIÊN KẾT CHÉO MEDICAL RECORD (Chỉ khi Patient tồn tại)
             if (dto.getMedicalRecordCode() != null && !dto.getMedicalRecordCode().isBlank()) {
-                
+
                 String patientCodeInDTO = dto.getPatientCode();
-                
+
                 if (mrDetailsOpt.isEmpty()) {
-                    // Trường hợp 2A: MR không tồn tại
                     errors.put("medicalRecordCode", "Associated Medical Record does not exist.");
                 } else {
-                    // Trường hợp 2B: MR tồn tại, kiểm tra quyền sở hữu
                     String mrOwnerPatientCode = mrDetailsOpt.get().getPatientCode();
-                    
-                    // 💡 KIỂM TRA LIÊN KẾT CHÉO (Ownership Check)
+
                     if (!patientCodeInDTO.equals(mrOwnerPatientCode)) {
-                        errors.put("medicalRecordCode", 
-                                   String.format("Medical Record %s does not belong to Patient %s.", 
-                                                 dto.getMedicalRecordCode().trim(), patientCodeInDTO));
+                        errors.put("medicalRecordCode",
+                                String.format("Medical Record %s does not belong to Patient %s.",
+                                        dto.getMedicalRecordCode().trim(), patientCodeInDTO));
                     }
                 }
             }
         }
-        
-        // 3. KIỂM TRA CÁC TRƯỜNG CÒN LẠI (Comment, Status)
+
         if (dto.getComment() != null) {
             if (dto.getComment().stream().anyMatch(String::isBlank)) {
                 errors.put("comment", "Comments cannot contain empty or blank messages.");
@@ -135,7 +126,7 @@ public class TestOrderService {
 
                 .patientPhone(phone)
                 .patientEmail(email)
-
+                .testResultIds(order.getTestResultIds())
                 .createdBy(order.getCreatedBy())
                 .createdAt(order.getCreatedAt())
                 .updatedAt(order.getUpdatedAt())
@@ -146,30 +137,24 @@ public class TestOrderService {
 
         Map<String, String> errors = new HashMap<>();
 
-        // --- 1. GATHER DATA (Chạy API 2 lần) ---
         Optional<PatientSummaryDTO> patientOpt = patientServiceClient.getPatientByCode(dto.getPatientCode());
         Optional<MedicalRecordDetailsDTO> mrDetailsOpt = Optional.empty();
-        
+
         if (dto.getMedicalRecordCode() != null && !dto.getMedicalRecordCode().isBlank()) {
             try {
-                 mrDetailsOpt = patientServiceClient.getMedicalRecordDetailsByCode(dto.getMedicalRecordCode());
+                mrDetailsOpt = patientServiceClient.getMedicalRecordDetailsByCode(dto.getMedicalRecordCode());
             } catch (RuntimeException e) {
-                 // Nếu API MR Service bị lỗi 5xx, ta không thể xác thực được.
-                 errors.put("medicalRecordCode", "Error communicating with Medical Record Service for validation.");
+                errors.put("medicalRecordCode", "Error communicating with Medical Record Service for validation.");
             }
         }
-        
-        // --- 2. VALIDATE & THROW (Buộc kiểm tra lỗi) ---
+
         validateTestOrderInput(dto, errors, patientOpt, mrDetailsOpt);
 
         if (!errors.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
         }
 
-        // --- 3. EXECUTION (Chỉ chạy khi Validation Pass) ---
-        
-        // Dữ liệu Patient đã được xác thực
-        PatientSummaryDTO patient = patientOpt.get(); 
+        PatientSummaryDTO patient = patientOpt.get();
 
         LocalDate dob = patient.getDateOfBirth().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
         long age = ChronoUnit.YEARS.between(dob, LocalDate.now());
@@ -177,10 +162,9 @@ public class TestOrderService {
         TestOrder order = new TestOrder();
         order.setOrderCode(generateNextOrderCode());
         order.setPatientCode(dto.getPatientCode());
-        
-        // ✅ Gán giá trị chỉ sau khi Validation Pass
-        order.setMedicalRecordCode(dto.getMedicalRecordCode()); 
-        
+
+        order.setMedicalRecordCode(dto.getMedicalRecordCode());
+
         order.setPatientName(patient.getFullName());
         order.setDateOfBirth(patient.getDateOfBirth());
         order.setAge((int) age);
@@ -195,8 +179,6 @@ public class TestOrderService {
         order.setIsDeleted(false);
 
         TestOrder savedOrder = testOrderRepository.save(order);
-        
-        
 
         return mapToOutputDTO(savedOrder, patient);
     }
@@ -262,7 +244,6 @@ public class TestOrderService {
 
         }
 
-        // 5. Pagination
         int start = Math.min((page - 1) * limit, orders.size());
         int end = Math.min(start + limit, orders.size());
         List<TestOrder> paged = orders.subList(start, end);
@@ -480,66 +461,83 @@ public class TestOrderService {
 
     public TestOrderOutputDTO reviewResults(String orderId, TestResultReviewDTO dto, String userId) {
 
-        // 1. Tìm Order
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
-        // 2. Validation Nghiệp vụ (SRS 3.5.2.3)
         if (order.getIsDeleted() || !order.getStatus().equals("Completed")) {
-            // Chỉ cho phép Review khi status là COMPLETED
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Order must be in 'Completed' status to be reviewed.");
         }
 
-        // 3. Xử lý điều chỉnh kết quả (Adjustments)
-        List<String> auditLog = new ArrayList<>();
+        List<String> orderAuditLog = new ArrayList<>(); // Đổi tên biến để tránh nhầm lẫn
+
         if (dto.getAdjustments() != null) {
             for (TestResultAdjustmentDTO adjustment : dto.getAdjustments()) {
 
-                // Tìm TestResult Entity cụ thể
                 TestResult result = testResultRepository.findById(adjustment.getResultId())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                                 "Test Result ID " + adjustment.getResultId() + " not found."));
 
-                // ✅ Logic thay đổi giá trị và Audit (SRS 3.5.2.3)
-                if (adjustment.getNewValue() != null) {
-                    // [Logic kiểm tra acceptable ranges sẽ được gọi ở đây nếu có Flagging Service]
+               
+                boolean hasValueChange = adjustment.getNewValue() != null;
+                boolean hasInterpretationChange = adjustment.getNewInterpretation() != null;
 
+         
+                if (hasValueChange || hasInterpretationChange) {
+
+                    List<String> resultChangedFields = new ArrayList<>();
                     String oldValue = result.getValue();
+                    String oldInterpretation = result.getInterpretation();
 
-                    // Ghi log Audit chi tiết
-                    auditLog.add(String.format("Result %s (ID:%s) changed from %s to %s.",
-                            result.getTestType(), result.getResultCode(), oldValue, adjustment.getNewValue()));
+         
+                    if (hasValueChange) {
+                        result.setValue(adjustment.getNewValue());
+                        resultChangedFields.add("value");
+                    }
+                    if (hasInterpretationChange) {
+                        result.setInterpretation(adjustment.getNewInterpretation());
+                        resultChangedFields.add("interpretation");
+                    }
 
-                    result.setValue(adjustment.getNewValue());
+            
+                    orderAuditLog.add(
+                            String.format("Result %s (ID:%s) changed: Value (%s -> %s) | Interpretation (%s -> %s).",
+                                    result.getTestType(),
+                                    result.getResultCode(),
+
+                                  
+                                    hasValueChange ? oldValue : "N/C",
+                                    result.getValue(),
+
+                                   
+                                    hasInterpretationChange ? oldInterpretation : "N/C",
+                                    result.getInterpretation()));
+
+                 
                     result.setUpdatedBy(userId);
                     result.setUpdatedAt(new Date());
 
-                    // Ghi Update History (Internal Audit) cho TestResult Entity
                     TestResult.UpdateHistory history = new TestResult.UpdateHistory();
                     history.setUpdatedBy(userId);
-                    history.setChangedFields(List.of("value"));
+                    history.setChangedFields(resultChangedFields); 
                     if (result.getUpdateHistory() == null)
                         result.setUpdateHistory(new ArrayList<>());
                     result.getUpdateHistory().add(history);
 
-                    testResultRepository.save(result); // Lưu lại kết quả đã điều chỉnh
+                    testResultRepository.save(result); 
                 }
             }
         }
 
-        // 4. Cập nhật trạng thái Order cuối cùng
-        order.setStatus(dto.getReviewStatus()); // Sử dụng status từ DTO (ví dụ: "Reviewed")
+        order.setStatus(dto.getReviewStatus());
         order.setUpdatedBy(userId);
         order.setUpdatedAt(new Date());
         testOrderRepository.save(order);
 
-        // 5. Ghi Audit Trail (Sự kiện tổng hợp)
         auditService.recordAccess("test-order", userId, "review",
                 "Order " + order.getOrderCode() + " status updated to " + dto.getReviewStatus() +
-                        ". Adjustments count: " + auditLog.size());
+                        ". Adjustments count: " + orderAuditLog.size());
 
-        // 6. Trả về DTO (cần Live Patient Data)
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
     }

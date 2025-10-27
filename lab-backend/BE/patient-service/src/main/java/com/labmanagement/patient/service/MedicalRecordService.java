@@ -360,6 +360,7 @@ public class MedicalRecordService {
             errors.put("visitDate", "Visit date cannot be in the future");
         }
     }
+    
 
     private void validatePatientCode(String patientCode, Map<String, String> errors) {
         if (patientCode == null || patientCode.isBlank()) {

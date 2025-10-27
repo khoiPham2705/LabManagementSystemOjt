@@ -3,7 +3,6 @@ package com.labmanagement.testorder.dto;
 import lombok.Data;
 import lombok.Builder;
 import java.util.Date;
-import java.util.List;
 
 @Data
 @Builder

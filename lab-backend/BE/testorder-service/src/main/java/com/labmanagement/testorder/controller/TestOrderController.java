@@ -5,7 +5,6 @@ import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.dto.TestResultReviewDTO;
-import com.labmanagement.testorder.model.TestOrder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -16,7 +15,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,13 +25,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Date;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/test-orders")
@@ -190,7 +194,7 @@ public class TestOrderController {
         }
     }
 
-    @Operation(summary = "Review and finalize a completed test order (3.5.2.3)", description = "Updates order status from COMPLETED to REVIEWED, allowing minor result adjustments.")
+    @Operation(summary = "Review and finalize a completed test order", description = "Updates order status from COMPLETED to REVIEWED, allowing minor result adjustments.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Order status updated to Reviewed."),
             @ApiResponse(responseCode = "400", description = "Validation failed (e.g., value out of range)."),
@@ -200,7 +204,7 @@ public class TestOrderController {
     @PatchMapping("/{id}/review")
     public ResponseEntity<?> reviewTestOrder(@PathVariable String id, @Valid @RequestBody TestResultReviewDTO dto) {
         try {
-            String userId = "reviewer_01"; // Lấy ID người dùng
+            String userId = "anonymous"; 
 
             TestOrderOutputDTO updatedDTO = testOrderService.reviewResults(id, dto, userId);
 
@@ -210,17 +214,91 @@ public class TestOrderController {
                     "data", updatedDTO));
 
         } catch (ResponseStatusException e) {
-            // Xử lý lỗi 404/409/400
             return handleServiceValidationErrors(e);
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
         }
     }
 
-    private ResponseEntity<?> handleServiceValidationErrors(ResponseStatusException e) {
-        return ResponseEntity.status(e.getStatusCode()).body(Map.of(
-                "status", e.getStatusCode().value(),
-                "message", e.getReason()));
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleServiceValidationErrors(ResponseStatusException ex) {
+        HttpStatus status = (HttpStatus) ex.getStatusCode();
+        String reason = ex.getReason();
+
+        
+        if (reason != null && reason.startsWith("{") && reason.endsWith("}")) {
+            try {
+           
+                Map<String, String> errors = Arrays.stream(reason.substring(1, reason.length() - 1).split(", "))
+                        .map(s -> s.split("=", 2)) 
+                        .collect(Collectors.toMap(
+                                a -> a[0].trim(),
+                                a -> a.length > 1 ? a[1].trim() : "",
+                                (a, b) -> a));
+
+                return ResponseEntity.status(status).body(Map.of(
+                        "status", status.value(),
+                        "message", "Validation failed (Service Layer)",
+                        "errors", errors)); 
+            } catch (Exception parseException) {
+             
+                return ResponseEntity.status(status).body(Map.of(
+                        "status", status.value(),
+                        "message", reason));
+            }
+        }
+
+   
+        return ResponseEntity.status(status).body(Map.of(
+                "status", status.value(),
+                "message", reason != null ? reason : status.getReasonPhrase()));
     }
+
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
+        Map<String, String> fieldErrors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .collect(Collectors.toMap(
+                        err -> err.getField(),
+                        err -> err.getDefaultMessage(),
+                        (a, b) -> a));
+
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400,
+                "message", "Validation failed ",
+                "errors", fieldErrors));
+    }
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<?> handleHttpMessageNotReadable(
+            org.springframework.http.converter.HttpMessageNotReadableException ex) {
+
+        Throwable cause = ex.getCause();
+ 
+        if (cause instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException invalidFormatEx) {
+            
+ 
+            String fieldName = "unknown";
+            if (invalidFormatEx.getPath() != null && !invalidFormatEx.getPath().isEmpty()) {
+                fieldName = invalidFormatEx.getPath().get(0).getFieldName();
+            }
+
+       
+            String message = String.format("Invalid format for field '%s'. Expected format: yyyy-MM-dd", fieldName);
+
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", 400,
+                    "message", message));
+        }
+
+    
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400,
+                "message", "Invalid request body format or missing required fields."));
+    }
+    
     
 }
