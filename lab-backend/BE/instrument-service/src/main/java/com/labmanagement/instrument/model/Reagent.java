@@ -35,6 +35,8 @@ public class Reagent {
 
     private String lotNumber;
 
+    private String vendorId;
+
 
     private LocalDate expirationDate;
 
@@ -43,6 +45,10 @@ public class Reagent {
 
     @LastModifiedDate
     private Date updatedAt;
+
+    private String createdBy;
+
+    private String updatedBy;
 
     @Builder.Default
    private boolean isDeleted = false;

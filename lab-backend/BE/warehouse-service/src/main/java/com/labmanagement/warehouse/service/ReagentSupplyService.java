@@ -6,6 +6,7 @@ import com.labmanagement.warehouse.dto.ReagentSupplyFilterDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
 import com.labmanagement.warehouse.util.ReagentSupplyValidationException;
 import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
+import com.labmanagement.warehouse.dto.VendorResponseDTO;
 import com.labmanagement.warehouse.interfaces.ReagentSupplyInterface;
 import com.labmanagement.warehouse.model.ReagentSupplyHistory;
 import com.labmanagement.warehouse.repository.ReagentSupplyRepository;
@@ -40,22 +41,18 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
     private static final Pattern REAGENT_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
     private static final Pattern PO_NUMBER_PATTERN = Pattern.compile("^PO-\\d{4}-\\d{4}$");
-    private static final Pattern VENDOR_ID_PATTERN = Pattern.compile("^[A-Z]{2}-\\d{4}$");
     private static final Pattern DATE_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final List<String> VALID_UNITS = List.of("Box", "Bottle", "mL", "Gram", "Kit", "Unit");
 
     private static final String REAGENT_REQUIRED_ERROR = "Reagent's Id is required.";
     private static final String PO_REQUIRED_ERROR = "PO's number is required.";
-    private static final String VENDORNAME_REQUIRED_ERROR = "Vendor's name is required.";
     private static final String Quantity_REQUIRED_ERROR = "Quantity is required.";
     private static final String UOM_REQUIRED_ERROR = "Unit is required.";
     private static final String STORAGELOCATION_REQUIRED_ERROR = "Storage's location is required.";
     private static final String USERID_REQUIRED_ERROR = "User's id is required.";
-    private static final String VENDORID_REQUIRED_ERROR = "Vendor's location is required.";
     private static final String INVALID_REAGENT_ID = "Instrument Reagent ID must be a valid 24-character hex ID.";
     private static final String INVALID_PO_NUMBER = "Purchase Order number must be in the format 'PO-YYYY-####', e.g., PO-2025-0001.";
-    private static final String INVALID_VENDOR_ID = "Vendor ID must be in the format 'XX-####', e.g., VE-0001.";
     private static final String INVALID_QUANTITY = "Quantity must be a positive decimal number greater than 0.";
     private static final String QUANTITY_INVALID_FORMAT = "Quantity must be a number";
     private static final String INVALID_UNIT_OF_MEASURE = "Unit of measure must be one of: " + String.join(", ", VALID_UNITS) + ".";
@@ -69,7 +66,6 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         
         if (!StringUtils.hasText(dto.getReagentId())) { errors.put("reagentId", REAGENT_REQUIRED_ERROR); }
         if (!StringUtils.hasText(dto.getPurchaseOrderNumber())) { errors.put("purchaseOrderNumber", PO_REQUIRED_ERROR); }
-        if (!StringUtils.hasText(dto.getVendorName())) { errors.put("vendorName", VENDORNAME_REQUIRED_ERROR); }
         
         if (!StringUtils.hasText(dto.getUnitOfMeasure())) { 
             errors.put("unitOfMeasure", UOM_REQUIRED_ERROR); 
@@ -79,7 +75,6 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
         if (!StringUtils.hasText(dto.getInitialStorageLocation())) { errors.put("initialStorageLocation", STORAGELOCATION_REQUIRED_ERROR); }
         if (!StringUtils.hasText(dto.getReceivedByUserId())) { errors.put("receivedByUserId", USERID_REQUIRED_ERROR); }
-        if (!StringUtils.hasText(dto.getVendorId())) { errors.put("vendorId", VENDORID_REQUIRED_ERROR); }
 
         if (!StringUtils.hasText(dto.getQuantityReceived())) {
             errors.put("quantityReceived", Quantity_REQUIRED_ERROR);
@@ -100,9 +95,6 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         }
         if (StringUtils.hasText(dto.getPurchaseOrderNumber()) && !PO_NUMBER_PATTERN.matcher(dto.getPurchaseOrderNumber()).matches()) {
             errors.put("purchaseOrderNumber", INVALID_PO_NUMBER);
-        }
-        if (StringUtils.hasText(dto.getVendorId()) && !VENDOR_ID_PATTERN.matcher(dto.getVendorId()).matches()) {
-            errors.put("vendorId", INVALID_VENDOR_ID);
         }
     }
 
@@ -126,6 +118,8 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         if (reagentData == null) {
             throw new RuntimeException("Reagent not found in Instrument Service: " + dto.getReagentId());
         }
+        String vendorId = reagentData.getVendorId();
+        VendorResponseDTO vendorData = instrumentClient.getVendorById(vendorId);
 
 
          Double parsedQuantity;
@@ -135,14 +129,17 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         ReagentSupplyHistory entity = new ReagentSupplyHistory();
         entity.setReagentId(dto.getReagentId());
         entity.setPurchaseOrderNumber(dto.getPurchaseOrderNumber());
-        entity.setVendorName(dto.getVendorName());
-        entity.setVendorId(dto.getVendorId());
         entity.setQuantityReceived(parsedQuantity);
         entity.setUnitOfMeasure(dto.getUnitOfMeasure());
         entity.setInitialStorageLocation(dto.getInitialStorageLocation());
         entity.setReceivedByUserId(dto.getReceivedByUserId());
         entity.setReceiptDate(new Date()); // current timestamp
         entity.setStatus("Received"); // default initial status
+
+        entity.setVendorId(vendorData.getId());
+        entity.setVendorCode(vendorData.getVendorCode());
+        entity.setVendorName(vendorData.getVendorName()); 
+        entity.setContact(vendorData.getContact());
 
         // Enrich entity with reagent metadata (snapshot from Instrument Service)
         entity.setReagentCode(reagentData.getReagentCode());
@@ -284,13 +281,16 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
                 .lotNumber(entity.getLotNumber())
                 .expirationDate(entity.getExpirationDate())
                 .purchaseOrderNumber(entity.getPurchaseOrderNumber())
+                .vendorCode(entity.getVendorCode())
                 .vendorName(entity.getVendorName())
+                .contact(entity.getContact())
                 .quantityReceived(entity.getQuantityReceived())
                 .unitOfMeasure(entity.getUnitOfMeasure())
                 .receiptDate(entity.getReceiptDate())
                 .receivedByUserId(entity.getReceivedByUserId())
                 .initialStorageLocation(entity.getInitialStorageLocation())
                 .status(entity.getStatus())
+                .vendorId(entity.getVendorId()) 
                 .build();
     }
 }

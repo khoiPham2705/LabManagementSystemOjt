@@ -3,9 +3,12 @@ package com.labmanagement.instrument.service;
 import com.labmanagement.instrument.dto.ReagentInputDTO;
 import com.labmanagement.instrument.dto.ReagentOutputDTO;
 import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
+import com.labmanagement.instrument.dto.VendorOutputDTO;
 import com.labmanagement.instrument.interfaces.ReagentInterface;
 import com.labmanagement.instrument.model.Reagent;
+import com.labmanagement.instrument.model.Vendor;
 import com.labmanagement.instrument.repository.ReagentRepository;
+import com.labmanagement.instrument.repository.VendorRepository;
 import com.labmanagement.instrument.util.ErrorHandler;
 import com.labmanagement.instrument.util.ReagentValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +40,7 @@ private static final String LOT_NUMBER_ERROR = "Lot number format is invalid. On
 private static final String DATE_FORMAT_ERROR = "Incorrect format, must be " + DATE_FORMAT;
 private static final String DATE_FUTURE_ERROR = "Expiration date must be today or in the future";
 private static final String NAME_REQUIRED_ERROR = "Reagent name is required";
+private static final String VENDOR_ID_REQUIRED_ERROR = "Vendor ID is required";
 private static final String DESCRIPTION_REQUIRED_ERROR = "Description is required";
 private static final String MANUFACTURER_REQUIRED_ERROR = "Manufacturer is required";
 private static final String EXPIRATION_REQUIRED_ERROR = "Expiration date is required";
@@ -46,6 +50,11 @@ private static final String LOT_NUMBER_DUPLICATE_ERROR = "Lot number already exi
 
 @Autowired
 private ReagentRepository reagentRepository;
+
+@Autowired
+private VendorRepository vendorRepository;
+
+
 
 // --- Helper Methods ---
 
@@ -59,10 +68,31 @@ long count = reagentRepository.countByIsDeletedFalse() + 1;
 return String.format("REA-%04d", count);
 }
 
+    private VendorOutputDTO getActiveVendorDTO(String vendorId) {
+        // Assuming VendorRepository has a method to find an active vendor by ID
+        return vendorRepository.findById(vendorId)
+                .filter(v -> !v.isDeleted())
+                .map(this::toVendorDTO)
+                .orElse(null); // Return null if vendor is not found or is deleted
+    }
+
+    private VendorOutputDTO toVendorDTO(Vendor vendor) {
+        return VendorOutputDTO.builder()
+                .id(vendor.getId())
+                .vendorCode(vendor.getVendorCode())
+                .vendorName(vendor.getVendorName())
+                .contact(vendor.getContact())
+                .build();
+    }
 /**
 * Converts the Reagent Model to its DTO representation.
 */
 private ReagentOutputDTO toDTO(Reagent reagent) {
+        VendorOutputDTO vendorDto = null;
+        if (StringUtils.hasText(reagent.getVendorId())) {
+            vendorDto = getActiveVendorDTO(reagent.getVendorId());
+        }
+
 String expirationDateString = null;
 if (reagent.getExpirationDate() != null) {
 // Converts LocalDate back to the required String format (YYYY-MM-DD)
@@ -76,10 +106,14 @@ return ReagentOutputDTO.builder()
 .catalogNumber(reagent.getCatalogNumber())
 .manufacturer(reagent.getManufacturer())
 .lotNumber(reagent.getLotNumber())
+.vendorId(reagent.getVendorId())
+.vendor(vendorDto)
 .expirationDate(expirationDateString) 
 .reagentCode(reagent.getReagentCode()) 
 .createdAt(reagent.getCreatedAt())
 .updatedAt(reagent.getUpdatedAt())
+.createdBy(reagent.getCreatedBy())
+.updatedBy(reagent.getUpdatedBy())
 .build();
 }
 
@@ -136,6 +170,16 @@ errors.put("catalogNumber", CATALOG_REQUIRED_ERROR);
 if (!StringUtils.hasText(data.getLotNumber())) {
 errors.put("lotNumber", LOT_REQUIRED_ERROR);
 }
+
+if (!StringUtils.hasText(data.getVendorId())) {
+errors.put("vendorId", VENDOR_ID_REQUIRED_ERROR);
+} else {
+    // Check if the vendor exists and is not deleted
+    Optional<Vendor> vendor = vendorRepository.findById(data.getVendorId());
+    if (vendor.isEmpty() || vendor.get().isDeleted()) {
+        errors.put("vendorId", VENDOR_ID_REQUIRED_ERROR);
+    }
+}
 // Note: Expiration date required check is handled inside parseAndValidateExpirationDate
 
 // --- Pattern Validation (Common) ---
@@ -146,6 +190,8 @@ validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_E
 if (!errors.containsKey("lotNumber")) {
 validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
 }
+
+
 }
 
 /**
@@ -162,6 +208,7 @@ validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_E
 if (StringUtils.hasText(data.getLotNumber())) {
 validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
 }
+
 
 }
 
@@ -205,16 +252,22 @@ errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
 if (!errors.isEmpty()) {
 throw new ReagentValidationException("Validation failed", errors);
 }
+String createdBy = "null";
+String updatedBy = "null";
+
 // 4. Create Entity and Save
 Reagent newReagent = Reagent.builder()
 .name(name)
 .description(data.getDescription().trim())
 .catalogNumber(StringUtils.hasText(data.getCatalogNumber()) ? data.getCatalogNumber().trim() : null)
 .manufacturer(data.getManufacturer().trim())
+.vendorId(data.getVendorId())
 .lotNumber(lotNumber)
 .expirationDate(expirationDate) 
 .reagentCode(generateReagentCode()) 
 .isDeleted(false)
+.createdBy(createdBy)
+.updatedBy(updatedBy)
 .build();
 
 Reagent savedReagent = reagentRepository.save(newReagent);

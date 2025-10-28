@@ -29,4 +29,10 @@ public class ConfigOutputDTO {
 
     @Schema(description = "Timestamp when the configuration was last updated", example = "2025-10-09T15:30:00Z")
     private Date updatedAt;
+
+    @Schema(description = "User who created configuration", example = "admin")
+    private String createdBy;
+
+    @Schema(description = "User who updated configuration", example = "manager")
+    private String updatedBy;
 }
