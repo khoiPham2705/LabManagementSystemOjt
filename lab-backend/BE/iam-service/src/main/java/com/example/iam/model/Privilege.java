@@ -20,4 +20,6 @@ public class Privilege {
     private String privilegeCode;
     
     private String description;
+    
+    private Boolean isDefault;
 }

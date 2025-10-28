@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.bson.types.ObjectId;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -691,7 +692,12 @@ public class UserService {
                 
                 // Load privileges from privilegeIds
                 if (role.getPrivilegeIds() != null && !role.getPrivilegeIds().isEmpty()) {
-                    List<Privilege> privileges = privilegeRepository.findAllById(role.getPrivilegeIds());
+                    // Convert ObjectId to String for repository query
+                    List<String> privilegeIdStrings = role.getPrivilegeIds().stream()
+                            .map(ObjectId::toHexString)
+                            .collect(Collectors.toList());
+                    
+                    List<Privilege> privileges = privilegeRepository.findAllById(privilegeIdStrings);
                     List<String> privilegeCodes = privileges.stream()
                         .map(Privilege::getPrivilegeCode)
                         .collect(Collectors.toList());
