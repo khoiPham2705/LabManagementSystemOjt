@@ -10,9 +10,14 @@ import com.labmanagement.warehouse.repository.InstrumentRepository;
 import com.labmanagement.warehouse.util.ErrorHandler;
 import com.labmanagement.warehouse.util.InstrumentValidationException;
 
+
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.util.StringUtils;
@@ -47,6 +52,8 @@ public class InstrumentService implements InstrumentInterface{
     private static final String STATUS_REQUIRED_ERROR = "Status mode is required";
     private static final String NAME_DUPLICATE_ERROR = "Name's already existed";
     private static final String REASON_REQUIRED_ERROR = "Reasons's required";
+    private static final String DEFAULT_SORT_BY = "createdAt";
+    private static final String DEFAULT_SORT_DIRECTION = "desc";
     
 
     /**
@@ -205,48 +212,63 @@ throw new InstrumentValidationException("Validation failed", errors);
     }
 
     // Get all instruments
-    public List<InstrumentOutputDTO> getAllInstruments() {
-        List<Instrument> instruments = instrumentRepository.findAllByIsDeletedFalseOrderByCreatedAtDesc();
-        List<Instrument> expanded = new ArrayList<>();
-
-        for (Instrument instrument : instruments) {
-            List<Object> reagents = new ArrayList<>();
-            List<Object> configurations = new ArrayList<>();
-
-            // Fetch Reagents (EXTERNAL CALL - uses WebClient)
-            if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
-                try {
-                    reagents = instrumentClient.getClient()
-                            .post()
-                            .uri("/reagents/batch")
-                            .bodyValue(new IdRequest(instrument.getReagentIds()))
-                            .retrieve()
-                            .bodyToMono(new ParameterizedTypeReference<List<Object>>() {})
-                            .block();
-                } catch (WebClientResponseException e) {
-                    System.err.println("Error fetching reagents for instrument " + instrument.getId() + ": " + e.getMessage());
-                }
-            }
-            
-            // Fetch Configurations (INTERNAL CALL - uses direct service)
-            if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
-                try {
-                   
-                    configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
-                        .collect(Collectors.toList());
-                } catch (Exception e) {
-                    System.err.println("Error fetching configurations internally for instrument " + instrument.getId() + ": " + e.getMessage());
-                }
-            }
-            
-            // Attach all fetched details and add to expanded list
-            Instrument attached = attachReagents(instrument, reagents);
-            attached = attachConfigurations(attached, configurations);
-            expanded.add(attached);
-        }
-
-        return expanded.stream().map(this::toDTO).collect(Collectors.toList());
+    public Page<InstrumentOutputDTO> getAllInstruments() {
+     return searchAndSortInstruments(null, DEFAULT_SORT_BY, DEFAULT_SORT_DIRECTION, 0, 10);
     }
+@Override
+public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, String sortBy, String sortDirection, int page, int size) {
+    String sortField = StringUtils.hasText(sortBy) ? sortBy : DEFAULT_SORT_BY;
+    Sort.Direction direction = DEFAULT_SORT_DIRECTION.equalsIgnoreCase(sortDirection)
+            ? Sort.Direction.DESC : Sort.Direction.ASC;
+
+    var pageable = PageRequest.of(page, size, Sort.by(direction, sortField));
+    Page<Instrument> instrumentPage;
+
+    if (StringUtils.hasText(searchTerm)) {
+        instrumentPage = instrumentRepository.searchActiveInstruments(searchTerm.trim(), pageable);
+    } else {
+        instrumentPage = instrumentRepository.findByIsDeletedFalse(pageable);
+    }
+
+    List<InstrumentOutputDTO> dtoList = instrumentPage.getContent().stream()
+            .map(instrument -> {
+                List<Object> reagents = new ArrayList<>();
+                List<Object> configurations = new ArrayList<>();
+
+                // External Reagent call
+                if (instrument.getReagentIds() != null && !instrument.getReagentIds().isEmpty()) {
+                    try {
+                        reagents = instrumentClient.getClient()
+                                .post()
+                                .uri("/reagents/batch")
+                                .bodyValue(new IdRequest(instrument.getReagentIds()))
+                                .retrieve()
+                                .bodyToMono(new ParameterizedTypeReference<List<Object>>() {})
+                                .block();
+                    } catch (WebClientResponseException e) {
+                        System.err.println("Error fetching reagents for instrument " + instrument.getId() + ": " + e.getMessage());
+                    }
+                }
+
+                // Internal Config call
+                if (instrument.getConfigurations() != null && !instrument.getConfigurations().isEmpty()) {
+                    try {
+                        configurations = configService.getConfigsByIds(instrument.getConfigurations()).stream()
+                            .collect(Collectors.toList());
+                    } catch (Exception e) {
+                        System.err.println("Error fetching configurations for instrument " + instrument.getId() + ": " + e.getMessage());
+                    }
+                }
+
+                // Attach & convert
+                Instrument attached = attachReagents(instrument, reagents);
+                attached = attachConfigurations(attached, configurations);
+                return toDTO(attached);
+            })
+            .collect(Collectors.toList());
+
+    return new PageImpl<>(dtoList, pageable, instrumentPage.getTotalElements());
+}
 
 
     // Get instrument by ID

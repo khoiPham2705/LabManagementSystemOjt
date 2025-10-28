@@ -27,9 +27,7 @@ public interface ConfigRepository extends MongoRepository<Config, String> {
 
         @Query("{ 'isDeleted': false, '$or': [ " +
            "{ 'name': { $regex: ?0, $options: 'i' } }, " +
-           "{ 'catalogNumber': { $regex: ?0, $options: 'i' } }, " +
-           "{ 'lotNumber': { $regex: ?0, $options: 'i' } }, " +
-           "{ 'manufacturer': { $regex: ?0, $options: 'i' } } ] }")
+           "{ 'configCode': { $regex: ?0, $options: 'i' } } ] }")
 
     Page<Config> searchActiveConfig(String searchTerm, Pageable pageable);
 
