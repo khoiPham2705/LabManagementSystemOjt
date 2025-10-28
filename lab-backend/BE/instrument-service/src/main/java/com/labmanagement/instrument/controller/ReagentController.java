@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -103,8 +104,26 @@ public class ReagentController {
     @ApiResponse(responseCode = "200", description = "List of all active reagents retrieved",
     content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class)))
     @GetMapping
-    public ResponseEntity<List<ReagentOutputDTO>> getAllReagents() {
-        return ResponseEntity.ok(reagentService.getAllReagents());
+    public ResponseEntity<?> getAllReagents(
+        @RequestParam(required = false) String searchTerm,
+            @RequestParam(defaultValue = "0") int page,
+    @RequestParam(defaultValue = "10") int size,
+    @RequestParam(defaultValue = "createdAt") String sortBy,
+    @RequestParam(defaultValue = "desc") String sortDirection
+    ) {
+    Page<ReagentOutputDTO> result = reagentService.searchAndSortReagents(searchTerm, sortBy, sortDirection, page, size);
+    Map<String, Object> response = Map.of(
+        "content", result.getContent(),
+        "page", result.getNumber(),
+        "size", result.getSize(),
+        "totalElements", result.getTotalElements(),
+        "totalPages", result.getTotalPages(),
+        "first", result.isFirst(),
+        "last", result.isLast(),
+        "hasNext", result.hasNext(),
+        "hasPrevious", result.hasPrevious()
+    );
+        return ResponseEntity.ok(response);
     }
 
     @Operation(summary = "Get reagent by ID", description = "Retrieve a single active reagent using its MongoDB ID.")
@@ -215,4 +234,6 @@ public class ReagentController {
             return ResponseEntity.internalServerError().body(error("Failed to fetch reagents by batch: " + e.getMessage()));
         }
     }
+
+
 }

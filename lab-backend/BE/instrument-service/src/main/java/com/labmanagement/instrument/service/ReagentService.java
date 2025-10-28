@@ -14,6 +14,8 @@ import com.labmanagement.instrument.util.ReagentValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter; 
@@ -46,6 +48,9 @@ private static final String MANUFACTURER_REQUIRED_ERROR = "Manufacturer is requi
 private static final String EXPIRATION_REQUIRED_ERROR = "Expiration date is required";
 private static final String NAME_DUPLICATE_ERROR = "Name already exists with this Lot Number";
 private static final String LOT_NUMBER_DUPLICATE_ERROR = "Lot number already exists with this Name";
+
+private static final String DEFAULT_SORT_BY = "createdAt";
+private static final String DEFAULT_SORT_DIRECTION = "desc";
 
 
 @Autowired
@@ -278,12 +283,31 @@ return toDTO(savedReagent);
 * Get all active (not deleted) reagents.
 */
 @Override
-public List<ReagentOutputDTO> getAllReagents() {
-// Uses findByIsDeletedFalseOrderByCreatedAtDesc from repository
-List<Reagent> reagents = reagentRepository.findByIsDeletedFalseOrderByCreatedAtDesc();
-return reagents.stream()
-.map(this::toDTO)
-.collect(Collectors.toList());
+public Page<ReagentOutputDTO> getAllReagents() {
+    // Default page = 0, size = 10 (you can change this default)
+    return searchAndSortReagents(null, DEFAULT_SORT_BY, DEFAULT_SORT_DIRECTION, 0, 10);
+}
+
+public Page<ReagentOutputDTO> searchAndSortReagents(String searchTerm, String sortBy, String sortDirection, int page, int size) {
+    
+    // --- 1. Configure Sorting ---
+    String sortField = StringUtils.hasText(sortBy) ? sortBy : DEFAULT_SORT_BY;
+    Sort.Direction direction = DEFAULT_SORT_DIRECTION.equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
+    Sort sort = Sort.by(direction, sortField);
+
+    var pageable = org.springframework.data.domain.PageRequest.of(page, size, sort);
+
+    Page<Reagent> reagentPage;
+
+    if (StringUtils.hasText(searchTerm)) {
+        String searchParam = searchTerm.trim();
+        reagentPage = reagentRepository.searchActiveReagents(searchParam, pageable);
+    } else {
+        reagentPage = reagentRepository.findByIsDeletedFalse(pageable);
+    }
+
+    // --- 3. Convert to DTO and Return ---
+    return reagentPage.map(this::toDTO);
 }
 
 /**
