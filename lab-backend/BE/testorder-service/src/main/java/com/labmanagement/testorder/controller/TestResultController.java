@@ -32,7 +32,7 @@ public class TestResultController {
         this.testResultService = testResultService;
     }
 
-    @Operation(summary = "Process and save a new test result line")
+    @Operation(summary = "Process and save a new test result line123")
     @PostMapping
     public ResponseEntity<?> processResult(@Valid @RequestBody TestResultInputDTO dto) {
         try {
