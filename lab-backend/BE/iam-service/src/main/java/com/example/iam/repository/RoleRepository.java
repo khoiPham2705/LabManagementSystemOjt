@@ -9,4 +9,5 @@ import java.util.Optional;
 @Repository
 public interface RoleRepository extends MongoRepository<Role, String> {
     Optional<Role> findByRoleCode(String roleCode);
+    Optional<Role> findByRoleName(String roleName);
 }

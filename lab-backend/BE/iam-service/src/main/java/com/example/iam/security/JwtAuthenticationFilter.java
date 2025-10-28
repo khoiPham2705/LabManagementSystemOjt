@@ -7,6 +7,8 @@ import com.example.iam.repository.PrivilegeRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -24,7 +26,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -156,7 +160,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return authorities;
             }
             
-            var privileges = privilegeRepository.findAllById(role.getPrivilegeIds());
+            // Convert ObjectId to String for repository query
+            List<String> privilegeIdStrings = role.getPrivilegeIds().stream()
+                    .map(ObjectId::toHexString)
+                    .collect(Collectors.toList());
+            
+            var privileges = privilegeRepository.findAllById(privilegeIdStrings);
             
             for (var privilege : privileges) {
                 String code = privilege.getPrivilegeCode();
