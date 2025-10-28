@@ -5,15 +5,15 @@ import RoleDetails from "@components/roles/role-details";
 
 import { useRouteData } from "@utils/routes";
 
-import type { T_RoleDetails } from "@services/data/iam/type";
+import type { T_RoleBasic } from "@services/data/iam/type";
 import { useState } from "react";
 
 export default function RolesRender() {
-  const { data } = useRouteData<T_RoleDetails[]>();
+  const { data } = useRouteData<T_RoleBasic[]>();
   const [current, setCurrent] = useState("");
 
-  function viewRoleDetails(roleCode: string) {
-    return () => setCurrent(roleCode);
+  function viewRoleDetails(id: string) {
+    return () => setCurrent(id);
   }
 
   return (
@@ -27,8 +27,8 @@ export default function RolesRender() {
         {data.map((role) => {
           return (
             <RoleItem
-              active={role.roleCode === current}
-              onClick={viewRoleDetails(role.roleCode)}
+              active={role.id === current}
+              onClick={viewRoleDetails(role.id)}
               data={role}
             />
           );
@@ -36,7 +36,7 @@ export default function RolesRender() {
       </div>
 
       <div className="flex-1 bg-base-300 my-4 mr-4 overflow-y-auto rounded-box overflow-hidden">
-        <RoleDetails data={data.find((r) => r.roleCode === current)} />
+        <RoleDetails data={data.find((r) => r.id === current)} />
       </div>
     </div>
   );

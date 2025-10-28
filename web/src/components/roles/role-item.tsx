@@ -1,7 +1,7 @@
-import type { T_RoleDetails } from "@services/data/iam/type";
+import type { T_RoleBasic } from "@services/data/iam/type";
 
 type T_RoleProps = {
-  data?: T_RoleDetails;
+  data?: T_RoleBasic;
   active?: boolean;
 } & React.ComponentProps<"div">;
 
@@ -27,12 +27,12 @@ export default function RoleItem(props: T_RoleProps) {
   return (
     <div className={CLSS.join(" ")} {...rest}>
       <div className="flex aictr spbtw">
-        <div className="text-md font-semibold">{data.roleName}</div>
+        <div className="text-md font-semibold">{data.name}</div>
         <div className="text-sm">{data.privileges.length} privileges</div>
       </div>
 
       <div className="mt-2">
-        <span className="text-sm">{data.roleDescription}</span>
+        <span className="text-sm">{data.description}</span>
       </div>
     </div>
   );
