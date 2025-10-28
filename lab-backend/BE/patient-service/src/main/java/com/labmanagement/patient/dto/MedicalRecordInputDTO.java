@@ -25,9 +25,6 @@ public class MedicalRecordInputDTO {
     @Schema(description = "Date of the patient’s visit (YYYY-MM-DD)", example = "2025-10-10")
     private LocalDate visitDate;
 
-    @Schema(description = "List of linked test result IDs (can be empty)", example = "[\"\"]")
-    private List<String> testResultIds;
-
     @NotBlank
     @Schema(description = "Doctor’s diagnosis for this visit", example = "Hypertension")
     private String diagnosis;
