@@ -7,6 +7,9 @@ import com.labmanagement.warehouse.interfaces.ConfigInterface;
 import com.labmanagement.warehouse.model.Config;
 import com.labmanagement.warehouse.repository.ConfigRepository;
 import com.labmanagement.warehouse.util.ErrorHandler;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -25,6 +28,8 @@ private static final String NAME_REQUIRED_ERROR = "Config name is required.";
 private static final String DESCRIPTION_REQUIRED_ERROR = "Config description is required.";
 private static final String VALUE_REQUIRED_ERROR = "Config value is required.";
 private static final String NAME_DUPLICATE_ERROR = "Config name's already existed.";
+private static final String DEFAULT_SORT_BY = "createdAt";
+private static final String DEFAULT_SORT_DIRECTION = "desc";
 
 
     private final ConfigRepository configRepository;
@@ -111,13 +116,31 @@ errors.put("name", NAME_REQUIRED_ERROR);
     // -----------------------------
     // Get all configurations (Non-deleted only)
     // -----------------------------
-    public List<ConfigOutputDTO> getAllConfigs() {
-        // Only finds non-deleted configurations (Requires findAllByIsDeletedFalseOrderByCreatedAtDesc in Repository)
-        return configRepository.findAllByIsDeletedFalseOrderByCreatedAtDesc() 
-                .stream()
-                .map(this::mapToDTO)
-                .collect(Collectors.toList());
+    public Page<ConfigOutputDTO> getAllConfigs() {
+    return searchAndSortConfigs(null, DEFAULT_SORT_BY, DEFAULT_SORT_DIRECTION, 0, 10);
     }
+
+    public Page<ConfigOutputDTO> searchAndSortConfigs(String searchTerm, String sortBy, String sortDirection, int page, int size) {
+    
+    // --- 1. Configure Sorting ---
+    String sortField = StringUtils.hasText(sortBy) ? sortBy : DEFAULT_SORT_BY;
+    Sort.Direction direction = DEFAULT_SORT_DIRECTION.equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
+    Sort sort = Sort.by(direction, sortField);
+
+    var pageable = org.springframework.data.domain.PageRequest.of(page, size, sort);
+
+    Page<Config> configPage;
+
+    if (StringUtils.hasText(searchTerm)) {
+        String searchParam = searchTerm.trim();
+        configPage = configRepository.searchActiveConfig(searchParam, pageable);
+    } else {
+        configPage = configRepository.findByIsDeletedFalse(pageable);
+    }
+
+    // --- 3. Convert to DTO and Return ---
+    return configPage.map(this::mapToDTO);
+}
 
     // -----------------------------
     // Get one configuration by ID (Non-deleted only)
