@@ -59,7 +59,7 @@ public class PatientService {
 
         Patient savedPatient = patientRepository.save(patient);
 
-        return mapToDTO(savedPatient);
+        return mapToOutputDTO(savedPatient);
     }
 
     /**
@@ -70,7 +70,7 @@ public class PatientService {
 
         return patientRepository.findAllByIsDeletedFalse()
                 .stream()
-                .map(this::mapToDTO)
+                .map(this::mapToOutputDTO)
                 .toList();
     }
 
@@ -84,14 +84,14 @@ public class PatientService {
                     auditService.recordAccess(MODULE, userId, "view detail",
                             "User viewed detail of patient: " + patient.getPatientCode());
 
-                    return mapToDTO(patient);
+                    return mapToOutputDTO(patient);
                 })
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found or already deleted"));
     }
 
     public PatientOutputDTO getPatientByCode(String code) {
         return patientRepository.findByPatientCodeAndIsDeletedFalse(code)
-                .map(this::mapToDTO)
+                .map(this::mapToOutputDTO)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Patient with code " + code + " not found or is deleted."));
@@ -210,9 +210,9 @@ public class PatientService {
                 : date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
-    private PatientOutputDTO mapToDTO(Patient patient) {
+    private PatientOutputDTO mapToOutputDTO(Patient patient) {
         return PatientOutputDTO.builder()
-                .PatientCode(patient.getPatientCode())
+                .patientCode(patient.getPatientCode())
                 .fullName(patient.getFullName())
                 .dateOfBirth(convertToLocalDate(patient.getDateOfBirth()))
                 .gender(patient.getGender())

@@ -31,7 +31,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 public class PatientOutputDTO {
 
     @Schema(description = "Unique identifier of the patient", example = "6523abcd1f23ef4567890abc")
-    private String PatientCode;
+    private String patientCode;
 
     @Schema(description = "Full name of the patient", example = "Nguyen Van A")
     private String fullName;
