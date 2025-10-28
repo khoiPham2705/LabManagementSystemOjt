@@ -35,6 +35,8 @@ public class Reagent {
 
     private String lotNumber;
 
+    private String vendorId;
+
 
     private LocalDate expirationDate;
 
