@@ -21,7 +21,7 @@ import lombok.NoArgsConstructor;
 public class ReagentSupplyInputDTO {
 
     @Schema(description = "ID of the master reagent record in the Instrument Service.", example = "651234abcd1234abcd5678ef")
-    private String ReagentId;
+    private String reagentId;
 
     @Schema(description = "Purchase Order (PO) number.", example = "PO-2025-5001")
     private String purchaseOrderNumber;

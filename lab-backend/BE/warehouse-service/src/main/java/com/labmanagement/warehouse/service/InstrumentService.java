@@ -1,7 +1,6 @@
 package com.labmanagement.warehouse.service;
 
 import com.labmanagement.warehouse.client.InstrumentClient;
-import com.labmanagement.warehouse.dto.ConfigOutputDTO;
 import com.labmanagement.warehouse.dto.InstrumentInputDTO;
 import com.labmanagement.warehouse.dto.InstrumentOutputDTO;
 import com.labmanagement.warehouse.dto.InstrumentUpdateInputDTO;

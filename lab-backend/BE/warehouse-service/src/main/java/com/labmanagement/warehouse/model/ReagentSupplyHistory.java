@@ -23,7 +23,7 @@ public class ReagentSupplyHistory {
     private String id; // Unique ID for this history record
 
     // --- Core Reagent Data Snapshot (Fetched from Instrument Service) ---
-    private String ReagentId;
+    private String reagentId;
     private String name;
     private String catalogNumber;
     private String manufacturer;

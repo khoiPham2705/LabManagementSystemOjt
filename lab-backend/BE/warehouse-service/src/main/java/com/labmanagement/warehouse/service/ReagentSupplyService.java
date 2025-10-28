@@ -2,7 +2,6 @@ package com.labmanagement.warehouse.service;
 
 import com.labmanagement.warehouse.client.InstrumentClient;
 import com.labmanagement.warehouse.dto.ReagentResponseDTO;
-import com.labmanagement.warehouse.dto.ReagentSupplyFilterDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
 import com.labmanagement.warehouse.util.ReagentSupplyValidationException;
 import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
@@ -14,7 +13,12 @@ import com.labmanagement.warehouse.util.NoMatchingReagentSupplyException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.util.StringUtils;
+import org.springframework.data.domain.Sort;
+
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -59,7 +63,8 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     private static final String PO_DUPLICATE_ERROR = "PO's number is already exist.";
     private static final String INVALID_DATE_FORMAT = "Date must be in the format YYYY-MM-DD.";
     private static final String INVALID_QUANTITY_FILTER_FORMAT = "Filter quantity must be a valid positive number.";
-
+    private static final String DEFAULT_SORT_BY = "createdAt";
+    private static final String DEFAULT_SORT_DIRECTION = "desc";
 
 
     private void validateReagentSupplyInput(ReagentSupplyInputDTO dto, Map<String, String> errors) {
@@ -160,105 +165,44 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
      * Retrieves filtered reagent supply history records.
      */
     @Override
-    public List<ReagentSupplyOutputDTO> getSupplyHistory(ReagentSupplyFilterDTO filter) {
+public Page<ReagentSupplyOutputDTO> getSupplyHistory(
+    String searchTerm,
+    int page, 
+    int size, 
+    String sortBy, 
+    String sortDirection
+) {
+    Map<String, String> errors = new HashMap<>();
+    LocalDate localStartDate = null;
+    LocalDate localEndDate = null;
+    
+     // --- 1. Prepare Search Term ---
+        // If searchTerm is null or empty, use an empty string. The MongoDB $regex will match all records.
+        final String search = StringUtils.hasText(searchTerm) ? searchTerm : "";
+    
+    // --- 2. Configure Paging and Sorting ---
+    final String sortField = StringUtils.hasText(sortBy) ? sortBy : DEFAULT_SORT_BY;
+    final Sort.Direction direction = DEFAULT_SORT_DIRECTION.equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
+    final Sort sort = Sort.by(direction, sortField);
+    final var pageable = org.springframework.data.domain.PageRequest.of(page, size, sort);
 
-         Map<String, String> errors = new HashMap<>();
-        LocalDate localStartDate = null;
-        LocalDate localEndDate = null;
-
-        if (StringUtils.hasText(filter.getStartDate())) {
-            String startDateStr = filter.getStartDate().trim();
-        if (!DATE_PATTERN.matcher(startDateStr).matches()) {
-                errors.put("startDate", INVALID_DATE_FORMAT);
-         } else {
-                try {
-                    localStartDate = LocalDate.parse(startDateStr, DATE_FORMATTER);
-                } catch (DateTimeParseException e) {
-                    errors.put("startDate", INVALID_DATE_FORMAT);
-                }
-            }
+    // --- 3. Define Query Parameters (REMOVED REDUNDANT DECLARATION) ---
+        Page<ReagentSupplyHistory> pagedResults = reagentSupplyRepository
+            .findBySearchTerm(search, pageable);
+        
+        if (pagedResults.isEmpty()) {
+            throw new NoMatchingReagentSupplyException("No matching supply logs found.");
         }
 
-        if (StringUtils.hasText(filter.getEndDate())) {
-            String endDateStr = filter.getEndDate().trim();
-        if (!DATE_PATTERN.matcher(endDateStr).matches()) {
-                errors.put("endDate", INVALID_DATE_FORMAT);
-            } else {
-                try {
-                    localEndDate = LocalDate.parse(endDateStr, DATE_FORMATTER);
-                } catch (DateTimeParseException e) {
-                    errors.put("endDate", INVALID_DATE_FORMAT);
-                }
-            }
-        }
+    // --- 4. No-Filter Case (FIXED TO RETURN PAGE) ---
+  
+        List<ReagentSupplyOutputDTO> dtoList = pagedResults.getContent().stream()
+            .map(this::mapToOutputDTO)
+            .collect(Collectors.toList());
 
-        Double parsedQuantity = null;
-        if (StringUtils.hasText(filter.getQuantity())) {
-             try {
-                parsedQuantity = Double.parseDouble(filter.getQuantity().trim());
-                if (parsedQuantity <= 0) {
-                    errors.put("quantity", INVALID_QUANTITY_FILTER_FORMAT);
-                }
-            } catch (NumberFormatException e) {
-                errors.put("quantity", INVALID_QUANTITY_FILTER_FORMAT);
-            }
-        }
-        final Double filterQuantity = parsedQuantity;
-
-        if (!errors.isEmpty()) {
-            throw new ReagentSupplyValidationException("Validation failed", errors);
-        }
-
-        if (!StringUtils.hasText(filter.getReagentName()) &&
-            !StringUtils.hasText(filter.getVendorName()) &&
-            !StringUtils.hasText(filter.getUnitOfMeasure()) &&
-            filter.getQuantity() == null && 
-            localStartDate == null && localEndDate == null) {
-
-            return reagentSupplyRepository.findAll()
-                    .stream()
-                    .map(this::mapToOutputDTO)
-                    .collect(Collectors.toList());
-        }
-
-        String reagentName = StringUtils.hasText(filter.getReagentName()) ? filter.getReagentName() : "";
-        String vendorName = StringUtils.hasText(filter.getVendorName()) ? filter.getVendorName() : "";
-        String unitOfMeasure = StringUtils.hasText(filter.getUnitOfMeasure()) ? filter.getUnitOfMeasure() : "";
-        Date start = localStartDate != null
-                ? Date.from(localStartDate.atStartOfDay(ZoneId.systemDefault()).toInstant())
-                : new Date(0);
-
-        // End date: if null, use current time (or current date end-of-day for precision)
-        Date end = localEndDate != null
-                ? Date.from(localEndDate.atTime(LocalTime.MAX)
-                        .atZone(ZoneId.systemDefault()).toInstant())
-                : new Date(); 
-
-        // Perform query
-        List<ReagentSupplyHistory> results = reagentSupplyRepository
-                .findByNameContainingIgnoreCaseAndVendorNameContainingIgnoreCaseAndUnitOfMeasureContainingIgnoreCaseAndReceiptDateBetween(
-                        reagentName,
-                        vendorName,
-                        unitOfMeasure,
-                        start,
-                        end
-                );
-
-        List<ReagentSupplyHistory> finalResults = results;
-        if (filterQuantity != null) {
-            finalResults = results.stream()
-                .filter(r -> Math.abs(r.getQuantityReceived() - filterQuantity) < 0.0001) 
-                .collect(Collectors.toList());
-        }
-
-        if (finalResults.isEmpty()) {
-            throw new NoMatchingReagentSupplyException("Log not found");
-        }
-
-        return finalResults.stream()
-                .map(this::mapToOutputDTO)
-                .collect(Collectors.toList());
+       return new PageImpl<>(dtoList, pageable, pagedResults.getTotalElements());
     }
+
 
     @Override
     public ReagentSupplyOutputDTO getSupplyById(String id) {
@@ -273,7 +217,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     private ReagentSupplyOutputDTO mapToOutputDTO(ReagentSupplyHistory entity) {
         return ReagentSupplyOutputDTO.builder()
                 .id(entity.getId())
-                .ReagentId(entity.getReagentId())
+                .reagentId(entity.getReagentId())
                 .reagentCode(entity.getReagentCode())
                 .name(entity.getName())
                 .catalogNumber(entity.getCatalogNumber())

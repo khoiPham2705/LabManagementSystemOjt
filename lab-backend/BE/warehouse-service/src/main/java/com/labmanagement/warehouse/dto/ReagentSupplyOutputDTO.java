@@ -23,7 +23,7 @@ public class ReagentSupplyOutputDTO {
     private String id;
 
     @Schema(description = "ID of the reagent record in the Instrument Service.", example = "651234abcd1234abcd5678ef")
-    private String ReagentId;
+    private String reagentId;
     
     @Schema(description = "Auto-generated unique reagent code from Instrument Service.", example = "REA-0042")
     private String reagentCode;
