@@ -35,6 +35,7 @@ public interface ReagentRepository extends MongoRepository<Reagent, String> {
 
         @Query("{ 'isDeleted': false, '$or': [ " +
            "{ 'name': { $regex: ?0, $options: 'i' } }, " +
+           "{ 'reagentCode': { $regex: ?0, $options: 'i' } }, " +
            "{ 'catalogNumber': { $regex: ?0, $options: 'i' } }, " +
            "{ 'lotNumber': { $regex: ?0, $options: 'i' } }, " +
            "{ 'manufacturer': { $regex: ?0, $options: 'i' } } ] }")
