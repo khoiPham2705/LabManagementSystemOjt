@@ -54,7 +54,7 @@ public class MedicalRecordService {
         record.setPatientCode(dto.getPatientCode());
         record.setDiagnosis(dto.getDiagnosis());
         record.setClinicalNotes(dto.getClinicalNotes());
-        record.setTestResultIds(dto.getTestResultIds() != null ? dto.getTestResultIds() : new ArrayList<>());
+        
 
         Date visitDate = (dto.getVisitDate() != null)
                 ? Date.from(dto.getVisitDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
@@ -352,7 +352,6 @@ public class MedicalRecordService {
     private void validateMedicalRecordInput(MedicalRecordInputDTO dto, Map<String, String> errors) {
         validatePatientCode(dto.getPatientCode(), errors);
         validateDiagnosis(dto.getDiagnosis(), errors);
-        validateTestResultIds(dto.getTestResultIds(), errors);
 
         if (dto.getVisitDate() == null) {
             errors.put("visitDate", "Visit date is required");

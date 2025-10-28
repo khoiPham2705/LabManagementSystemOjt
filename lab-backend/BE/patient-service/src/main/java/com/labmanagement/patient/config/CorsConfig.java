@@ -22,9 +22,14 @@ public class CorsConfig {
             public void addCorsMappings(@NonNull CorsRegistry registry) {
                 
 
-                registry.addMapping("/reagents/**")
+                registry.addMapping("/patients/**")
                         .allowedOrigins(clientUrl) 
-                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                        .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                        .allowedHeaders("*")
+                        .allowCredentials(true);
+                registry.addMapping("/medical-records/**") 
+                        .allowedOrigins(clientUrl) 
+                        .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
                         .allowCredentials(true);
             }
