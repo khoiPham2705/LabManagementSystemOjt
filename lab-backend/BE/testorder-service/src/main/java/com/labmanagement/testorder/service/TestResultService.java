@@ -7,7 +7,10 @@ import com.labmanagement.testorder.dto.TestResultInputDTO;
 
 import com.labmanagement.testorder.repository.TestResultRepository;
 
+import com.fasterxml.jackson.databind.ObjectMapper; 
+import org.springframework.kafka.core.KafkaTemplate;
 import jakarta.annotation.PostConstruct;
+
 
 import com.labmanagement.testorder.repository.RawResultQueueRepository;
 import com.labmanagement.testorder.repository.TestOrderRepository;
@@ -19,25 +22,35 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 
-
-
-
 import java.util.Date;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Optional;
+import java.util.Map;
+import java.util.HashMap;
 
 @Service
 public class TestResultService {
     private final TestResultRepository testResultRepository;
     private final TestOrderRepository testOrderRepository;
     private final RawResultQueueRepository rawResultQueueRepository;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final ObjectMapper objectMapper;
 
 
-    public TestResultService(TestResultRepository testResultRepository, TestOrderRepository testOrderRepository, RawResultQueueRepository rawResultQueueRepository) {
+    private static final String MR_UPDATE_TOPIC = "MEDICAL_RECORD_UPDATE_TOPIC";
+
+
+    public TestResultService(TestResultRepository testResultRepository, 
+                             TestOrderRepository testOrderRepository, 
+                             RawResultQueueRepository rawResultQueueRepository, 
+                             KafkaTemplate<String, String> kafkaTemplate,
+                             ObjectMapper objectMapper) {
         this.testResultRepository = testResultRepository;
         this.testOrderRepository = testOrderRepository;
         this.rawResultQueueRepository = rawResultQueueRepository;
+        this.kafkaTemplate = kafkaTemplate;
+        this.objectMapper = objectMapper;
     }
 
     public String generateNextResultCode() {
@@ -123,6 +136,8 @@ public class TestResultService {
 
         checkOrderCompletion(order);
 
+        publishMedicalRecordUpdateEvent(order.getMedicalRecordCode(), savedResult.getId());
+
 
         return mapToOutputDTO(savedResult);
     }
@@ -173,6 +188,25 @@ public class TestResultService {
 
     
      
+        }
+    }
+
+    private void publishMedicalRecordUpdateEvent(String medicalRecordCode, String newResultId) {
+        if (medicalRecordCode == null || medicalRecordCode.isBlank()) {
+            return; // Không có MR để liên kết
+        }
+        
+        try {
+            Map<String, String> eventPayload = new HashMap<>();
+            eventPayload.put("medicalRecordCode", medicalRecordCode);
+            eventPayload.put("newResultId", newResultId);
+            
+            String jsonPayload = objectMapper.writeValueAsString(eventPayload);
+            
+            kafkaTemplate.send(MR_UPDATE_TOPIC, medicalRecordCode, jsonPayload);
+            
+        } catch (Exception e) {
+            System.err.println("CRITICAL: Failed to send Kafka message for MR update (MRCode: " + medicalRecordCode + "): " + e.getMessage());
         }
     }
 
