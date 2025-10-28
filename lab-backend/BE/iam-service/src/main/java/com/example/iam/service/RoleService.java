@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.bson.types.ObjectId;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import com.example.iam.dto.request.CreateRoleRequest;
 import com.example.iam.dto.request.RoleQueryFilter;
+import com.example.iam.dto.request.UpdateRoleRequest;
 import com.example.iam.dto.response.PageResponse;
 import com.example.iam.dto.response.PrivilegeDTO;
 import com.example.iam.dto.response.RoleDTO;
@@ -103,6 +105,55 @@ public class RoleService {
         return mapToDTO(savedRole);
     }
     
+    /**
+     * Update an existing role with validation
+     * - Validates all fields and returns all errors at once
+     * - Role name and code must be unique (excluding current role)
+     * - If no privileges provided, keep existing privileges
+     * @throws BusinessException with validation errors map if validation fails
+     */
+    public RoleDTO updateRole(String roleId, UpdateRoleRequest request) {
+        // Validate role exists
+        Role existingRole = validateAndGetRoleById(roleId);
+        
+        // Check if role is default (cannot be modified)
+        if (Boolean.TRUE.equals(existingRole.getIsDefault())) {
+            throw new BusinessException(403, "Cannot modify default role");
+        }
+        
+        // Collect all validation errors
+        Map<String, String> errors = new HashMap<>();
+        
+        validateRoleNameForUpdate(roleId, request.getRoleName(), errors);
+        validateRoleCodeForUpdate(roleId, request.getRoleCode(), errors);
+        validateDescriptionForUpdate(request.getDescription(), errors);
+        
+        List<String> privilegeIds = null;
+        if (request.getPrivilegeIds() != null) {
+            privilegeIds = validatePrivilegesForUpdate(request.getPrivilegeIds(), errors);
+        }
+        
+        if (!errors.isEmpty()) {
+            throw new BusinessException(400, "Validation failed", errors);
+        }
+        
+            existingRole.setRoleName(request.getRoleName().trim());
+            existingRole.setRoleCode(request.getRoleCode().trim());        
+            existingRole.setRoleDescription(request.getDescription().trim());
+        
+        if (privilegeIds != null) {
+            // Convert String IDs to ObjectId for MongoDB
+            List<ObjectId> privilegeObjectIds = privilegeIds.stream()
+                    .map(ObjectId::new)
+                    .collect(Collectors.toList());
+            existingRole.setPrivilegeIds(privilegeObjectIds);
+        }
+        
+        Role updatedRole = roleRepository.save(existingRole);
+        
+        return mapToDTO(updatedRole);
+    }
+    
     // ==================== VALIDATION METHODS ====================
     
     /**
@@ -164,7 +215,7 @@ public class RoleService {
     }
     
     /**
-     * Validate description
+     * Validate description (for create - required)
      */
     private void validateDescription(String description, Map<String, String> errors) {
         if (description == null || description.trim().isEmpty()) {
@@ -174,6 +225,129 @@ public class RoleService {
         if (description.length() > 500) {
             errors.put("description", "Description cannot exceed 500 characters");
         }
+    }
+    
+    /**
+     * Validate description for update (not empty if provided)
+     */
+    private void validateDescriptionForUpdate(String description, Map<String, String> errors) {
+        if (description == null || description.trim().isEmpty()) {
+            errors.put("description", "Description cannot be empty");
+            return;
+        }
+        if (description.length() > 500) {
+            errors.put("description", "Description cannot exceed 500 characters");
+        }
+    }
+    
+    /**
+     * Validate role name for update operation (excluding current role)
+     */
+    private void validateRoleNameForUpdate(String roleId, String roleName, Map<String, String> errors) {
+        if (roleName == null || roleName.trim().isEmpty()) {
+            errors.put("roleName", "Role name is required");
+            return;
+        }
+        
+        if (roleName.trim().length() < 3) {
+            errors.put("roleName", "Role name must be at least 3 characters");
+            return;
+        }
+        
+        if (roleName.trim().length() > 100) {
+            errors.put("roleName", "Role name cannot exceed 100 characters");
+            return;
+        }
+        
+        Optional<Role> existingRole = roleRepository.findByRoleName(roleName.trim());
+        if (existingRole.isPresent() && !existingRole.get().getId().equals(roleId)) {
+            errors.put("roleName", "Role name already exists");
+        }
+    }
+    
+    /**
+     * Validate role code for update operation (excluding current role)
+     */
+    private void validateRoleCodeForUpdate(String roleId, String roleCode, Map<String, String> errors) {
+        if (roleCode == null || roleCode.trim().isEmpty()) {
+            errors.put("roleCode", "Role code is required");
+            return;
+        }
+        
+        if (roleCode.trim().length() < 3) {
+            errors.put("roleCode", "Role code must be at least 3 characters");
+            return;
+        }
+        
+        if (roleCode.trim().length() > 50) {
+            errors.put("roleCode", "Role code cannot exceed 50 characters");
+            return;
+        }
+        
+        // Check pattern (uppercase and underscores only)
+        if (!roleCode.trim().matches("^[A-Z_]+$")) {
+            errors.put("roleCode", "Role code must contain only uppercase letters and underscores");
+            return;
+        }
+        
+        // Check uniqueness (excluding current role)
+        Optional<Role> existingRole = roleRepository.findByRoleCode(roleCode.trim());
+        if (existingRole.isPresent() && !existingRole.get().getId().equals(roleId)) {
+            errors.put("roleCode", "Role code already exists");
+        }
+    }
+    
+    /**
+     * Validate privileges for update operation
+     * Returns validated privilege IDs (or null to keep existing privileges)
+     */
+    private List<String> validatePrivilegesForUpdate(List<String> privilegeIds, Map<String, String> errors) {
+        if (privilegeIds == null || privilegeIds.isEmpty()) {
+            return null;
+        }
+        
+        // Remove duplicates and validate
+        List<String> uniquePrivilegeIds = privilegeIds.stream()
+                .filter(id -> id != null && !id.trim().isEmpty())
+                .distinct()
+                .collect(Collectors.toList());
+        
+        if (uniquePrivilegeIds.isEmpty()) {
+            errors.put("privilegeIds", "At least one valid privilege ID is required");
+            return null;
+        }
+        
+        // Validate ObjectId format
+        List<String> invalidIds = new ArrayList<>();
+        for (String id : uniquePrivilegeIds) {
+            if (!ObjectId.isValid(id)) {
+                invalidIds.add(id);
+            }
+        }
+        
+        if (!invalidIds.isEmpty()) {
+            log.warn("Invalid privilege ID format detected: {}", invalidIds);
+            errors.put("privilegeIds", "Invalid privilege ID format");
+            return null;
+        }
+        
+        // Check if privileges exist in database
+        List<Privilege> existingPrivileges = privilegeRepository.findAllById(uniquePrivilegeIds);
+        
+        if (existingPrivileges.size() != uniquePrivilegeIds.size()) {
+            Set<String> foundIds = existingPrivileges.stream()
+                    .map(Privilege::getId)
+                    .collect(Collectors.toSet());
+            List<String> notFoundIds = uniquePrivilegeIds.stream()
+                    .filter(id -> !foundIds.contains(id))
+                    .collect(Collectors.toList());
+            
+            log.warn("Privileges not found in database: {}", notFoundIds);
+            errors.put("privilegeIds", "Some privileges do not exist");
+            return null;
+        }
+        
+        return uniquePrivilegeIds;
     }
     
     /**
@@ -223,7 +397,7 @@ public class RoleService {
             String trimmedId = privilegeId.trim();
             
             // Validate ObjectId format
-            if (!isValidObjectId(trimmedId)) {
+            if (!ObjectId.isValid(trimmedId)) {
                 invalidFormatIds.add(trimmedId);
                 log.warn("Invalid privilege ID format: {}", trimmedId);
                 continue;
@@ -274,22 +448,11 @@ public class RoleService {
         if (roleId == null || roleId.trim().isEmpty()) {
             throw new BusinessException(400, "Role ID must be provided");
         }
-        if (!isValidObjectId(roleId)) {
+        if (!ObjectId.isValid(roleId)) {
             throw new BusinessException(400, "Invalid Role ID format");
         }
         return roleRepository.findById(roleId)
                 .orElseThrow(() -> new BusinessException(404, "Role not found"));
-    }
-    
-    /**
-     * Validate if a string is a valid MongoDB ObjectId (24 hex characters)
-     */
-    private boolean isValidObjectId(String id) {
-        if (id == null || id.isEmpty()) {
-            return false;
-        }
-        String regex = "^[a-fA-F0-9]{24}$";
-        return id.matches(regex);
     }
     
     // ==================== END VALIDATION METHODS ====================

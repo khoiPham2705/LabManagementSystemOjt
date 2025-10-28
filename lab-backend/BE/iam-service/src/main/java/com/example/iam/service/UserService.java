@@ -50,7 +50,6 @@ public class UserService {
     private static final String PASSWORD_PATTERN = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_\\-+={}\\[\\]|\\\\:;\"'<>,.?/~`]).{8,}$";
     private static final String IDENTIFY_NUMBER_PATTERN = "^\\d{9,12}$";
     private static final String PHONE_NUMBER_PATTERN = "^(\\+84|0)\\d{9,10}$";
-    private static final String OBJECTID_PATTERN = "^[a-fA-F0-9]{24}$";
     
     // Validation Messages
     private static final String FULLNAME_REQUIRED = "Full name is required";
@@ -136,7 +135,7 @@ public class UserService {
      */
     public UserDTO getUserById(String id) {
         // Validate ObjectId format
-        if (!isValidObjectId(id)) {
+        if (!ObjectId.isValid(id)) {
             throw new BusinessException(400, "Invalid user ID format");
         }
         
@@ -157,7 +156,7 @@ public class UserService {
      */
     public UserDTO updateUser(String userId, UpdateUserRequest request) {
         // Validate ObjectId format
-        if (!isValidObjectId(userId)) {
+        if (!ObjectId.isValid(userId)) {
             throw new BusinessException(400, "Invalid user ID format");
         }
         
@@ -209,7 +208,7 @@ public class UserService {
      */
     public void deleteUser(String userId, String deletedBy) {
         // Validate ObjectId format
-        if (!isValidObjectId(userId)) {
+        if (!ObjectId.isValid(userId)) {
             throw new BusinessException(400, "Invalid user ID format");
         }
         
@@ -583,7 +582,7 @@ public class UserService {
             return;
         }
         
-        if (!isValidObjectId(roleId)) {
+        if (!ObjectId.isValid(roleId)) {
             errors.put("role", ROLE_INVALID);
             return;
         }
@@ -592,17 +591,6 @@ public class UserService {
         if (role == null) {
             errors.put("role", ROLE_NOT_FOUND);
         }
-    }
-    
-    /**
-     * Validate MongoDB ObjectId format
-     */
-    private boolean isValidObjectId(String id) {
-        if (id == null || id.trim().isEmpty()) {
-            return false;
-        }
-        // MongoDB ObjectId is a 24-character hexadecimal string
-        return id.matches(OBJECTID_PATTERN);
     }
     
     // ========== Helper Methods ==========
