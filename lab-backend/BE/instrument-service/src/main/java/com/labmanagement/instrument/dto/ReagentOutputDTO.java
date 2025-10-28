@@ -43,6 +43,9 @@ public class ReagentOutputDTO {
     @Schema(description = "Full vendor information")
     private VendorOutputDTO vendor;
 
+    @Schema(description = "Vendor id")
+    private String vendorId;
+
     @Schema(description = "Created timestamp", example = "2025-09-10T12:34:56")
     private Date createdAt;
 
