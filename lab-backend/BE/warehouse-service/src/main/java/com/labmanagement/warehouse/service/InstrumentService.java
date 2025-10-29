@@ -81,11 +81,8 @@ public class InstrumentService implements InstrumentInterface{
     private UserOutputDTO fetchUserDetails(String userId) {
     if (StringUtils.hasText(userId)) {
         try {
-            // IamClient returns UserOutputDTO, which is what you need to display
             return iamClient.getUserById(userId); 
         } catch (RuntimeException e) {
-            // Log error but don't fail the whole request; return null user object
-            // You should use a proper logger instead of System.err in production code
             System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
         }
     }
@@ -98,7 +95,6 @@ public class InstrumentService implements InstrumentInterface{
     private String getAuthenticatedUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated()) {
-            // Assuming the principal is a String (e.g., username or user ID) from JwtAuthenticationFilter
             return auth.getPrincipal().toString();
         }
         return null;

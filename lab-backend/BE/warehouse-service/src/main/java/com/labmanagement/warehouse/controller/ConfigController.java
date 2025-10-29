@@ -6,11 +6,14 @@ import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
 import com.labmanagement.warehouse.service.ConfigService;
 import com.labmanagement.warehouse.util.ConfigValidationException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 
@@ -29,6 +32,13 @@ import java.util.Map;
 @RestController
 @RequestMapping("/configs")
 @Tag(name = "Configs", description = "CRUD operations for system configuration settings")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class ConfigController {
 
      @Autowired
