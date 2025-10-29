@@ -74,6 +74,11 @@ public class AuthService {
             throw new BusinessException(403, "This account has been deleted and is no longer accessible");
         }
         
+        // Check if user is not active (not verified email)
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            throw new BusinessException(403, "Please verify your email before logging in. Check your email for the OTP code.");
+        }
+        
         // Check if locked
         if (Boolean.TRUE.equals(user.getIsLocked())) {
             if (user.getLastLoginFailAt() != null) {
@@ -260,6 +265,62 @@ public class AuthService {
             "Please verify your email using the OTP sent to your email address",
             data
         );
+    }
+    
+    /**
+     * Verify OTP for registration
+     * Marks user as active after successful verification
+     */
+    @Transactional
+    public ApiResponse<Void> verifyOTP(String email, String otpCode) {
+        // Validate input
+        if (email == null || email.isBlank()) {
+            throw new BusinessException(400, "Email is required");
+        }
+        
+        if (otpCode == null || otpCode.isBlank()) {
+            throw new BusinessException(400, "OTP code is required");
+        }
+        
+        // Find user by email
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Check if user is already active
+        if (Boolean.TRUE.equals(user.getIsActive())) {
+            throw new BusinessException(400, "Account is already verified");
+        }
+        
+        // Find the latest unused OTP for this email and type REGISTER
+        Otp otp = otpRepository.findFirstByEmailAndOtpTypeAndIsUsedOrderByCreatedAtDesc(
+                email, 
+                OtpType.REGISTER, 
+                false
+            )
+            .orElseThrow(() -> new BusinessException(400, "No valid OTP found. Please request a new one."));
+        
+        // Check if OTP has expired
+        if (LocalDateTime.now().isAfter(otp.getExpiresAt())) {
+            throw new BusinessException(400, "OTP has expired. Please request a new one.");
+        }
+        
+        // Verify OTP code
+        if (!otp.getCode().equals(otpCode)) {
+            throw new BusinessException(400, "Invalid OTP code");
+        }
+        
+        // Mark OTP as used
+        otp.setIsUsed(true);
+        otp.setUsedAt(LocalDateTime.now());
+        otpRepository.save(otp);
+        
+        // Activate user
+        user.setIsActive(true);
+        userRepository.save(user);
+        
+        log.info("User {} verified successfully and activated", email);
+        
+        return ApiResponse.success(200, "Email verified successfully");
     }
     
     /**
