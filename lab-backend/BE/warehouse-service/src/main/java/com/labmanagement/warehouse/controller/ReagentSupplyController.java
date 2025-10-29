@@ -7,6 +7,9 @@ import com.labmanagement.warehouse.util.ReagentSupplyValidationException;
 import com.labmanagement.warehouse.util.NoMatchingReagentSupplyException;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
@@ -28,6 +31,13 @@ import java.util.Map;
 @RequestMapping("/reagents/supply")
 @RequiredArgsConstructor
 @Tag(name = "Reagent Supply History", description = "Manage vendor reagent supply history in Warehouse Service")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class ReagentSupplyController {
 
     private final ReagentSupplyInterface reagentSupplyService;
