@@ -37,6 +37,7 @@ public class SecurityConfig {
     // Public endpoints that don't require authentication
     private static final String[] PUBLIC_ENDPOINTS = {
         "/api/auth/login",
+        "/api/auth/register",
         "/api/auth/create-user",
         "/api/auth/forgot-password",
         "/api/auth/verify-otp",

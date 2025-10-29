@@ -415,6 +415,36 @@ public class UserService {
     
     // ========== Validation Methods ==========
     
+    /**
+     * Public validation method for reuse in other services (e.g., AuthService)
+     * Validates all user fields for registration/creation
+     */
+    public void validateUserFields(
+            String fullName,
+            String email,
+            String password,
+            String identifyNumber,
+            String phoneNumber,
+            String gender,
+            LocalDate dateOfBirth,
+            String address) {
+        
+        Map<String, String> errors = new HashMap<>();
+        
+        validateFullName(fullName, errors);
+        validateEmail(email, errors);
+        validatePassword(password, errors);
+        validateIdentifyNumber(identifyNumber, errors);
+        validatePhoneNumber(phoneNumber, errors);
+        validateAndParseGender(gender, errors);
+        validateAndParseDateOfBirth(dateOfBirth, errors);
+        validateAddress(address, errors);
+        
+        if (!errors.isEmpty()) {
+            throw new BusinessException(400, "Validation failed", errors);
+        }
+    }
+    
     private void validateFullName(String fullName, Map<String, String> errors) {
         if (fullName == null || fullName.trim().isEmpty()) {
             errors.put("fullName", FULLNAME_REQUIRED);
@@ -566,6 +596,27 @@ public class UserService {
         }
         
         return dateOfBirth;
+    }
+    
+    /**
+     * Overload for LocalDate validation (when already parsed)
+     */
+    private void validateAndParseDateOfBirth(LocalDate dateOfBirth, Map<String, String> errors) {
+        if (dateOfBirth == null) {
+            errors.put("dateOfBirth", DOB_REQUIRED);
+            return;
+        }
+        
+        LocalDate now = LocalDate.now();
+        LocalDate minDate = LocalDate.of(MIN_YEAR, 1, 1);
+        
+        if (dateOfBirth.isAfter(now)) {
+            errors.put("dateOfBirth", DOB_FUTURE);
+        } else if (dateOfBirth.isBefore(minDate)) {
+            errors.put("dateOfBirth", DOB_TOO_OLD);
+        } else if (dateOfBirth.isAfter(now.minusYears(MIN_AGE_YEARS))) {
+            errors.put("dateOfBirth", DOB_TOO_YOUNG);
+        }
     }
     
     private void validateAddress(String address, Map<String, String> errors) {
