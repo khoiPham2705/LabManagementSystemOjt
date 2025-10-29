@@ -1,5 +1,7 @@
 package com.example.iam.controller;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +18,6 @@ import com.example.iam.dto.request.LoginRequest;
 import com.example.iam.dto.request.RegisterRequest;
 import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.LoginResponse;
-import com.example.iam.dto.response.RegisterResponse;
 import com.example.iam.dto.response.UserDTO;
 import com.example.iam.service.AuthService;
 import com.example.iam.service.UserService;
@@ -143,9 +144,9 @@ public class AuthController {
             )
         )
     })
-    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
-        RegisterResponse registerResponse = authService.register(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(registerResponse);
+    public ResponseEntity<ApiResponse<Map<String, String>>> register(@Valid @RequestBody RegisterRequest request) {
+        ApiResponse<Map<String, String>> response = authService.register(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
     
     /**

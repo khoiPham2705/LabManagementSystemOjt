@@ -44,7 +44,7 @@ public class RegisterRequest {
     private String gender;
     
     @NotNull(message = "Date of birth is required")
-    private LocalDate dateOfBirth;
+    private String dateOfBirth;
     
     @NotBlank(message = "Address is required")
     @Size(max = 200, message = "Address must not exceed 200 characters")

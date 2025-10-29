@@ -1,8 +1,8 @@
 package com.example.iam.service;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -16,8 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.iam.dto.request.LoginRequest;
 import com.example.iam.dto.request.RegisterRequest;
+import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.LoginResponse;
-import com.example.iam.dto.response.RegisterResponse;
 import com.example.iam.dto.response.RoleDTO;
 import com.example.iam.dto.response.UserDTO;
 import com.example.iam.exception.BusinessException;
@@ -172,8 +172,18 @@ public class AuthService {
      * OTP will NEVER be auto-deleted, only marked as used when verified
      */
     @Transactional
-    public RegisterResponse register(RegisterRequest request) {
-        Map<String, String> errors = new HashMap<>();
+    public ApiResponse<Map<String, String>> register(RegisterRequest request) {
+        Map<String, String> errors = userService.validateUserFields(
+            request.getFullName(),
+            request.getEmail(),
+            request.getPassword(),
+            request.getIdentifyNumber(),
+            request.getPhoneNumber(),
+            request.getGender(),
+            request.getDateOfBirth(),
+            request.getAddress(),
+            null
+        );
         
         if (request.getConfirmPassword() == null || request.getConfirmPassword().isBlank()) {
             errors.put("confirmPassword", "Confirm password is required");
@@ -181,30 +191,12 @@ public class AuthService {
             errors.put("confirmPassword", "Confirm password does not match password");
         }
         
-        try {
-            userService.validateUserFields(
-                request.getFullName(),
-                request.getEmail(),
-                request.getPassword(),
-                request.getIdentifyNumber(),
-                request.getPhoneNumber(),
-                request.getGender(),
-                request.getDateOfBirth(),
-                request.getAddress()
-            );
-        } catch (BusinessException e) {
-            if (e.getErrors() != null) {
-                errors.putAll(e.getErrors());
-            }
-        }
-        
-        // If there are validation errors, throw exception
         if (!errors.isEmpty()) {
             log.warn("Registration validation failed for email: {}", request.getEmail());
             throw new BusinessException(400, "Validation failed", errors);
         }
         
-        // Get default role (first role with isDefault=true or first role)
+        // Get default role or first role
         Role defaultRole = roleRepository.findAll().stream()
             .filter(r -> Boolean.TRUE.equals(r.getIsDefault()))
             .findFirst()
@@ -216,7 +208,7 @@ public class AuthService {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime otpExpiry = now.plusMinutes(OTP_EXPIRY_MINUTES);
         
-        // Create user with pending verification status (NOT verified yet)
+        // Create user with pending verification status 
         User user = new User();
         user.setFullName(request.getFullName());
         user.setEmail(request.getEmail());
@@ -224,7 +216,7 @@ public class AuthService {
         user.setIdentifyNumber(request.getIdentifyNumber());
         user.setPhoneNumber(request.getPhoneNumber());
         user.setGender(User.Gender.valueOf(request.getGender()));
-        user.setDateOfBirth(request.getDateOfBirth());
+        user.setDateOfBirth(LocalDate.parse(request.getDateOfBirth()));
         user.setAddress(request.getAddress());
         user.setRoleId(defaultRole.getId());
         
@@ -234,10 +226,9 @@ public class AuthService {
         user.setIsActive(false); // NOT active until OTP verified
         user.setIsDeleted(false);
         
-        // Save user first to get userId
         User savedUser = userRepository.save(user);
         
-        // Create OTP record (separate collection for analysis and audit)
+        // Create OTP 
         Otp otp = new Otp();
         otp.setUserId(savedUser.getId());
         otp.setEmail(savedUser.getEmail());
@@ -246,7 +237,6 @@ public class AuthService {
         otp.setExpiresAt(otpExpiry);
         otp.setIsUsed(false);
         
-        // Save OTP permanently (will NEVER be deleted, only marked as used for audit/analysis)
         otpRepository.save(otp);
         
         log.info("User registered successfully with email: {}. OTP will expire at: {}", 
@@ -260,15 +250,16 @@ public class AuthService {
             log.error("Failed to send OTP email to: {}. Error: {}", savedUser.getEmail(), e.getMessage());
         }
         
-        RegisterResponse.RegisterData data = new RegisterResponse.RegisterData();
-        data.setEmail(savedUser.getEmail());
-        data.setFullName(savedUser.getFullName());
+        Map<String, String> data = Map.of(
+            "email", savedUser.getEmail(),
+            "fullName", savedUser.getFullName()
+        );
         
-        return RegisterResponse.builder()
-            .status("201")
-            .message("Please verify your email using the OTP sent to your email address")
-            .data(data)
-            .build();
+        return ApiResponse.success(
+            201,
+            "Please verify your email using the OTP sent to your email address",
+            data
+        );
     }
     
     /**
