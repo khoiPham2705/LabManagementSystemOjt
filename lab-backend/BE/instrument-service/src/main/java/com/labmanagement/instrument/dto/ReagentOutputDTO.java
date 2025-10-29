@@ -53,8 +53,8 @@ public class ReagentOutputDTO {
     private Date updatedAt;
 
     @Schema(description = "User who create reagent", example = "admin")
-    private String createdBy;
+    private UserOutputDTO createdBy;
 
     @Schema(description = "User who update reagent", example = "manager")
-    private String updatedBy;
+    private UserOutputDTO updatedBy;
 }
