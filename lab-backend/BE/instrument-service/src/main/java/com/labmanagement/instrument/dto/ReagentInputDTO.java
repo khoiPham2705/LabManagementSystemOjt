@@ -37,4 +37,7 @@ public class ReagentInputDTO {
 
     @Schema(description = "Expiration date (YYYY-MM-DD)", example = "2025-12-31")
     private String expirationDate;
+
+    @Schema(description = "Vendor information")
+    private String vendorId;
 }

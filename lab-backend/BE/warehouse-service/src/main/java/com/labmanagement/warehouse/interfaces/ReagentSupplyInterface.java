@@ -1,9 +1,9 @@
 package com.labmanagement.warehouse.interfaces;
 
-import com.labmanagement.warehouse.dto.ReagentSupplyFilterDTO;
+
 import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 
 public interface ReagentSupplyInterface {
@@ -11,7 +11,13 @@ public interface ReagentSupplyInterface {
 
     ReagentSupplyOutputDTO logNewSupplyReceipt(ReagentSupplyInputDTO inputDTO);
 
-    List<ReagentSupplyOutputDTO> getSupplyHistory(ReagentSupplyFilterDTO filterDTO);
+     Page<ReagentSupplyOutputDTO> getSupplyHistory( 
+        String searchTerm,
+        int page, 
+        int size, 
+        String sortBy, 
+        String sortDirection
+    );
 
     ReagentSupplyOutputDTO getSupplyById(String id);
 

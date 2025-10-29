@@ -1,5 +1,16 @@
 package com.example.iam.controller;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.iam.dto.request.CreateRoleRequest;
 import com.example.iam.dto.request.RoleQueryFilter;
 import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.PageResponse;
@@ -14,11 +25,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/roles")
@@ -125,5 +133,147 @@ public class RoleController {
     public ResponseEntity<ApiResponse<RoleDTO>> getRoleById(@PathVariable String id) {
         RoleDTO role = roleService.getRoleById(id);
         return ResponseEntity.ok(ApiResponse.success(200, "Role retrieved successfully", role));
+    }
+    
+    /**
+     * Create a new role
+     * Required: Authentication + ROLE_CREATE privilege
+     */
+    @PostMapping
+    @PreAuthorize("hasAuthority('ROLE_CREATE')")
+    @Operation(
+        summary = "Create a new role",
+        description = """
+            Create a new role with unique name and code.
+            - Role name and code must be unique
+            - Each role can have multiple privileges
+            - If no privileges are provided, all default privileges (isDefault = true) will be assigned automatically
+            - Requires ROLE_CREATE privilege
+            """,
+        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Role creation request",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = CreateRoleRequest.class),
+                examples = @ExampleObject(
+                    name = "Create Lab Manager Role",
+                    value = """
+                        {
+                          "roleName": "Lab Manager",
+                          "roleCode": "ROLE_LAB_MANAGER",
+                          "description": "Responsible for managing lab users and monitoring operations",
+                          "privilegeIds": [
+                            "507f1f77bcf86cd799439012",
+                            "507f1f77bcf86cd799439013"
+                          ]
+                        }
+                        """
+                )
+            )
+        )
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "201",
+            description = "Role created successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ApiResponse.class),
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 201,
+                          "message": "Role created successfully",
+                          "data": {
+                            "id": "670c9c12a983f3cda947b68e",
+                            "name": "Lab Manager",
+                            "code": "ROLE_LAB_MANAGER",
+                            "description": "Responsible for managing lab users and monitoring operations",
+                            "isDefault": false,
+                            "privileges": [
+                              {
+                                "id": "507f1f77bcf86cd799439012",
+                                "name": "User View",
+                                "code": "USER_VIEW",
+                                "description": "View user information"
+                              },
+                              {
+                                "id": "507f1f77bcf86cd799439013",
+                                "name": "Role View",
+                                "code": "ROLE_VIEW",
+                                "description": "View role information"
+                              }
+                            ],
+                            "createdAt": "2025-10-27T10:30:00",
+                            "updatedAt": "2025-10-27T10:30:00"
+                          }
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Invalid input - validation failed with detailed error messages",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 400,
+                          "message": "Validation failed",
+                          "data": {
+                            "roleName": "Role name already exists",
+                            "roleCode": "Role code must contain only uppercase letters and underscores",
+                            "description": "Description cannot exceed 500 characters",
+                            "privilegeIds": "Invalid privilege IDs"
+                          }
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Access denied - ROLE_CREATE privilege required"
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "Privilege not found",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 404,
+                          "message": "Privilege not found with ID: 507f1f77bcf86cd799439012",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "409",
+            description = "Duplicate role name or code",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 409,
+                          "message": "Role code already exists",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<RoleDTO>> createRole(@Valid @RequestBody CreateRoleRequest request) {
+        RoleDTO createdRole = roleService.createRole(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(201, "Role created successfully", createdRole));
     }
 }

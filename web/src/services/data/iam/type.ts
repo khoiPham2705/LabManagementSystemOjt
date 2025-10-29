@@ -1,9 +1,18 @@
 import type { T_Subscription } from "../type";
 
+export type T_Privilege = {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+};
+
 export type T_RoleBasic = {
   id: string;
   name: string;
   code: string;
+  description: string;
+  privileges: T_Privilege[];
 };
 
 export type T_UserBasic = {

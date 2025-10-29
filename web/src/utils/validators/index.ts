@@ -1,3 +1,5 @@
+import { compareAsc, format } from "date-fns";
+
 const EMAIL_REGEX =
   /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
 
@@ -25,4 +27,24 @@ export function validatePassword(value: string) {
   if (value.length < 8) {
     return "Password is too short";
   }
+}
+
+function getDateFrom(date: string | Date) {
+  return typeof date === "string" ? new Date(date) : date;
+}
+
+export function validateDateAfter(comp?: string | Date) {
+  comp = comp ? getDateFrom(comp) : new Date();
+
+  return (date: string | Date) => {
+    date = getDateFrom(date);
+
+    const i = compareAsc(date, comp);
+
+    if (i < 1) {
+      return `Input date must be after ${format(comp, "MM/dd/yyyy")}`;
+    }
+
+    return null;
+  };
 }

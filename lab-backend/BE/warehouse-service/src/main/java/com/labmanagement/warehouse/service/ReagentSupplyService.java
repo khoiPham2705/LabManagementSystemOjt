@@ -2,10 +2,10 @@ package com.labmanagement.warehouse.service;
 
 import com.labmanagement.warehouse.client.InstrumentClient;
 import com.labmanagement.warehouse.dto.ReagentResponseDTO;
-import com.labmanagement.warehouse.dto.ReagentSupplyFilterDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
 import com.labmanagement.warehouse.util.ReagentSupplyValidationException;
 import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
+import com.labmanagement.warehouse.dto.VendorResponseDTO;
 import com.labmanagement.warehouse.interfaces.ReagentSupplyInterface;
 import com.labmanagement.warehouse.model.ReagentSupplyHistory;
 import com.labmanagement.warehouse.repository.ReagentSupplyRepository;
@@ -13,7 +13,12 @@ import com.labmanagement.warehouse.util.NoMatchingReagentSupplyException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.util.StringUtils;
+import org.springframework.data.domain.Sort;
+
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -40,36 +45,32 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
     private static final Pattern REAGENT_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
     private static final Pattern PO_NUMBER_PATTERN = Pattern.compile("^PO-\\d{4}-\\d{4}$");
-    private static final Pattern VENDOR_ID_PATTERN = Pattern.compile("^[A-Z]{2}-\\d{4}$");
     private static final Pattern DATE_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final List<String> VALID_UNITS = List.of("Box", "Bottle", "mL", "Gram", "Kit", "Unit");
 
     private static final String REAGENT_REQUIRED_ERROR = "Reagent's Id is required.";
     private static final String PO_REQUIRED_ERROR = "PO's number is required.";
-    private static final String VENDORNAME_REQUIRED_ERROR = "Vendor's name is required.";
     private static final String Quantity_REQUIRED_ERROR = "Quantity is required.";
     private static final String UOM_REQUIRED_ERROR = "Unit is required.";
     private static final String STORAGELOCATION_REQUIRED_ERROR = "Storage's location is required.";
     private static final String USERID_REQUIRED_ERROR = "User's id is required.";
-    private static final String VENDORID_REQUIRED_ERROR = "Vendor's location is required.";
     private static final String INVALID_REAGENT_ID = "Instrument Reagent ID must be a valid 24-character hex ID.";
     private static final String INVALID_PO_NUMBER = "Purchase Order number must be in the format 'PO-YYYY-####', e.g., PO-2025-0001.";
-    private static final String INVALID_VENDOR_ID = "Vendor ID must be in the format 'XX-####', e.g., VE-0001.";
     private static final String INVALID_QUANTITY = "Quantity must be a positive decimal number greater than 0.";
     private static final String QUANTITY_INVALID_FORMAT = "Quantity must be a number";
     private static final String INVALID_UNIT_OF_MEASURE = "Unit of measure must be one of: " + String.join(", ", VALID_UNITS) + ".";
     private static final String PO_DUPLICATE_ERROR = "PO's number is already exist.";
     private static final String INVALID_DATE_FORMAT = "Date must be in the format YYYY-MM-DD.";
     private static final String INVALID_QUANTITY_FILTER_FORMAT = "Filter quantity must be a valid positive number.";
-
+    private static final String DEFAULT_SORT_BY = "createdAt";
+    private static final String DEFAULT_SORT_DIRECTION = "desc";
 
 
     private void validateReagentSupplyInput(ReagentSupplyInputDTO dto, Map<String, String> errors) {
         
         if (!StringUtils.hasText(dto.getReagentId())) { errors.put("reagentId", REAGENT_REQUIRED_ERROR); }
         if (!StringUtils.hasText(dto.getPurchaseOrderNumber())) { errors.put("purchaseOrderNumber", PO_REQUIRED_ERROR); }
-        if (!StringUtils.hasText(dto.getVendorName())) { errors.put("vendorName", VENDORNAME_REQUIRED_ERROR); }
         
         if (!StringUtils.hasText(dto.getUnitOfMeasure())) { 
             errors.put("unitOfMeasure", UOM_REQUIRED_ERROR); 
@@ -79,7 +80,6 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
         if (!StringUtils.hasText(dto.getInitialStorageLocation())) { errors.put("initialStorageLocation", STORAGELOCATION_REQUIRED_ERROR); }
         if (!StringUtils.hasText(dto.getReceivedByUserId())) { errors.put("receivedByUserId", USERID_REQUIRED_ERROR); }
-        if (!StringUtils.hasText(dto.getVendorId())) { errors.put("vendorId", VENDORID_REQUIRED_ERROR); }
 
         if (!StringUtils.hasText(dto.getQuantityReceived())) {
             errors.put("quantityReceived", Quantity_REQUIRED_ERROR);
@@ -100,9 +100,6 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         }
         if (StringUtils.hasText(dto.getPurchaseOrderNumber()) && !PO_NUMBER_PATTERN.matcher(dto.getPurchaseOrderNumber()).matches()) {
             errors.put("purchaseOrderNumber", INVALID_PO_NUMBER);
-        }
-        if (StringUtils.hasText(dto.getVendorId()) && !VENDOR_ID_PATTERN.matcher(dto.getVendorId()).matches()) {
-            errors.put("vendorId", INVALID_VENDOR_ID);
         }
     }
 
@@ -126,6 +123,8 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         if (reagentData == null) {
             throw new RuntimeException("Reagent not found in Instrument Service: " + dto.getReagentId());
         }
+        String vendorId = reagentData.getVendorId();
+        VendorResponseDTO vendorData = instrumentClient.getVendorById(vendorId);
 
 
          Double parsedQuantity;
@@ -135,14 +134,17 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         ReagentSupplyHistory entity = new ReagentSupplyHistory();
         entity.setReagentId(dto.getReagentId());
         entity.setPurchaseOrderNumber(dto.getPurchaseOrderNumber());
-        entity.setVendorName(dto.getVendorName());
-        entity.setVendorId(dto.getVendorId());
         entity.setQuantityReceived(parsedQuantity);
         entity.setUnitOfMeasure(dto.getUnitOfMeasure());
         entity.setInitialStorageLocation(dto.getInitialStorageLocation());
         entity.setReceivedByUserId(dto.getReceivedByUserId());
         entity.setReceiptDate(new Date()); // current timestamp
         entity.setStatus("Received"); // default initial status
+
+        entity.setVendorId(vendorData.getId());
+        entity.setVendorCode(vendorData.getVendorCode());
+        entity.setVendorName(vendorData.getVendorName()); 
+        entity.setContact(vendorData.getContact());
 
         // Enrich entity with reagent metadata (snapshot from Instrument Service)
         entity.setReagentCode(reagentData.getReagentCode());
@@ -163,105 +165,44 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
      * Retrieves filtered reagent supply history records.
      */
     @Override
-    public List<ReagentSupplyOutputDTO> getSupplyHistory(ReagentSupplyFilterDTO filter) {
+public Page<ReagentSupplyOutputDTO> getSupplyHistory(
+    String searchTerm,
+    int page, 
+    int size, 
+    String sortBy, 
+    String sortDirection
+) {
+    Map<String, String> errors = new HashMap<>();
+    LocalDate localStartDate = null;
+    LocalDate localEndDate = null;
+    
+     // --- 1. Prepare Search Term ---
+        // If searchTerm is null or empty, use an empty string. The MongoDB $regex will match all records.
+        final String search = StringUtils.hasText(searchTerm) ? searchTerm : "";
+    
+    // --- 2. Configure Paging and Sorting ---
+    final String sortField = StringUtils.hasText(sortBy) ? sortBy : DEFAULT_SORT_BY;
+    final Sort.Direction direction = DEFAULT_SORT_DIRECTION.equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
+    final Sort sort = Sort.by(direction, sortField);
+    final var pageable = org.springframework.data.domain.PageRequest.of(page, size, sort);
 
-         Map<String, String> errors = new HashMap<>();
-        LocalDate localStartDate = null;
-        LocalDate localEndDate = null;
-
-        if (StringUtils.hasText(filter.getStartDate())) {
-            String startDateStr = filter.getStartDate().trim();
-        if (!DATE_PATTERN.matcher(startDateStr).matches()) {
-                errors.put("startDate", INVALID_DATE_FORMAT);
-         } else {
-                try {
-                    localStartDate = LocalDate.parse(startDateStr, DATE_FORMATTER);
-                } catch (DateTimeParseException e) {
-                    errors.put("startDate", INVALID_DATE_FORMAT);
-                }
-            }
+    // --- 3. Define Query Parameters (REMOVED REDUNDANT DECLARATION) ---
+        Page<ReagentSupplyHistory> pagedResults = reagentSupplyRepository
+            .findBySearchTerm(search, pageable);
+        
+        if (pagedResults.isEmpty()) {
+            throw new NoMatchingReagentSupplyException("No matching supply logs found.");
         }
 
-        if (StringUtils.hasText(filter.getEndDate())) {
-            String endDateStr = filter.getEndDate().trim();
-        if (!DATE_PATTERN.matcher(endDateStr).matches()) {
-                errors.put("endDate", INVALID_DATE_FORMAT);
-            } else {
-                try {
-                    localEndDate = LocalDate.parse(endDateStr, DATE_FORMATTER);
-                } catch (DateTimeParseException e) {
-                    errors.put("endDate", INVALID_DATE_FORMAT);
-                }
-            }
-        }
+    // --- 4. No-Filter Case (FIXED TO RETURN PAGE) ---
+  
+        List<ReagentSupplyOutputDTO> dtoList = pagedResults.getContent().stream()
+            .map(this::mapToOutputDTO)
+            .collect(Collectors.toList());
 
-        Double parsedQuantity = null;
-        if (StringUtils.hasText(filter.getQuantity())) {
-             try {
-                parsedQuantity = Double.parseDouble(filter.getQuantity().trim());
-                if (parsedQuantity <= 0) {
-                    errors.put("quantity", INVALID_QUANTITY_FILTER_FORMAT);
-                }
-            } catch (NumberFormatException e) {
-                errors.put("quantity", INVALID_QUANTITY_FILTER_FORMAT);
-            }
-        }
-        final Double filterQuantity = parsedQuantity;
-
-        if (!errors.isEmpty()) {
-            throw new ReagentSupplyValidationException("Validation failed", errors);
-        }
-
-        if (!StringUtils.hasText(filter.getReagentName()) &&
-            !StringUtils.hasText(filter.getVendorName()) &&
-            !StringUtils.hasText(filter.getUnitOfMeasure()) &&
-            filter.getQuantity() == null && 
-            localStartDate == null && localEndDate == null) {
-
-            return reagentSupplyRepository.findAll()
-                    .stream()
-                    .map(this::mapToOutputDTO)
-                    .collect(Collectors.toList());
-        }
-
-        String reagentName = StringUtils.hasText(filter.getReagentName()) ? filter.getReagentName() : "";
-        String vendorName = StringUtils.hasText(filter.getVendorName()) ? filter.getVendorName() : "";
-        String unitOfMeasure = StringUtils.hasText(filter.getUnitOfMeasure()) ? filter.getUnitOfMeasure() : "";
-        Date start = localStartDate != null
-                ? Date.from(localStartDate.atStartOfDay(ZoneId.systemDefault()).toInstant())
-                : new Date(0);
-
-        // End date: if null, use current time (or current date end-of-day for precision)
-        Date end = localEndDate != null
-                ? Date.from(localEndDate.atTime(LocalTime.MAX)
-                        .atZone(ZoneId.systemDefault()).toInstant())
-                : new Date(); 
-
-        // Perform query
-        List<ReagentSupplyHistory> results = reagentSupplyRepository
-                .findByNameContainingIgnoreCaseAndVendorNameContainingIgnoreCaseAndUnitOfMeasureContainingIgnoreCaseAndReceiptDateBetween(
-                        reagentName,
-                        vendorName,
-                        unitOfMeasure,
-                        start,
-                        end
-                );
-
-        List<ReagentSupplyHistory> finalResults = results;
-        if (filterQuantity != null) {
-            finalResults = results.stream()
-                .filter(r -> Math.abs(r.getQuantityReceived() - filterQuantity) < 0.0001) 
-                .collect(Collectors.toList());
-        }
-
-        if (finalResults.isEmpty()) {
-            throw new NoMatchingReagentSupplyException("Log not found");
-        }
-
-        return finalResults.stream()
-                .map(this::mapToOutputDTO)
-                .collect(Collectors.toList());
+       return new PageImpl<>(dtoList, pageable, pagedResults.getTotalElements());
     }
+
 
     @Override
     public ReagentSupplyOutputDTO getSupplyById(String id) {
@@ -276,7 +217,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     private ReagentSupplyOutputDTO mapToOutputDTO(ReagentSupplyHistory entity) {
         return ReagentSupplyOutputDTO.builder()
                 .id(entity.getId())
-                .ReagentId(entity.getReagentId())
+                .reagentId(entity.getReagentId())
                 .reagentCode(entity.getReagentCode())
                 .name(entity.getName())
                 .catalogNumber(entity.getCatalogNumber())
@@ -284,13 +225,16 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
                 .lotNumber(entity.getLotNumber())
                 .expirationDate(entity.getExpirationDate())
                 .purchaseOrderNumber(entity.getPurchaseOrderNumber())
+                .vendorCode(entity.getVendorCode())
                 .vendorName(entity.getVendorName())
+                .contact(entity.getContact())
                 .quantityReceived(entity.getQuantityReceived())
                 .unitOfMeasure(entity.getUnitOfMeasure())
                 .receiptDate(entity.getReceiptDate())
                 .receivedByUserId(entity.getReceivedByUserId())
                 .initialStorageLocation(entity.getInitialStorageLocation())
                 .status(entity.getStatus())
+                .vendorId(entity.getVendorId()) 
                 .build();
     }
 }

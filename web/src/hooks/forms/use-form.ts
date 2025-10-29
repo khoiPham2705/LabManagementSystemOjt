@@ -7,9 +7,11 @@ export type T_StateInfo = {
 };
 
 export type I_StringTransformer<V = any> = (rawValue: string) => V;
-export type T_Validator<T> = (value: T) => string | null;
+export type T_Validator<T> = ((value: T) => string | null)[];
 
-export type T_FieldError<T extends T_ValidField> = Partial<Record<keyof T, string>>;
+export type T_FieldError<T extends T_ValidField> = Partial<
+  Record<keyof T, string | null>
+>;
 
 export interface I_FormSubmitCallback<T> {
   handleSubmit?: (value: T) => Promise<void>;
@@ -72,26 +74,27 @@ export default function useForm<T extends T_ValidField>(
 
   function validate() {
     let valid = true;
-
     const nlist = { ...error };
 
     for (const field in validators) {
       // console.log("Validating", field);
 
-      const validator = validators[field];
-      if (!validator) continue;
+      const valList = validators[field] ?? [];
 
-      const error = validator(__states[field]) ?? "";
+      let error = null;
 
-      if (error) {
+      for (const func of valList) {
+        error = func(__states[field]);
+        if (!error) continue;
+
         valid = false;
+        break;
       }
 
       nlist[field] = error;
     }
 
     setError(nlist);
-
     return valid;
   }
 

@@ -1,10 +1,10 @@
 import { Icon } from "@components/icons/google";
 import { Input } from "@components/shared/inputs";
 
-import type { T_RoleDetails } from "@services/data/iam/type";
+import type { T_RoleBasic } from "@services/data/iam/type";
 
 type T_RoleProps = {
-  data?: T_RoleDetails;
+  data?: T_RoleBasic;
 };
 
 const HEADER = "px-4 py-6 flex aictr gap-2 bg-base-300 top-0 sticky z-1 shadow-md";
@@ -17,25 +17,19 @@ export default function RoleDetails(props: T_RoleProps) {
   }
 
   return (
-    <div key={data._id}>
+    <div key={data.id}>
       <div className={HEADER}>
         <Icon name="info" size="1.2em" />
         <div className="text-xl font-bold">General Info</div>
       </div>
       <div className="flex coll gap-4 *:w-full p-4 animate-fade-in">
-        <Input
-          type="text"
-          icon="text_ad"
-          value={data.roleName}
-          label="Role Name"
-          readOnly
-        />
+        <Input type="text" icon="text_ad" value={data.name} label="Role Name" readOnly />
 
         <div>
           <div className="mb-1">Description</div>
           <textarea
             className="textarea max-h-30 min-h-30 w-full outline-0!"
-            value={data.roleDescription}
+            value={data.description}
             readOnly
           ></textarea>
         </div>
@@ -49,7 +43,8 @@ export default function RoleDetails(props: T_RoleProps) {
         {data.privileges.map((priv) => (
           <div className="p-4 rounded-field mb-2">
             <sub>Role</sub>
-            <div className="text-lg">{priv}</div>
+            <div className="text-lg">{priv.name}</div>
+            <div className="text-sm">{priv.description}</div>
           </div>
         ))}
       </div>

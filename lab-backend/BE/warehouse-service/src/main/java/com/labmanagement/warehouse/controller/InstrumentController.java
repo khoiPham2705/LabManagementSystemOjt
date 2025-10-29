@@ -17,11 +17,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 
-import java.util.List;
+
 import java.util.Map; 
 
 
@@ -149,9 +150,40 @@ public class InstrumentController {
         )
     })
     @GetMapping
-    public ResponseEntity<List<InstrumentOutputDTO>> getAllInstruments() {
-        List<InstrumentOutputDTO> instruments = instrumentService.getAllInstruments();
-        return ResponseEntity.ok(instruments);
+    public ResponseEntity<?> getAllInstruments(
+        @RequestParam(required = false) String searchTerm,
+    @RequestParam(defaultValue = "0") int page,
+    @RequestParam(defaultValue = "10") int size,
+    @RequestParam(defaultValue = "createdAt") String sortBy,
+    @RequestParam(defaultValue = "desc") String sortDirection
+    ) {
+try {
+        Page<InstrumentOutputDTO> result = instrumentService.searchAndSortInstruments(
+            searchTerm, sortBy, sortDirection, page, size
+        );
+
+        // --- Package the results with pagination metadata ---
+        // Note: Using Map.of() provides the structured response needed for pagination
+        Map<String, Object> response = Map.of(
+            "content", result.getContent(),
+            "page", result.getNumber(),
+            "size", result.getSize(),
+            "totalElements", result.getTotalElements(),
+            "totalPages", result.getTotalPages(),
+            "first", result.isFirst(),
+            "last", result.isLast(),
+            "hasNext", result.hasNext(),
+            "hasPrevious", result.hasPrevious()
+        );
+        
+        return ResponseEntity.ok(response);
+    } catch (IllegalArgumentException e) {
+        // Assuming you have an ErrorResponse record/class defined
+        return ResponseEntity.badRequest().body(error(e.getMessage())); 
+    } catch (Exception e) {
+        // Assuming you have an ErrorResponse record/class defined
+        return ResponseEntity.internalServerError().body(error("Failed to search instruments: " + e.getMessage()));
+    }
     }
 
     //UPDATE

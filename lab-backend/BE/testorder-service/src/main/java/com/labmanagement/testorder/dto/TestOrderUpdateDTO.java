@@ -29,6 +29,9 @@ public class TestOrderUpdateDTO {
     @Schema(description = "Updated gender of the patient", example = "Female")
     private String gender;
 
+    @Schema(description = "Updated code of the associated Medical Record", example = "MR-0030")
+    private String medicalRecordCode;
+
     
     @Schema(description = "List of new test types requested")
     private List<String> testTypes;

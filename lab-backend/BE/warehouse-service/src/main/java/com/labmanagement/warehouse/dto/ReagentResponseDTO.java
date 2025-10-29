@@ -32,4 +32,7 @@ public class ReagentResponseDTO {
 
     @Schema(description = "Expiration date of the reagent", example = "2025-12-31")
     private LocalDate expirationDate;
+
+    @Schema(description = "ID of the associated vendor", example = "771234abcd1234abcd5678ef")
+    private String vendorId;
 }

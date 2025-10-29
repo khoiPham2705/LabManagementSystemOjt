@@ -93,3 +93,77 @@ services:
       - instrument-service # Depends on instrument-service for related operations
     networks:
       - lab-net
+
+
+  # 5. Patient Service (Port 8081)
+  patient-service:
+    build:
+      context: ../../patient-service 
+      dockerfile: Dockerfile
+      args:
+        JAR_FILE: patient-service-0.0.1-SNAPSHOT.jar 
+    container_name: patient-service
+    restart: on-failure
+    ports:
+      - "5002:5002" 
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb+srv://ThucTap:admin1@cluster0.opnxhdw.mongodb.net/Laboratory-Management?retryWrites=true&w=majority 
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_APPLICATION_NAME: patient-service
+      SERVER_PORT: 5002
+    depends_on:
+      - eureka-server
+    networks:
+      - lab-net
+
+  # 6. Test Order Service (Port 5003)
+  testorder-service:
+    build:
+      context: ../../testorder-service 
+      dockerfile: Dockerfile
+      args:
+        JAR_FILE: testorder-service-0.0.1-SNAPSHOT.jar 
+    container_name: testorder-service
+    restart: on-failure
+    ports:
+      - "5003:5003"
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb+srv://ThucTap:admin1@cluster0.opnxhdw.mongodb.net/Laboratory-Management?retryWrites=true&w=majority
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_APPLICATION_NAME: test-order-service
+      SERVER_PORT: 5003
+      SERVICES_PATIENT-SERVICE_URL: http://patient-service
+    depends_on:
+      - eureka-server
+      - patient-service #
+    networks:
+      - lab-net
+
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.0.1
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - lab-net # Phải cùng network
+
+  # ===============================================
+  # ✅ BƯỚC 2: Thêm Kafka
+  # ===============================================
+  kafka:
+    image: confluentinc/cp-kafka:7.0.1
+    container_name: kafka
+    depends_on:
+      - zookeeper # Phải khởi động sau zookeeper
+    ports:
+      - "9092:9092" # Map ra ngoài để debug
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      # Đây là địa chỉ Kafka quảng bá cho các service khác TRONG Docker
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092 
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - lab-net

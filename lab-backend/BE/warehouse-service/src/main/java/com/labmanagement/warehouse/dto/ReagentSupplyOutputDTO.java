@@ -23,7 +23,7 @@ public class ReagentSupplyOutputDTO {
     private String id;
 
     @Schema(description = "ID of the reagent record in the Instrument Service.", example = "651234abcd1234abcd5678ef")
-    private String ReagentId;
+    private String reagentId;
     
     @Schema(description = "Auto-generated unique reagent code from Instrument Service.", example = "REA-0042")
     private String reagentCode;
@@ -46,9 +46,16 @@ public class ReagentSupplyOutputDTO {
     // --- Supply/Vendor Details ---
     @Schema(description = "Purchase Order (PO) number.", example = "PO-2025-5001")
     private String purchaseOrderNumber;
+
+    
+    @Schema(description = "Code of the vendor who supplied the reagent.", example = "VE-0001")
+    private String vendorCode;
     
     @Schema(description = "Name of the vendor who supplied the reagent.", example = "Fisher Scientific")
     private String vendorName;
+
+    @Schema(description = "Contact info for the vendor (phone or email).", example = "9994561234")
+    private String contact;
     
     @Schema(description = "Quantity of reagent units received.", example = "10")
     private Double quantityReceived;
@@ -68,4 +75,7 @@ public class ReagentSupplyOutputDTO {
     
     @Schema(description = "Current status of the history entry (Ready, Partial Shipment, Returned).", example = "Received")
     private String status; 
+
+    @Schema(description = "ID of the vendor record in the Instrument Service.", example = "771234abcd1234abcd5678ef")
+    private String vendorId;
 }

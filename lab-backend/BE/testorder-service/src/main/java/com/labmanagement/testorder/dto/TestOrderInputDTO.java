@@ -23,6 +23,8 @@ public class TestOrderInputDTO {
     @Schema(description = "Patient Code this order belongs to", example = "PAT-0001")
     private String patientCode;
     
+    @Schema(description = "Code of the associated Medical Record (optional)", example = "MR-0025")
+    private String medicalRecordCode;
 
     @NotNull(message = "List of test types is required")
     @Size(min = 1, message = "At least one test type must be specified")
@@ -30,8 +32,7 @@ public class TestOrderInputDTO {
     private List<String> testTypes;
 
     
-    @Schema(description = "Current status of the test order", example = "Pending", defaultValue = "Pending")
-    private String status;
+   
     
 
     @Schema(description = "List of comments related to the test order", example = "[\"Urgent sample.\", \"Patient fasting.\"]")

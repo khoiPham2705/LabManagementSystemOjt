@@ -95,15 +95,6 @@ export default function AccountsRender() {
               width: "auto",
             },
             {
-              header: <div className="tactr">Gender</div>,
-              render: (item) => (
-                <div className="capitalize tactr">
-                  {item.gender.toLowerCase() || "Unknown"}
-                </div>
-              ),
-              width: "w-26",
-            },
-            {
               header: "Contact info",
               render: (item) => {
                 const num = parsePhoneNum(item.phoneNumber);
@@ -140,10 +131,10 @@ export default function AccountsRender() {
             },
           ]}
           rowProps={(item) => ({
-            className: "py-2.5 aictr *:px-2 hover-wrapper select-text! gap-4",
+            className: "py-2.5 aictr hover-wrapper select-text! gap-4 px-4",
             onDoubleClick: () => navigate(`/accounts/${item.id}`),
           })}
-          headerClassName="bg-base-300/60 backdrop-blur-xl gap-4"
+          headerClassName="bg-base-300/60 backdrop-blur-xl gap-4 py-4 px-4"
           footerClassName="border-t-1 border-base-content/10"
         />
       </div>

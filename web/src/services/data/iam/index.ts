@@ -131,9 +131,11 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
   }
 
   async getAllRoles() {
-    throw new Error("(503 Service Unavailable) API not yet supported");
+    // throw new Error("(503 Service Unavailable) API not yet supported");
 
-    const res = await this.requester.get<{ data: T_RoleDetails[] }>("../role");
-    return res.data.data;
+    const { data } = await this.requester.get<{ data: { content: T_RoleDetails[] } }>(
+      "/roles"
+    );
+    return data.data.content;
   }
 }

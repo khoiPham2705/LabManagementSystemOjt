@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -106,9 +107,26 @@ public class ConfigController {
                     content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class)))
     })
     @GetMapping
-    public ResponseEntity<List<ConfigOutputDTO>> getAllConfigs() {
-        List<ConfigOutputDTO> configs = configService.getAllConfigs();
-        return ResponseEntity.ok(configs);
+    public ResponseEntity<?> getAllReagents(
+        @RequestParam(required = false) String searchTerm,
+            @RequestParam(defaultValue = "0") int page,
+    @RequestParam(defaultValue = "10") int size,
+    @RequestParam(defaultValue = "createdAt") String sortBy,
+    @RequestParam(defaultValue = "desc") String sortDirection
+    ) {
+    Page<ConfigOutputDTO> result = configService.searchAndSortConfigs(searchTerm, sortBy, sortDirection, page, size);
+    Map<String, Object> response = Map.of(
+        "content", result.getContent(),
+        "page", result.getNumber(),
+        "size", result.getSize(),
+        "totalElements", result.getTotalElements(),
+        "totalPages", result.getTotalPages(),
+        "first", result.isFirst(),
+        "last", result.isLast(),
+        "hasNext", result.hasNext(),
+        "hasPrevious", result.hasPrevious()
+    );
+        return ResponseEntity.ok(response);
     }
 
     // READ BY ID

@@ -54,11 +54,12 @@ public class InstrumentOutputDTO {
     @Schema(description = "Timestamp when the instrument record was last updated", example = "2025-10-09T13:45:22Z")
     private Date updatedAt;
 
-    @Schema(description = "User who create the instrument", example = "admin")
-    private UserOutputDTO createdBy;
+    @Schema(description = "User who created the instrument", example = "admin")
+    private String createdBy;
 
-    @Schema(description = "User who update the instrument", example = "manager")
-    private UserOutputDTO updatedBy;
+    @Schema(description = "User who updated the instrument", example = "manager")
+    private String updatedBy;
+
     // -----------------------------
     // Inner DTO for ModeChange
     // -----------------------------

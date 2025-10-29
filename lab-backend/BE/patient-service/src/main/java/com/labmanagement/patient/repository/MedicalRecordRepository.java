@@ -10,4 +10,5 @@ import java.util.Optional;
 public interface MedicalRecordRepository extends MongoRepository<MedicalRecord, String> {
     List<MedicalRecord> findByPatientCodeAndIsDeletedFalse(String patientCode);
     Optional<MedicalRecord> findByIdAndIsDeletedFalse(String id);
+    Optional<MedicalRecord> findByMedicalRecordCodeAndIsDeletedFalse(String medicalRecordCode);
 }

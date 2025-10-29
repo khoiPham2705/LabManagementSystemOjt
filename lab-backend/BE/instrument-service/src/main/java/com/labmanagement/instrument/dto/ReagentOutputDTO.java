@@ -39,10 +39,22 @@ public class ReagentOutputDTO {
 
     @Schema(description = "Expiration date (YYYY-MM-DD)", example = "2025-12-31")
     private String expirationDate;
+   
+    @Schema(description = "Full vendor information")
+    private VendorOutputDTO vendor;
+
+    @Schema(description = "Vendor id")
+    private String vendorId;
 
     @Schema(description = "Created timestamp", example = "2025-09-10T12:34:56")
     private Date createdAt;
 
     @Schema(description = "Updated timestamp", example = "2025-09-15T10:20:30")
     private Date updatedAt;
+
+    @Schema(description = "User who create reagent", example = "admin")
+    private String createdBy;
+
+    @Schema(description = "User who update reagent", example = "manager")
+    private String updatedBy;
 }

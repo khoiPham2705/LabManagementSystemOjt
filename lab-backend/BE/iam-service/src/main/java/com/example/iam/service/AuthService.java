@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -132,7 +133,12 @@ public class AuthService {
                 
                 // Load privileges from privilegeIds
                 if (role.getPrivilegeIds() != null && !role.getPrivilegeIds().isEmpty()) {
-                    List<Privilege> privileges = privilegeRepository.findAllById(role.getPrivilegeIds());
+                    // Convert ObjectId to String for repository query
+                    List<String> privilegeIdStrings = role.getPrivilegeIds().stream()
+                            .map(ObjectId::toHexString)
+                            .collect(Collectors.toList());
+                    
+                    List<Privilege> privileges = privilegeRepository.findAllById(privilegeIdStrings);
                     List<String> privilegeCodes = privileges.stream()
                         .map(Privilege::getPrivilegeCode)
                         .collect(Collectors.toList());

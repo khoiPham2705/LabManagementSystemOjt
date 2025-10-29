@@ -164,4 +164,91 @@ public class MedicalRecordController {
         }
     }
 
+    @Operation(summary = "Get Medical Record's details by Medical Record Code")
+    @GetMapping("/code/{code}")
+    public ResponseEntity<MedicalRecordOutputDTO> getMedicalRecordDetailsByCode(@PathVariable String code) {
+        MedicalRecordOutputDTO dto = recordService.getMedicalRecordByCode(code);
+        return ResponseEntity.ok(dto);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleServiceValidationErrors(ResponseStatusException ex) {
+        HttpStatus status = (HttpStatus) ex.getStatusCode();
+        String reason = ex.getReason();
+
+        
+        if (reason != null && reason.startsWith("{") && reason.endsWith("}")) {
+            try {
+           
+                Map<String, String> errors = Arrays.stream(reason.substring(1, reason.length() - 1).split(", "))
+                        .map(s -> s.split("=", 2)) 
+                        .collect(Collectors.toMap(
+                                a -> a[0].trim(),
+                                a -> a.length > 1 ? a[1].trim() : "",
+                                (a, b) -> a));
+
+                return ResponseEntity.status(status).body(Map.of(
+                        "status", status.value(),
+                        "message", "Validation failed (Service Layer)",
+                        "errors", errors)); 
+            } catch (Exception parseException) {
+             
+                return ResponseEntity.status(status).body(Map.of(
+                        "status", status.value(),
+                        "message", reason));
+            }
+        }
+
+   
+        return ResponseEntity.status(status).body(Map.of(
+                "status", status.value(),
+                "message", reason != null ? reason : status.getReasonPhrase()));
+    }
+
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<?> handleValidationErrors(MethodArgumentNotValidException ex) {
+        Map<String, String> fieldErrors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .collect(Collectors.toMap(
+                        err -> err.getField(),
+                        err -> err.getDefaultMessage(),
+                        (a, b) -> a));
+
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400,
+                "message", "Validation failed ",
+                "errors", fieldErrors));
+    }
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<?> handleHttpMessageNotReadable(
+            org.springframework.http.converter.HttpMessageNotReadableException ex) {
+
+        Throwable cause = ex.getCause();
+ 
+        if (cause instanceof com.fasterxml.jackson.databind.exc.InvalidFormatException invalidFormatEx) {
+            
+ 
+            String fieldName = "unknown";
+            if (invalidFormatEx.getPath() != null && !invalidFormatEx.getPath().isEmpty()) {
+                fieldName = invalidFormatEx.getPath().get(0).getFieldName();
+            }
+
+       
+            String message = String.format("Invalid format for field '%s'. Expected format: yyyy-MM-dd", fieldName);
+
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", 400,
+                    "message", message));
+        }
+
+    
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", 400,
+                "message", "Invalid request body format or missing required fields."));
+    }
+
 }
