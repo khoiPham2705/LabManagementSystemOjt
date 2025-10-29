@@ -15,17 +15,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.util.StringUtils;
 import org.springframework.data.domain.Sort;
 
 
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.math.BigDecimal;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -45,8 +39,6 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
     private static final Pattern REAGENT_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
     private static final Pattern PO_NUMBER_PATTERN = Pattern.compile("^PO-\\d{4}-\\d{4}$");
-    private static final Pattern DATE_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final List<String> VALID_UNITS = List.of("Box", "Bottle", "mL", "Gram", "Kit", "Unit");
 
     private static final String REAGENT_REQUIRED_ERROR = "Reagent's Id is required.";
@@ -61,8 +53,6 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     private static final String QUANTITY_INVALID_FORMAT = "Quantity must be a number";
     private static final String INVALID_UNIT_OF_MEASURE = "Unit of measure must be one of: " + String.join(", ", VALID_UNITS) + ".";
     private static final String PO_DUPLICATE_ERROR = "PO's number is already exist.";
-    private static final String INVALID_DATE_FORMAT = "Date must be in the format YYYY-MM-DD.";
-    private static final String INVALID_QUANTITY_FILTER_FORMAT = "Filter quantity must be a valid positive number.";
     private static final String DEFAULT_SORT_BY = "createdAt";
     private static final String DEFAULT_SORT_DIRECTION = "desc";
 
@@ -172,9 +162,6 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
     String sortBy, 
     String sortDirection
 ) {
-    Map<String, String> errors = new HashMap<>();
-    LocalDate localStartDate = null;
-    LocalDate localEndDate = null;
     
      // --- 1. Prepare Search Term ---
         // If searchTerm is null or empty, use an empty string. The MongoDB $regex will match all records.
