@@ -47,4 +47,5 @@ public class ReagentSupplyHistory {
     private String receivedByUserId; 
     private String initialStorageLocation;
     private String status; 
+    private String createdBy;
 }
