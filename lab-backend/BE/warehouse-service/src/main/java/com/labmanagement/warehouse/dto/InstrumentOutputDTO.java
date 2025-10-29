@@ -55,11 +55,10 @@ public class InstrumentOutputDTO {
     private Date updatedAt;
 
     @Schema(description = "User who create the instrument", example = "admin")
-    private String createdBy;
+    private UserOutputDTO createdBy;
 
     @Schema(description = "User who update the instrument", example = "manager")
-    private String updatedBy;
-    private String deletedBy;
+    private UserOutputDTO updatedBy;
     // -----------------------------
     // Inner DTO for ModeChange
     // -----------------------------
@@ -81,7 +80,7 @@ public class InstrumentOutputDTO {
         private String reason;
 
         @Schema(description = "Name or ID of the user who performed the mode change", example = "lab_admin")
-        private String user;
+        private UserOutputDTO user;
 
         @Schema(description = "Timestamp when the mode change occurred", example = "2025-10-09T10:15:00Z")
         private Date time;

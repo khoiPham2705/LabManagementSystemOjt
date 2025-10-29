@@ -1,9 +1,11 @@
 package com.labmanagement.warehouse.service;
 
+import com.labmanagement.warehouse.client.IamClient;
 import com.labmanagement.warehouse.client.InstrumentClient;
 import com.labmanagement.warehouse.dto.InstrumentInputDTO;
 import com.labmanagement.warehouse.dto.InstrumentOutputDTO;
 import com.labmanagement.warehouse.dto.InstrumentUpdateInputDTO;
+import com.labmanagement.warehouse.dto.UserOutputDTO;
 import com.labmanagement.warehouse.interfaces.InstrumentInterface;
 import com.labmanagement.warehouse.model.Instrument;
 import com.labmanagement.warehouse.repository.InstrumentRepository;
@@ -32,6 +34,9 @@ public class InstrumentService implements InstrumentInterface{
 
     @Autowired
     private InstrumentRepository instrumentRepository;
+
+    @Autowired
+    private IamClient iamClient;
 
     @Autowired
     private InstrumentClient instrumentClient; 
@@ -65,6 +70,20 @@ public class InstrumentService implements InstrumentInterface{
             errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
         }
     }
+
+    private UserOutputDTO fetchUserDetails(String userId) {
+    if (StringUtils.hasText(userId)) {
+        try {
+            // IamClient returns UserOutputDTO, which is what you need to display
+            return iamClient.getUserById(userId); 
+        } catch (RuntimeException e) {
+            // Log error but don't fail the whole request; return null user object
+            // You should use a proper logger instead of System.err in production code
+            System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
+        }
+    }
+    return null;
+}
 
     /**
      * Retrieves the authenticated user's principal (username/ID).
@@ -111,15 +130,17 @@ public class InstrumentService implements InstrumentInterface{
      */
     private InstrumentOutputDTO toDTO(Instrument instrument) {
         if (instrument == null) return null;
-
+    UserOutputDTO createdByDetails = fetchUserDetails(instrument.getCreatedBy());
+    UserOutputDTO updatedByDetails = fetchUserDetails(instrument.getUpdatedBy());
         InstrumentOutputDTO.ModeChangeDTO modeChangeDTO = null;
         if (instrument.getLastModeChange() != null) {
             var mc = instrument.getLastModeChange();
+            UserOutputDTO modeChangeUser = fetchUserDetails(mc.getUser());
             modeChangeDTO = InstrumentOutputDTO.ModeChangeDTO.builder()
                     .previous(mc.getPrevious())
                     .newMode(mc.getNewMode())
                     .reason(mc.getReason())
-                    .user(mc.getUser())
+                    .user(modeChangeUser)
                     .time(mc.getTime())
                     .build();
         }
@@ -137,9 +158,8 @@ public class InstrumentService implements InstrumentInterface{
                 .lastModeChange(modeChangeDTO)
                 .createdAt(instrument.getCreatedAt())
                 .updatedAt(instrument.getUpdatedAt())
-                .createdBy(instrument.getCreatedBy())
-                .updatedBy(instrument.getUpdatedBy())
-                .deletedBy(instrument.getDeletedBy())
+                .createdBy(createdByDetails)
+                .updatedBy(updatedByDetails)
                 .build();
     }
 
@@ -220,6 +240,7 @@ public class InstrumentService implements InstrumentInterface{
                 .reagentIds(input.getReagentIds())
                 .configurations(input.getConfigurations())
                 .createdBy(createdBy)
+                .updatedBy(createdBy)
                 .isDeleted(false)
                 .createdAt(new Date())
                 .updatedAt(new Date())
@@ -466,8 +487,6 @@ public class InstrumentService implements InstrumentInterface{
         if (instrument == null) return false;
 
         instrument.setDeleted(true);
-        // Set deletedBy audit field
-        instrument.setDeletedBy(deletedBy);
         instrument.setUpdatedAt(new Date());
         instrumentRepository.save(instrument);
 

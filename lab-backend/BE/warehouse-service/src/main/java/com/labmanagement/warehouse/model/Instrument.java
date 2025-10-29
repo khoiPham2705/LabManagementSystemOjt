@@ -43,7 +43,6 @@ public class Instrument {
 
     private String updatedBy;
 
-    private String deletedBy;
 
     @Builder.Default
     private boolean isDeleted = false;
