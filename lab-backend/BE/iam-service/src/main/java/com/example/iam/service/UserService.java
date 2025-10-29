@@ -557,18 +557,6 @@ public class UserService {
         return dateOfBirth;
     }
     
-    /**
-     * Validate date of birth (when already parsed as LocalDate)
-     */
-    private void validateDateOfBirth(LocalDate dateOfBirth, Map<String, String> errors) {
-        if (dateOfBirth == null) {
-            errors.put("dateOfBirth", DOB_REQUIRED);
-            return;
-        }
-        
-
-    }
-    
     private void validateAddress(String address, Map<String, String> errors) {
         if (address == null || address.trim().isEmpty()) {
             errors.put("address", ADDRESS_REQUIRED);

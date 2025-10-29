@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.iam.dto.request.ChangePasswordRequest;
 import com.example.iam.dto.request.LoginRequest;
 import com.example.iam.dto.request.RegisterRequest;
+import com.example.iam.dto.request.VerifyOtpRequest;
 import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.LoginResponse;
 import com.example.iam.dto.response.UserDTO;
@@ -147,6 +148,70 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String, String>>> register(@Valid @RequestBody RegisterRequest request) {
         ApiResponse<Map<String, String>> response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+    
+    /**
+     * Verify OTP for registration
+     */
+    @PostMapping("/verify-otp")
+    @Operation(
+        summary = "Verify OTP for email verification",
+        description = "Verify the OTP code sent to user's email after registration. Successfully verified users will have their account activated and can login."
+    )
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "OTP verified successfully. Account is now active.",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 200,
+                            "message": "Email verified successfully",
+                            "data": {
+                                "email": "user@example.com",
+                                "message": "Account verified successfully. You can now login."
+                            }
+                        }
+                    """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Invalid OTP, expired OTP, or already verified",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 400,
+                            "message": "Invalid OTP code"
+                        }
+                    """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "User not found",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 404,
+                            "message": "User not found"
+                        }
+                    """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<Void>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        ApiResponse<Void> response = authService.verifyOTP(request.getEmail(), request.getOtpCode());
+        return ResponseEntity.ok(response);
     }
     
     /**
