@@ -114,6 +114,11 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         if (StringUtils.hasText(dto.getPurchaseOrderNumber()) && !PO_NUMBER_PATTERN.matcher(dto.getPurchaseOrderNumber()).matches()) {
             errors.put("purchaseOrderNumber", INVALID_PO_NUMBER);
         }
+        String po = dto.getPurchaseOrderNumber().trim();
+        Optional<ReagentSupplyHistory> duplicate = reagentSupplyRepository.findByPurchaseOrderNumber(po);
+        if(duplicate.isPresent()){
+                errors.put("purchase order", PO_DUPLICATE_ERROR);
+        }
 
     ReagentResponseDTO reagentData = null;
     try {
@@ -159,14 +164,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     public ReagentSupplyOutputDTO logNewSupplyReceipt(ReagentSupplyInputDTO dto) {
         Map<String, String> errors = new HashMap<>();
         validateReagentSupplyInput(dto, errors);
-         String po = dto.getPurchaseOrderNumber().trim();
-        Optional<ReagentSupplyHistory> duplicate = reagentSupplyRepository.findByPurchaseOrderNumber(po);
-        if(duplicate.isPresent()){
-                errors.put("purchase order", PO_DUPLICATE_ERROR);
-        }
-         if (!errors.isEmpty()) {
-            throw new ReagentSupplyValidationException("Validation failed", errors);
-        }
+
         // Fetch reagent metadata from Instrument Service
          String userId = getAuthenticatedUser();
         if (!StringUtils.hasText(userId)) {

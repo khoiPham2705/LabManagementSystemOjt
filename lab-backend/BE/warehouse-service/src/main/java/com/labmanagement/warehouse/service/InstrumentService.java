@@ -186,6 +186,14 @@ if(!errors.containsKey("configurationIds")){
     validateArrayObjectIds(data.getConfigurations(), "configIds", CONFIG_REQUIRED_ERROR, errors);
 }
 
+        
+        String name = data.getName().trim();
+
+        Optional<Instrument> duplicate = instrumentRepository.findByNameAndIsDeletedFalse(name);
+        if (duplicate.isPresent()) {
+            errors.put("name", NAME_DUPLICATE_ERROR);
+        }
+
     }
 
     /**
@@ -218,22 +226,14 @@ if(!errors.containsKey("configurationIds")){
             // Use 'createdBy' as the field name for the error key
             throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
         }
-
-        String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
-        String name = input.getName().trim();
-
-        Optional<Instrument> duplicate = instrumentRepository.findByNameAndIsDeletedFalse(name);
-        if (duplicate.isPresent()) {
-            errors.put("name", NAME_DUPLICATE_ERROR);
-        }
-
+String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
         if (!errors.isEmpty()) {
             throw new InstrumentValidationException("Validation failed", errors);
         }
 
         Instrument instrument = Instrument.builder()
                 .instrumentCode(generateInstrumentCode())
-                .name(name)
+                .name(input.getName())
                 .status(initialStatus)
                 .reagentIds(input.getReagentIds())
                 .configurations(input.getConfigurations())
