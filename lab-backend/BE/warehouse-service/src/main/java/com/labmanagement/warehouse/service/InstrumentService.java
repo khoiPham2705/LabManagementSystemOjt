@@ -246,13 +246,13 @@ if(!errors.containsKey("configurationIds")){
                 .isDeleted(false)
                 .createdAt(new Date())
                 .updatedAt(new Date())
-                .lastModeChange(new Instrument.ModeChange(
-                        null,
-                        initialStatus,
-                        "Initial creation",
-                        userId,
-                        new Date()
-                ))
+                .lastModeChange(Instrument.ModeChange.builder()
+                .previous(null)
+                .newMode(initialStatus)
+                .reason("Initial creation")
+                .user(userId)
+                .time(new Date())
+                .build())
                 .build();
 
         instrumentRepository.save(instrument);
@@ -372,10 +372,10 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         Instrument instrument = optionalInstrument.get();
 
         String originalName = instrument.getName();
-        String updatedBy = getAuthenticatedUser(); 
+        String userId = getAuthenticatedUser(); 
         
         // Enforce user authentication for update
-        if (!StringUtils.hasText(updatedBy)) {
+        if (!StringUtils.hasText(userId)) {
             // Use 'updatedBy' as the field name for the error key
             throw new InstrumentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
         }
@@ -431,7 +431,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         }
 
         // Set auditing fields
-        instrument.setUpdatedBy(updatedBy);
+        instrument.setUpdatedBy(userId);
         instrument.setUpdatedAt(new Date());
 
         instrumentRepository.save(instrument);
