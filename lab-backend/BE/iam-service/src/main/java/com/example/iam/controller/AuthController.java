@@ -1,6 +1,9 @@
 package com.example.iam.controller;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.iam.dto.request.ChangePasswordRequest;
 import com.example.iam.dto.request.LoginRequest;
+import com.example.iam.dto.request.RegisterRequest;
 import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.LoginResponse;
 import com.example.iam.dto.response.UserDTO;
@@ -65,6 +69,84 @@ public class AuthController {
         response.addCookie(cookie);
         
         return ResponseEntity.ok(ApiResponse.success(200, "Login successful", loginResponse));
+    }
+    
+    /**
+     * User registration with OTP verification
+     */
+    @PostMapping("/register")
+    @Operation(
+        summary = "Register new user",
+        description = "Register a new user account. After successful registration, an OTP will be sent to the user's email for verification. The account will be in pending verification status until OTP is verified."
+    )
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+        description = "User registration details",
+        required = true,
+        content = @Content(
+            mediaType = "application/json",
+            examples = {
+                @ExampleObject(
+                    name = "Valid Registration",
+                    value = """
+                        {
+                            "fullName": "Nguyen Van A",
+                            "email": "nguyenvana@example.com",
+                            "password": "Password@123",
+                            "confirmPassword": "Password@123",
+                            "identifyNumber": "123456789",
+                            "phoneNumber": "0987654321",
+                            "gender": "MALE",
+                            "dateOfBirth": "2000-01-31",
+                            "address": "123 Main Street, Ho Chi Minh City"
+                        }
+                    """
+                )
+            }
+        )
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "201",
+            description = "User registered successfully. OTP sent to email.",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 201,
+                            "message": "Please verify your email using the OTP sent to your email address",
+                            "data": {
+                                "email": "nguyenvana@example.com",
+                                "fullName": "Nguyen Van A"
+                            }
+                        }
+                    """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Validation failed",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 400,
+                            "message": "Validation failed",
+                            "errors": {
+                                "email": "Email is already in use",
+                                "confirmPassword": "Confirm password does not match password"
+                            }
+                        }
+                    """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<Map<String, String>>> register(@Valid @RequestBody RegisterRequest request) {
+        ApiResponse<Map<String, String>> response = authService.register(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
     
     /**
