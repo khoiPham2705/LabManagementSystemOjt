@@ -12,9 +12,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
-
+import org.springframework.web.bind.annotation.RestController;
 
 import com.example.iam.dto.request.CreateUserRequest;
 import com.example.iam.dto.request.UpdateUserRequest;
@@ -232,7 +231,7 @@ public class UserController {
      * Required: Authentication + USER_UPDATE privilege
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('USER_MODIFY')")
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     @Operation(
         summary = "Update user information",
         description = "Update user details with full validation. All fields are validated and all errors are returned at once. Requires USER_UPDATE privilege.",
