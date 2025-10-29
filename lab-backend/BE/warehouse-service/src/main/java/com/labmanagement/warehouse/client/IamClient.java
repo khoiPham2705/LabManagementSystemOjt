@@ -1,17 +1,14 @@
 package com.labmanagement.warehouse.client;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.labmanagement.warehouse.dto.UserOutputDTO;
 import lombok.extern.slf4j.Slf4j;
-
-
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import com.labmanagement.warehouse.dto.UserOutputDTO;
 
-
-/**
- * Client for communicating with the Iam Service via Eureka and WebClient.
- */
 @Slf4j
 @Component
 public class IamClient {
@@ -22,6 +19,16 @@ public class IamClient {
     public IamClient(WebClient.Builder webClientBuilder) {
         this.webClient = webClientBuilder
                 .baseUrl(IAM_SERVICE_BASE_URL)
+                .filter((request, next) -> {
+                    var auth = SecurityContextHolder.getContext().getAuthentication();
+                    if (auth != null && auth.getCredentials() instanceof String jwt) {
+                        ClientRequest authenticatedRequest = ClientRequest.from(request)
+                                .header("Authorization", "Bearer " + jwt)
+                                .build();
+                        return next.exchange(authenticatedRequest);
+                    }
+                    return next.exchange(request);
+                })
                 .build();
     }
 
@@ -32,20 +39,32 @@ public class IamClient {
 
         try {
             log.info("Fetching user details for userId: {} from IAM Service", userId);
-            
 
-            return this.webClient.get()
+            // IAM returns: { status, message, data: { id, fullName, email } }
+            JsonNode response = this.webClient.get()
                     .uri("/api/users/{id}", userId)
                     .retrieve()
-                    .bodyToMono(UserOutputDTO.class)
+                    .bodyToMono(JsonNode.class)
                     .block();
-                    
-        }  catch (WebClientResponseException.NotFound e) {
+
+            if (response != null && response.has("data")) {
+                JsonNode data = response.get("data");
+                return UserOutputDTO.builder()
+                        .id(data.path("id").asText(null))
+                        .fullName(data.path("fullName").asText(null))
+                        .email(data.path("email").asText(null))
+                        .build();
+            }
+
+            log.warn("No 'data' field found in IAM response for userId: {}", userId);
+            return null;
+
+        } catch (WebClientResponseException.NotFound e) {
             log.warn("User not found in Iam Service: {}", userId);
-            throw new RuntimeException("Reagent not found in Iam Service: " + userId);
+            return null;
         } catch (Exception e) {
-            log.error("Error fetching reagent from Iam Service: {}", e.getMessage());
-            throw new RuntimeException("Failed to fetch reagent from Iam Service", e);
+            log.error("Error fetching user from Iam Service: {}", e.getMessage());
+            throw new RuntimeException("Failed to fetch user from Iam Service", e);
         }
     }
 }

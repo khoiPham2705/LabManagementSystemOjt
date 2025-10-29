@@ -81,11 +81,8 @@ public class InstrumentService implements InstrumentInterface{
     private UserOutputDTO fetchUserDetails(String userId) {
     if (StringUtils.hasText(userId)) {
         try {
-            // IamClient returns UserOutputDTO, which is what you need to display
             return iamClient.getUserById(userId); 
         } catch (RuntimeException e) {
-            // Log error but don't fail the whole request; return null user object
-            // You should use a proper logger instead of System.err in production code
             System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
         }
     }
@@ -98,7 +95,6 @@ public class InstrumentService implements InstrumentInterface{
     private String getAuthenticatedUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.isAuthenticated()) {
-            // Assuming the principal is a String (e.g., username or user ID) from JwtAuthenticationFilter
             return auth.getPrincipal().toString();
         }
         return null;
@@ -165,8 +161,8 @@ public class InstrumentService implements InstrumentInterface{
                 .lastModeChange(modeChangeDTO)
                 .createdAt(instrument.getCreatedAt())
                 .updatedAt(instrument.getUpdatedAt())
-                .createdBy(instrument.getCreatedBy())
-                .updatedBy(instrument.getUpdatedBy())
+                .createdBy(createdByDetails)
+                .updatedBy(updatedByDetails)
                 .build();
     }
 
@@ -196,9 +192,11 @@ if(!errors.containsKey("configurationIds")){
      * Validates if all strings in a list are valid MongoDB ObjectIds.
      * Assumes the list is not null and not empty, as the caller handles required checks.
      */
-    private static void validateArrayObjectIds(List<String> ids, String fieldName, Map<String,String> errors) {
-        // Safe check just in case, though caller logic should prevent this
-        if (ids == null || ids.isEmpty()) return;
+    private void validateArrayObjectIds(List<String> ids, String fieldName, String message, Map<String,String> errors) {
+       if (ids == null || ids.isEmpty()) {
+           errors.put(fieldName, message);
+        }
+
 
         List<String> invalidIds = ids.stream()
                 .filter(id -> id == null || !ObjectId.isValid(id))
@@ -215,14 +213,12 @@ if(!errors.containsKey("configurationIds")){
         validateMode(input.getStatus(), errors);
         validateInstrumentCreation(input, errors);
 
-        String createdBy = getAuthenticatedUser();
-        if (!StringUtils.hasText(createdBy)) {
+        String userId = getAuthenticatedUser();
+        if (!StringUtils.hasText(userId)) {
             // Use 'createdBy' as the field name for the error key
             throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
         }
 
-        String createdBy = "null"; 
-        String updatedBy = "null";
         String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
         String name = input.getName().trim();
 
@@ -241,20 +237,18 @@ if(!errors.containsKey("configurationIds")){
                 .status(initialStatus)
                 .reagentIds(input.getReagentIds())
                 .configurations(input.getConfigurations())
-                .createdBy(createdBy)
-                .updatedBy(createdBy)
+                .createdBy(userId)
+                .updatedBy(userId)
                 .isDeleted(false)
                 .createdAt(new Date())
                 .updatedAt(new Date())
-                .createdBy(createdBy)
-                .updatedBy(updatedBy)
-                .lastModeChange(new Instrument.ModeChange(
-                        null,
-                        initialStatus,
-                        "Initial creation",
-                        createdBy,
-                        new Date()
-                ))
+                .lastModeChange(Instrument.ModeChange.builder()
+                .previous(null)
+                .newMode(initialStatus)
+                .reason("Initial creation")
+                .user(userId)
+                .time(new Date())
+                .build())
                 .build();
 
         instrumentRepository.save(instrument);
@@ -374,10 +368,10 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         Instrument instrument = optionalInstrument.get();
 
         String originalName = instrument.getName();
-        String updatedBy = getAuthenticatedUser(); 
+        String userId = getAuthenticatedUser(); 
         
         // Enforce user authentication for update
-        if (!StringUtils.hasText(updatedBy)) {
+        if (!StringUtils.hasText(userId)) {
             // Use 'updatedBy' as the field name for the error key
             throw new InstrumentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
         }
@@ -409,7 +403,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         // Reagent IDs validation and update
         if (data.getReagentIds() != null) {
             if (!data.getReagentIds().isEmpty()) {
-                validateArrayObjectIds(data.getReagentIds(), "reagentIds", errors);
+                validateArrayObjectIds(data.getReagentIds(), "reagentIds",REAGENT_REQUIRED_ERROR, errors);
                 instrument.setReagentIds(data.getReagentIds());
             } else {
                 // Allow clearing the list if an empty list is passed explicitly
@@ -420,7 +414,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         // Configuration IDs validation and update
         if (data.getConfigurations() != null) {
             if (!data.getConfigurations().isEmpty()) {
-                validateArrayObjectIds(data.getConfigurations(), "configurations", errors);
+                validateArrayObjectIds(data.getConfigurations(), "configurations",CONFIG_REQUIRED_ERROR, errors);
                 instrument.setConfigurations(data.getConfigurations());
             } else {
                 // Allow clearing the list if an empty list is passed explicitly
@@ -433,7 +427,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         }
 
         // Set auditing fields
-        instrument.setUpdatedBy(updatedBy);
+        instrument.setUpdatedBy(userId);
         instrument.setUpdatedAt(new Date());
 
         instrumentRepository.save(instrument);
@@ -442,7 +436,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
 
     // Change instrument mode
     // Removed String userId from signature and retrieve it from context
-    public InstrumentOutputDTO changeInstrumentMode(String id, String mode, String reason, String userid) {
+    public InstrumentOutputDTO changeInstrumentMode(String id, String mode, String reason) {
         ErrorHandler.validateObjectId(id);
         Map<String, String> errors = new HashMap<>();
         String newMode = (mode != null) ? mode.trim() : "";
@@ -478,6 +472,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         instrument.setStatus(newMode);
         // Use the authenticated user ID for the mode change log
         instrument.setLastModeChange(new Instrument.ModeChange(prevStatus, newMode, reason, authenticatedUserId, new Date()));
+        instrument.setUpdatedBy(authenticatedUserId);
         instrument.setUpdatedAt(new Date());
         instrumentRepository.save(instrument);
 
@@ -490,12 +485,6 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         // Validate ID format
         ErrorHandler.validateObjectId(id);
         
-        String deletedBy = getAuthenticatedUser();
-        if (!StringUtils.hasText(deletedBy)) {
-            // Use 'deletedBy' as the field name for the error key
-            throw new InstrumentValidationException("Validation failed", Map.of("deletedBy", USER_REQUIRED_ERROR));
-        }
-
         // Find instrument by ID and ensure it's not already deleted.
         Instrument instrument = instrumentRepository.findByIdAndIsDeletedFalse(id)
                 .orElse(null);

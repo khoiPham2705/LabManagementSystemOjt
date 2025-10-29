@@ -250,7 +250,7 @@ try {
     @PostMapping("/{id}/change-mode")
     public ResponseEntity<?> changeMode(@PathVariable String id, @RequestBody ModeChangeRequest request) {
         try {
-            InstrumentOutputDTO updated = instrumentService.changeInstrumentMode(id, request.mode, request.reason, request.userId);
+            InstrumentOutputDTO updated = instrumentService.changeInstrumentMode(id, request.mode, request.reason);
             if (updated == null) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Instrument not found"));
             }
