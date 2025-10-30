@@ -9,9 +9,12 @@ export default class InstrumentProvider
     super(serverOrigin);
   }
 
-  async getAllAgents() {
-    const res = await this.requester.get<T_ReagentInfo[]>("/reagents");
-    return res.data;
+  async getAllAgents(query?: string) {
+    const res = await this.requester.get<{ content: T_ReagentInfo[] }>("/reagents", {
+      params: { searchTerm: query ?? "" },
+    });
+
+    return res.data.content;
   }
 
   async createReagent(props: T_ReagentProps): Promise<{ message: string }> {

@@ -8,6 +8,7 @@ import type { T_ReagentInfo } from "@services/data/reagents/type";
 
 import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel";
 import { useRouteData } from "@utils/routes";
+import { formatDistanceStrict } from "date-fns";
 
 export function ReagentsRender() {
   const data = useRouteData<T_ReagentInfo[]>();
@@ -26,7 +27,7 @@ export function ReagentsRender() {
       <div className="p-4 mt-4 flex aictr gap-16 spbtw">
         <div className="flex gap-4 flex-1">
           <div className="flex-1">
-            <SearchInput />
+            <SearchInput onSubmit={reload} />
           </div>
         </div>
         <div>
@@ -105,7 +106,14 @@ export function ReagentsRender() {
           {
             header: "Expiration Date",
             render(item) {
-              return item.expirationDate;
+              return (
+                <div>
+                  <div>{item.expirationDate}</div>
+                  <div className="font-bold">
+                    {formatDistanceStrict(item.expirationDate, new Date())}
+                  </div>
+                </div>
+              );
             },
             width: "w-40",
             className: "tactr",

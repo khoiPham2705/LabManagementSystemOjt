@@ -118,7 +118,7 @@ export function ContextMenu() {
               className={CLSS.join(" ")}
               tabIndex={-1}
               onClick={() => {
-                console.log(text);
+                // console.log(text);
                 closeMenu();
               }}
             >
