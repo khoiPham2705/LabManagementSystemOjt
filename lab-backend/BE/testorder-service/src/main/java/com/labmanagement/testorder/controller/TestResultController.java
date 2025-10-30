@@ -2,7 +2,10 @@ package com.labmanagement.testorder.controller;
 
 import com.labmanagement.testorder.service.TestResultService;
 import com.labmanagement.testorder.dto.RawResultInputDTO;
+import com.labmanagement.testorder.dto.TestResultOutputDTO;
+
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -10,20 +13,23 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/internal/test-results") 
+@RequestMapping("/test-results") 
 @Tag(name = "Test Results", description = "Internal endpoint for automated test result ingestion and processing.")
 public class TestResultController {
     
@@ -54,6 +60,18 @@ public class TestResultController {
                     "status", 500,
                     "message", "Internal processing error: " + e.getMessage()));
         }
+    }
+
+    @Operation(summary = "Get a batch of Test Results by their IDs",
+               description = "Used by MedicalRecordService to fetch details for display.")
+    @GetMapping("/batch")
+    public ResponseEntity<List<TestResultOutputDTO>> getTestResultsByIds(
+            @Parameter(description = "Comma-separated list of TestResult MongoDB IDs") 
+            @RequestParam List<String> ids) {
+        
+      
+        List<TestResultOutputDTO> results = testResultService.getResultsByIds(ids);
+        return ResponseEntity.ok(results);
     }
 
     // =========================================================

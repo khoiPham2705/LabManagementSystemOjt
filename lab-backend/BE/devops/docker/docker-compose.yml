@@ -94,7 +94,7 @@ services:
     networks:
       - lab-net
 
-
+  #ok
   # 5. Patient Service (Port 8081)
   patient-service:
     build:
@@ -111,8 +111,12 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       SPRING_APPLICATION_NAME: patient-service
       SERVER_PORT: 5002
+      SERVICES_TESTORDER_SERVICE_URL: http://test-order-service
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on:
       - eureka-server
+      - kafka 
+      
     networks:
       - lab-net
 
@@ -135,7 +139,7 @@ services:
       SERVICES_PATIENT-SERVICE_URL: http://patient-service
     depends_on:
       - eureka-server
-      - patient-service #
+      - kafka
     networks:
       - lab-net
 
@@ -147,11 +151,9 @@ services:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
     networks:
-      - lab-net # Phải cùng network
+      - lab-net 
 
-  # ===============================================
-  # ✅ BƯỚC 2: Thêm Kafka
-  # ===============================================
+
   kafka:
     image: confluentinc/cp-kafka:7.0.1
     container_name: kafka
@@ -162,7 +164,6 @@ services:
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
-      # Đây là địa chỉ Kafka quảng bá cho các service khác TRONG Docker
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092 
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
     networks:

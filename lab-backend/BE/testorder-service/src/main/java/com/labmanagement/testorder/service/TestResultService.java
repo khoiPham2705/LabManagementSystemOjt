@@ -34,7 +34,7 @@ import ca.uhn.hl7v2.model.v251.group.ORU_R01_ORDER_OBSERVATION;
 import ca.uhn.hl7v2.model.v251.segment.OBX;
 import ca.uhn.hl7v2.parser.PipeParser;
 import ca.uhn.hl7v2.model.v251.datatype.CE; 
-import ca.uhn.hl7v2.model.Varies; // Import gói core
+import ca.uhn.hl7v2.model.Varies; 
 import ca.uhn.hl7v2.model.v251.datatype.ST;
 import ca.uhn.hl7v2.model.v251.datatype.IS;
 
@@ -457,5 +457,20 @@ public class TestResultService {
         }
         
         return results;
+    }
+
+    public List<TestResultOutputDTO> getResultsByIds(List<String> ids) {
+        
+  
+  
+
+ 
+        List<TestResult> results = testResultRepository.findAllById(ids);
+
+
+        return results.stream()
+                .filter(result -> !result.getIsDeleted()) 
+                .map(this::mapToOutputDTO) 
+                .collect(Collectors.toList());
     }
 }
