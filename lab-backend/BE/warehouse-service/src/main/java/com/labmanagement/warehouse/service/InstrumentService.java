@@ -376,51 +376,69 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
             throw new InstrumentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
         }
 
-        // Name uniqueness check and update
-        if(StringUtils.hasText(data.getName())) {
-            String newName = data.getName().trim();
-            if (!newName.equals(originalName)) {
-            Optional<Instrument> duplicate = instrumentRepository.findByNameAndIsDeletedFalse(newName);
-                if (duplicate.isPresent()) {
-            errors.put("name", NAME_DUPLICATE_ERROR);
-                } else {
-            instrument.setName(newName);
-                }
-            }
-        }
+    String name = StringUtils.hasText(data.getName()) ? data.getName().trim() : null;
+    String status = StringUtils.hasText(data.getStatus()) ? data.getStatus().trim() : null;
 
-        // Status validation and update
-        if (StringUtils.hasText(data.getStatus())) {
-            String newStatus = data.getStatus().trim();
-            if (!VALID_MODES.contains(newStatus)) {
-                // Use 'status' as the key for the DTO/JSON field
-                errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+    List<String> cleanedReagentIds = (data.getReagentIds() == null) ? null :
+        data.getReagentIds().stream()
+            .filter(StringUtils::hasText) // remove empty strings
+            .toList();
+
+    List<String> cleanedConfigIds = (data.getConfigurations() == null) ? null :
+        data.getConfigurations().stream()
+            .filter(StringUtils::hasText) // remove empty strings
+            .toList();
+
+    boolean noFieldsProvided =
+        !StringUtils.hasText(name) &&
+        !StringUtils.hasText(status) &&
+        (cleanedReagentIds == null || cleanedReagentIds.isEmpty()) &&
+        (cleanedConfigIds == null || cleanedConfigIds.isEmpty());
+
+    if (noFieldsProvided) {
+        throw new InstrumentValidationException("Validation failed", Map.of("general", "Nothing to update"));
+    }
+
+        // Name uniqueness check and update
+    if (StringUtils.hasText(name)) {
+        if (!name.equals(originalName)) {
+            Optional<Instrument> duplicate = instrumentRepository.findByNameAndIsDeletedFalse(name);
+            if (duplicate.isPresent()) {
+                errors.put("name", NAME_DUPLICATE_ERROR);
             } else {
-                instrument.setStatus(newStatus);
+                instrument.setName(name);
             }
         }
+    }
+        // Status validation and update
+    if (StringUtils.hasText(status)) {
+        if (!VALID_MODES.contains(status)) {
+            errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+        } else {
+            instrument.setStatus(status);
+        }
+    }
 
         // Reagent IDs validation and update
-        if (data.getReagentIds() != null) {
-            if (!data.getReagentIds().isEmpty()) {
-                validateArrayObjectIds(data.getReagentIds(), "reagentIds",REAGENT_REQUIRED_ERROR, errors);
-                instrument.setReagentIds(data.getReagentIds());
-            } else {
-                // Allow clearing the list if an empty list is passed explicitly
-                instrument.setReagentIds(List.of());
-            }
+    if (cleanedReagentIds != null) {
+        if (!cleanedReagentIds.isEmpty()) {
+            validateArrayObjectIds(cleanedReagentIds, "reagentIds", REAGENT_REQUIRED_ERROR, errors);
+            instrument.setReagentIds(cleanedReagentIds);
+        } else {
+            // if explicitly empty list passed, clear field
+            instrument.setReagentIds(List.of());
         }
+    }
 
         // Configuration IDs validation and update
-        if (data.getConfigurations() != null) {
-            if (!data.getConfigurations().isEmpty()) {
-                validateArrayObjectIds(data.getConfigurations(), "configurations",CONFIG_REQUIRED_ERROR, errors);
-                instrument.setConfigurations(data.getConfigurations());
-            } else {
-                // Allow clearing the list if an empty list is passed explicitly
-                instrument.setConfigurations(List.of());
-            }
+    if (cleanedConfigIds != null) {
+        if (!cleanedConfigIds.isEmpty()) {
+            validateArrayObjectIds(cleanedConfigIds, "configurations", CONFIG_REQUIRED_ERROR, errors);
+            instrument.setConfigurations(cleanedConfigIds);
+        } else {
+            instrument.setConfigurations(List.of());
         }
+    }
         
         if (!errors.isEmpty()) {
             throw new InstrumentValidationException("Validation failed", errors);

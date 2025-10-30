@@ -373,8 +373,21 @@ if (optionalReagent.isEmpty()) return null;
 Map<String, String> errors = new HashMap<>();
         String userId = getAuthenticatedUser();
         if (!StringUtils.hasText(userId)) {
-            throw new ReagentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+            throw new ReagentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
         }
+
+    boolean noFieldsProvided =
+        !StringUtils.hasText(data.getName()) &&
+        !StringUtils.hasText(data.getDescription()) &&
+        !StringUtils.hasText(data.getCatalogNumber()) &&
+        !StringUtils.hasText(data.getManufacturer()) &&
+        !StringUtils.hasText(data.getLotNumber()) &&
+        !StringUtils.hasText(data.getExpirationDate());
+
+    if (noFieldsProvided) {
+        throw new ReagentValidationException("Validation failed", Map.of("general", "Nothing to update"));
+    }
+
 Reagent reagent = optionalReagent.get();
 
 // Store original values before potentially applying updates for duplicate check later

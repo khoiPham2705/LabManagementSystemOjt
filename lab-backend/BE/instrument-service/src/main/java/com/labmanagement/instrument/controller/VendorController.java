@@ -24,7 +24,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/vendors")
-@Tag(name = "Vendors", description = "CRUD operations for vendors")
+@Tag(name = "Vendors", description = "View vendor's information")
 @SecurityScheme(
     name = "bearerAuth",
     type = SecuritySchemeType.HTTP,
@@ -81,17 +81,17 @@ public class VendorController {
         return error("Invalid request body. Please check the format and types of all fields.");
     }
 
-    @PostMapping
-    public ResponseEntity<?> createVendor(@RequestBody VendorInputDTO inputDTO) {
-        try{
-        VendorOutputDTO createdVendor = vendorService.createVendor(inputDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdVendor);
-        }catch (VendorValidationException e) {
-            throw e; 
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(error("Failed to create vendor: " + e.getMessage()));
-        }
-    }
+    // @PostMapping
+    // public ResponseEntity<?> createVendor(@RequestBody VendorInputDTO inputDTO) {
+    //     try{
+    //     VendorOutputDTO createdVendor = vendorService.createVendor(inputDTO);
+    //     return ResponseEntity.status(HttpStatus.CREATED).body(createdVendor);
+    //     }catch (VendorValidationException e) {
+    //         throw e; 
+    //     } catch (Exception e) {
+    //         return ResponseEntity.internalServerError().body(error("Failed to create vendor: " + e.getMessage()));
+    //     }
+    // }
 
 
     @GetMapping
@@ -137,36 +137,36 @@ public class VendorController {
     }
 
 
-    @PatchMapping("/{id}")
-    public ResponseEntity<?> updateVendor(@PathVariable String id, @RequestBody VendorUpdateInputDTO updateDTO) {
-        try{
-        VendorOutputDTO updatedVendor = vendorService.updateVendor(id, updateDTO);
-        if (updatedVendor == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active vendor not found with code: " + id));
-        }
-        return ResponseEntity.ok(updatedVendor);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error(e.getMessage()));
-        } catch (VendorValidationException e) {
+    // @PatchMapping("/{id}")
+    // public ResponseEntity<?> updateVendor(@PathVariable String id, @RequestBody VendorUpdateInputDTO updateDTO) {
+    //     try{
+    //     VendorOutputDTO updatedVendor = vendorService.updateVendor(id, updateDTO);
+    //     if (updatedVendor == null) {
+    //             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Active vendor not found with code: " + id));
+    //     }
+    //     return ResponseEntity.ok(updatedVendor);
+    //     } catch (IllegalArgumentException e) {
+    //         return ResponseEntity.badRequest().body(error(e.getMessage()));
+    //     } catch (VendorValidationException e) {
 
-            throw e; 
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(error("Failed to update vendor: " + e.getMessage()));
-        }
-    }
+    //         throw e; 
+    //     } catch (Exception e) {
+    //         return ResponseEntity.internalServerError().body(error("Failed to update vendor: " + e.getMessage()));
+    //     }
+    // }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteVendor(@PathVariable String id) {
-        try{
-        boolean deleted = vendorService.deleteVendor(id);
-            if (!deleted)
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Vendor not found with ID: " + id + ", or it was already deleted."));
+    // @DeleteMapping("/{id}")
+    // public ResponseEntity<?> deleteVendor(@PathVariable String id) {
+    //     try{
+    //     boolean deleted = vendorService.deleteVendor(id);
+    //         if (!deleted)
+    //             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Vendor not found with ID: " + id + ", or it was already deleted."));
             
-            return ResponseEntity.ok(success("Vendor successfully soft-deleted."));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(error(e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(error("Failed to soft delete vendor: " + e.getMessage()));
-        }
-    }
+    //         return ResponseEntity.ok(success("Vendor successfully soft-deleted."));
+    //     } catch (IllegalArgumentException e) {
+    //         return ResponseEntity.badRequest().body(error(e.getMessage()));
+    //     } catch (Exception e) {
+    //         return ResponseEntity.internalServerError().body(error("Failed to soft delete vendor: " + e.getMessage()));
+    //     }
+    // }
 }
