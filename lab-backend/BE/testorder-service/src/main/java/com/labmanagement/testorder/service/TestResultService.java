@@ -3,23 +3,40 @@ package com.labmanagement.testorder.service;
 import com.labmanagement.testorder.model.RawResultQueue;
 import com.labmanagement.testorder.model.TestOrder;
 import com.labmanagement.testorder.model.TestResult;
-import com.labmanagement.testorder.dto.TestResultInputDTO;
-
-import com.labmanagement.testorder.repository.TestResultRepository;
-
-import com.fasterxml.jackson.databind.ObjectMapper; 
-import org.springframework.kafka.core.KafkaTemplate;
-import jakarta.annotation.PostConstruct;
-
-
-import com.labmanagement.testorder.repository.RawResultQueueRepository;
 import com.labmanagement.testorder.repository.TestOrderRepository;
+import com.labmanagement.testorder.repository.TestResultRepository;
+import com.labmanagement.testorder.repository.RawResultQueueRepository;
+import com.labmanagement.testorder.dto.TestResultInputDTO;
 import com.labmanagement.testorder.dto.TestResultOutputDTO;
+import com.labmanagement.testorder.dto.RawResultInputDTO;
+import com.labmanagement.testorder.dto.PatientSummaryDTO;
+import com.labmanagement.testorder.dto.TestResultReviewDTO;
+import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
+import com.labmanagement.testorder.dto.TestOrderOutputDTO;
+import com.labmanagement.testorder.service.PatientServiceClient;
 
+// Kafka/Event Imports
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.kafka.core.KafkaTemplate;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
+// HAPI HL7 Imports
+import ca.uhn.hl7v2.DefaultHapiContext;
+import ca.uhn.hl7v2.HapiContext;
+import ca.uhn.hl7v2.model.Message;
+import ca.uhn.hl7v2.model.v251.message.ORU_R01;
+import ca.uhn.hl7v2.model.v251.group.ORU_R01_PATIENT_RESULT;
+import ca.uhn.hl7v2.model.v251.group.ORU_R01_ORDER_OBSERVATION;
+import ca.uhn.hl7v2.model.v251.segment.OBX;
+import ca.uhn.hl7v2.parser.PipeParser;
+import ca.uhn.hl7v2.model.v251.datatype.CE; 
+import ca.uhn.hl7v2.model.Varies; 
+import ca.uhn.hl7v2.model.v251.datatype.ST;
+import ca.uhn.hl7v2.model.v251.datatype.IS;
 
 
 import java.util.Date;
@@ -28,31 +45,278 @@ import java.util.ArrayList;
 import java.util.Optional;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.stream.Collectors;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.Objects;
+
 
 @Service
 public class TestResultService {
+
+    // Dependencies
     private final TestResultRepository testResultRepository;
     private final TestOrderRepository testOrderRepository;
     private final RawResultQueueRepository rawResultQueueRepository;
+    private final AuditService auditService;
+    private final PatientServiceClient patientServiceClient;
     private final KafkaTemplate<String, String> kafkaTemplate;
-    private final ObjectMapper objectMapper;
-
-
+    
+    // HAPI Parser
+    private final HapiContext context = new DefaultHapiContext();
+    private final PipeParser parser = context.getPipeParser();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    
+    // Constants
     private static final String MR_UPDATE_TOPIC = "MEDICAL_RECORD_UPDATE_TOPIC";
+    private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled", "Reviewed", "AI Reviewed");
 
 
-    public TestResultService(TestResultRepository testResultRepository, 
-                             TestOrderRepository testOrderRepository, 
-                             RawResultQueueRepository rawResultQueueRepository, 
-                             KafkaTemplate<String, String> kafkaTemplate,
-                             ObjectMapper objectMapper) {
+  
+    public TestResultService(TestResultRepository testResultRepository,
+                             TestOrderRepository testOrderRepository,
+                             RawResultQueueRepository rawResultQueueRepository,
+                             AuditService auditService,
+                             PatientServiceClient patientServiceClient,
+                             KafkaTemplate<String, String> kafkaTemplate) {
         this.testResultRepository = testResultRepository;
         this.testOrderRepository = testOrderRepository;
         this.rawResultQueueRepository = rawResultQueueRepository;
+        this.auditService = auditService;
+        this.patientServiceClient = patientServiceClient;
         this.kafkaTemplate = kafkaTemplate;
-        this.objectMapper = objectMapper;
     }
 
+   
+    
+  
+    public void saveRawResultToQueueAndProcess(RawResultInputDTO dto, String userId) throws Exception {
+        
+  
+        if (!testOrderRepository.existsByOrderCodeAndIsDeletedFalse(dto.getOrderCode())) {
+             throw new ResponseStatusException(HttpStatus.NOT_FOUND, 
+                "Order " + dto.getOrderCode() + " not found. Cannot queue result.");
+        }
+        
+    
+        RawResultQueue rawMessage = new RawResultQueue();
+        rawMessage.setOrderCode(dto.getOrderCode());
+        rawMessage.setRawPayload(dto.getRawPayload());
+        rawMessage.setStatus("PROCESSING");
+        rawMessage.setReceivedAt(new Date());
+        rawResultQueueRepository.save(rawMessage);
+        
+    
+        try {
+      
+            List<TestResultInputDTO> dtos = parseRawHl7Message(rawMessage);
+            
+ 
+            for (TestResultInputDTO resultDto : dtos) {
+                processAndSaveResult(resultDto, userId);
+            }
+            
+       
+            rawMessage.setStatus("PROCESSED");
+            rawMessage.setProcessedAttemptAt(new Date());
+            
+        } catch (Exception e) {
+          
+            rawMessage.setStatus("QUARANTINED");
+            rawMessage.setErrorMessage(e.getMessage());
+            rawMessage.setProcessedAttemptAt(new Date());
+            System.err.println("Failed to process message " + rawMessage.getId() + ": " + e.getMessage());
+       
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to parse or process HL7 data: " + e.getMessage(), e);
+        } finally {
+            rawResultQueueRepository.save(rawMessage);
+        }
+    }
+    
+ 
+
+    @PostConstruct 
+    public void processQueuedMessages() {
+        List<String> statusesToProcess = List.of("PENDING", "FAILED");
+        List<RawResultQueue> messagesToProcess = rawResultQueueRepository.findByStatusIn(statusesToProcess);
+
+        System.out.println("Processing " + messagesToProcess.size() + " messages from the recovery queue...");
+
+        for (RawResultQueue rawMessage : messagesToProcess) {
+            try {
+   
+                List<TestResultInputDTO> dtos = parseRawHl7Message(rawMessage);
+                
+       
+                for (TestResultInputDTO dto : dtos) {
+                    processAndSaveResult(dto, "SYSTEM_RECOVERY"); 
+                }
+
+                rawMessage.setStatus("PROCESSED");
+                rawMessage.setErrorMessage(null);
+            } catch (Exception e) {
+ 
+                rawMessage.setStatus("QUARANTINED");
+                rawMessage.setErrorMessage(e.getMessage());
+                System.err.println("Failed to process message " + rawMessage.getId() + ": " + e.getMessage());
+            } finally {
+                rawMessage.setProcessedAttemptAt(new Date());
+                rawResultQueueRepository.save(rawMessage);
+            }
+        }
+    }
+    
+
+    
+    public TestResultOutputDTO processAndSaveResult(TestResultInputDTO dto, String userId) {
+
+
+        TestOrder order = testOrderRepository.findByOrderCodeAndIsDeletedFalse(dto.getOrderCode())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Associated Test Order not found."));
+
+
+        List<String> requiredTestTypes = order.getTestTypes();
+        if (requiredTestTypes == null || !requiredTestTypes.contains(dto.getTestType())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    String.format("The test type '%s' was not requested for Order %s.",
+                            dto.getTestType(), dto.getOrderCode()));
+        }
+
+
+        TestResult result = new TestResult();
+        result.setResultCode(generateNextResultCode());
+        result.setOrderCode(dto.getOrderCode());
+        result.setTestType(dto.getTestType());
+        result.setValue(dto.getValue());
+        result.setReferenceRange(dto.getReferenceRange());
+        result.setInterpretation(dto.getInterpretation());
+        result.setInstrumentUsed(dto.getInstrumentUsed());
+        result.setReagentBatch(dto.getReagentBatch());
+        result.setReagentLot(dto.getReagentLot());
+        result.setRawPayload(dto.getRawPayload());
+        result.setProcessedAt(new Date());
+        result.setCreatedBy(userId);
+        result.setCreatedAt(new Date());
+        
+        TestResult savedResult = testResultRepository.save(result);
+
+
+        if (order.getTestResultIds() == null) {
+            order.setTestResultIds(new ArrayList<>());
+        }
+        order.getTestResultIds().add(savedResult.getId()); 
+
+        if (order.getStatus().equals("Pending")) {
+            order.setStatus("Processing");
+        }
+        testOrderRepository.save(order);
+
+
+        checkOrderCompletion(order);
+
+
+        publishMedicalRecordUpdateEvent(order.getMedicalRecordCode(), savedResult.getId());
+        
+    
+        auditService.recordAccess("test-result", userId, "add",
+                "Processed and saved new result line: " + savedResult.getResultCode() +
+                        " linked to Order: " + order.getOrderCode());
+
+        return mapToOutputDTO(savedResult);
+    }
+    
+
+
+    public TestOrderOutputDTO reviewResults(String orderId, TestResultReviewDTO dto, String userId) {
+        
+     
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+
+        if (order.getIsDeleted() || !order.getStatus().equals("Completed")) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Order must be in 'Completed' status to be reviewed.");
+        }
+        
+   
+        List<String> orderAuditLog = new ArrayList<>();
+        
+        if (dto.getAdjustments() != null) {
+            for (TestResultAdjustmentDTO adjustment : dto.getAdjustments()) {
+                
+                TestResult result = testResultRepository.findById(adjustment.getResultId())
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                "Test Result ID " + adjustment.getResultId() + " not found."));
+
+                boolean hasValueChange = adjustment.getNewValue() != null;
+                boolean hasInterpretationChange = adjustment.getNewInterpretation() != null;
+
+                if (hasValueChange || hasInterpretationChange) {
+                    List<String> resultChangedFields = new ArrayList<>();
+                    String oldValue = result.getValue();
+                    String oldInterpretation = result.getInterpretation();
+                    
+                    if (hasValueChange) {
+                        result.setValue(adjustment.getNewValue());
+                        resultChangedFields.add("value");
+                    }
+                    if (hasInterpretationChange) {
+                        result.setInterpretation(adjustment.getNewInterpretation());
+                        resultChangedFields.add("interpretation");
+                    }
+
+                    orderAuditLog.add(
+                            String.format("Result %s (ID:%s) changed: Value (%s -> %s) | Interpretation (%s -> %s).",
+                                    result.getTestType(), result.getResultCode(),
+                                    hasValueChange ? oldValue : "N/C", result.getValue(),
+                                    hasInterpretationChange ? oldInterpretation : "N/C", result.getInterpretation()));
+                    
+                    result.setUpdatedBy(userId);
+                    result.setUpdatedAt(new Date());
+                    TestResult.UpdateHistory history = new TestResult.UpdateHistory();
+                    history.setUpdatedBy(userId);
+                    history.setChangedFields(resultChangedFields); 
+                    if (result.getUpdateHistory() == null) result.setUpdateHistory(new ArrayList<>());
+                    result.getUpdateHistory().add(history);
+                    
+                    testResultRepository.save(result);
+                }
+            }
+        }
+        
+ 
+        order.setStatus(dto.getReviewStatus()); // "Reviewed"
+        order.setUpdatedBy(userId);
+        order.setUpdatedAt(new Date());
+        testOrderRepository.save(order);
+
+   
+        auditService.recordAccess("test-order", userId, "review",
+                "Order " + order.getOrderCode() + " status updated to " + dto.getReviewStatus() +
+                        ". Adjustments count: " + orderAuditLog.size());
+
+   
+        PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+        return mapToOutputDTO(order, livePatient); 
+    }
+    
+    // =========================================================================
+    // MILESTONE 4: AI AUTO REVIEW (3.5.2.4)
+    // =========================================================================
+    
+    public TestOrderOutputDTO aiReviewResults(String orderId) {
+        //todo
+
+        return null;
+    }
+
+
+
+    
     public String generateNextResultCode() {
         Optional<TestResult> latest = testResultRepository.findTopByOrderByResultCodeDesc();
         String prefix = "RES-";
@@ -62,12 +326,11 @@ public class TestResultService {
                 String latestCode = latest.get().getResultCode();
                 String numberPart = latestCode.replace(prefix, "");
                 nextNumber = Integer.parseInt(numberPart) + 1;
-            } catch (NumberFormatException ignored) {
-            }
+            } catch (NumberFormatException ignored) { }
         }
-
-        return String.format("%s%04d", prefix, nextNumber);
+        return String.format("%s%04d", prefix, nextNumber); 
     }
+
 
     public TestResultOutputDTO mapToOutputDTO(TestResult result) {
         return TestResultOutputDTO.builder()
@@ -85,115 +348,52 @@ public class TestResultService {
                 .createdAt(result.getCreatedAt())
                 .build();
     }
+    
 
-    public TestResultOutputDTO processAndSaveResult(TestResultInputDTO dto, String userId) {
+    public TestOrderOutputDTO mapToOutputDTO(TestOrder order, PatientSummaryDTO livePatientData) {
+        String phone = livePatientData != null ? livePatientData.getPhone() : null;
+        String email = livePatientData != null ? livePatientData.getEmail() : null;
 
-   
-        TestOrder order = testOrderRepository.findByOrderCodeAndIsDeletedFalse(dto.getOrderCode())
-                .orElseThrow(
-                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Associated Test Order not found."));
-
-  
-        TestResult result = new TestResult();
-
-        List<String> requiredTestTypes = order.getTestTypes();
-
-   
-        if (requiredTestTypes == null || !requiredTestTypes.contains(dto.getTestType())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    String.format("The test type '%s' was not requested for Order %s.",
-                            dto.getTestType(), dto.getOrderCode()));
-        }
-
-        result.setResultCode(generateNextResultCode());
-        result.setOrderCode(dto.getOrderCode());
-        result.setTestType(dto.getTestType());
-        result.setValue(dto.getValue());
-        result.setReferenceRange(dto.getReferenceRange());
-        result.setInterpretation(dto.getInterpretation());
-        result.setInstrumentUsed(dto.getInstrumentUsed());
-        result.setReagentBatch(dto.getReagentBatch());
-        result.setReagentLot(dto.getReagentLot());
-        result.setRawPayload(dto.getRawPayload());
-        result.setProcessedAt(new Date());
-        result.setCreatedBy(userId);
-        result.setCreatedAt(new Date());
-
-        TestResult savedResult = testResultRepository.save(result);
-
-
-        if (order.getTestResultIds() == null) {
-            order.setTestResultIds(new ArrayList<>());
-        }
-        order.getTestResultIds().add(savedResult.getId());
-
-
-        if (order.getStatus().equals("Pending")) {
-            order.setStatus("Processing");
-        }
-        testOrderRepository.save(order);
-
-        checkOrderCompletion(order);
-
-        publishMedicalRecordUpdateEvent(order.getMedicalRecordCode(), savedResult.getId());
-
-
-        return mapToOutputDTO(savedResult);
+        return TestOrderOutputDTO.builder()
+                .id(order.getId())
+                .orderCode(order.getOrderCode())
+                .patientCode(order.getPatientCode())
+                .medicalRecordCode(order.getMedicalRecordCode())
+                .patientName(order.getPatientName())
+                .gender(order.getGender())
+                .age(order.getAge())
+                .dateOfBirth(order.getDateOfBirth())
+                .status(order.getStatus())
+                .testTypes(order.getTestTypes())
+                .comment(order.getComment())
+                .patientPhone(phone)
+                .patientEmail(email)
+                .testResultIds(order.getTestResultIds())
+                .createdBy(order.getCreatedBy())
+                .createdAt(order.getCreatedAt())
+                .updatedAt(order.getUpdatedAt())
+                .build();
     }
 
-    @PostConstruct
-    public void processQueuedMessages() {
 
-        List<String> statusesToProcess = List.of("PENDING", "FAILED");
-        List<RawResultQueue> messagesToProcess = rawResultQueueRepository.findByStatusIn(statusesToProcess);
-
-        System.out.println("Processing " + messagesToProcess.size() + " messages from the recovery queue...");
-
-        for (RawResultQueue rawMessage : messagesToProcess) {
-            try {
-
-                TestResultInputDTO dto = new TestResultInputDTO();
-
-                rawMessage.setStatus("PROCESSED");
-                rawMessage.setProcessedAttemptAt(new Date());
-
-            } catch (Exception e) {
-
-                rawMessage.setStatus("QUARANTINED");
-                rawMessage.setErrorMessage(e.getMessage());
-                rawMessage.setProcessedAttemptAt(new Date());
-                System.err.println("Failed to process message " + rawMessage.getId() + ": " + e.getMessage());
-            } finally {
-
-                rawResultQueueRepository.save(rawMessage);
-            }
-        }
-    }
-
-    public void checkOrderCompletion(TestOrder order) {
-
-     
+    private void checkOrderCompletion(TestOrder order) {
         int requiredCount = order.getTestTypes().size();
-
         int savedResultCount = order.getTestResultIds() != null ? order.getTestResultIds().size() : 0;
 
-        if (savedResultCount >= requiredCount && !order.getStatus().equals("Cancelled")) {
-
-       
-
+        if (savedResultCount >= requiredCount && order.getStatus().equals("Processing")) {
             order.setStatus("Completed");
             order.setCompletedAt(new Date()); 
             testOrderRepository.save(order);
-
-    
-     
+            
+            auditService.recordAccess("test-order", "SYSTEM", "complete",
+                    "All results received for Order: " + order.getOrderCode());
         }
     }
 
+  
     private void publishMedicalRecordUpdateEvent(String medicalRecordCode, String newResultId) {
         if (medicalRecordCode == null || medicalRecordCode.isBlank()) {
-            return; // Không có MR để liên kết
+            return; 
         }
         
         try {
@@ -210,4 +410,67 @@ public class TestResultService {
         }
     }
 
+    // Logic Phân tích (Parse) HL7
+    private List<TestResultInputDTO> parseRawHl7Message(RawResultQueue rawMessage) throws Exception {
+        
+        List<TestResultInputDTO> results = new ArrayList<>();
+        String hl7String = rawMessage.getRawPayload();
+        String orderCode = rawMessage.getOrderCode(); 
+        
+        Message message = parser.parse(hl7String);
+        
+        if (!(message instanceof ORU_R01)) {
+            throw new Exception("Invalid HL7 message type. Expected ORU_R01.");
+        }
+        ORU_R01 oruMessage = (ORU_R01) message;
+
+        for (ORU_R01_PATIENT_RESULT patientResult : oruMessage.getPATIENT_RESULTAll()) {
+            for (ORU_R01_ORDER_OBSERVATION orderObservation : patientResult.getORDER_OBSERVATIONAll()) {
+                
+                List<OBX> obxSegments = orderObservation.getOBSERVATIONAll().stream()
+                                            .map(obs -> obs.getOBX())
+                                            .collect(Collectors.toList());
+
+                for (OBX obx : obxSegments) {
+                    TestResultInputDTO dto = new TestResultInputDTO();
+                    
+                    String testName = obx.getObx3_ObservationIdentifier().getText().getValue();
+                    String value = obx.getObx5_ObservationValue(0).getData().toString();
+                    String range = obx.getObx7_ReferencesRange().getValue();
+                    String flag = (obx.getObx8_AbnormalFlags() != null && obx.getObx8_AbnormalFlags().length > 0) 
+                                  ? obx.getObx8_AbnormalFlags(0).getValue() : null;
+                    
+                    dto.setOrderCode(orderCode);
+                    dto.setTestType(testName);
+                    dto.setValue(value);
+                    dto.setReferenceRange(range);
+                    dto.setInterpretation(flag); 
+                    dto.setRawPayload(hl7String); 
+
+                    results.add(dto);
+                }
+            }
+        }
+        
+        if (results.isEmpty()) {
+            throw new Exception("HL7 message processed, but no OBX (Result) segments were found.");
+        }
+        
+        return results;
+    }
+
+    public List<TestResultOutputDTO> getResultsByIds(List<String> ids) {
+        
+  
+  
+
+ 
+        List<TestResult> results = testResultRepository.findAllById(ids);
+
+
+        return results.stream()
+                .filter(result -> !result.getIsDeleted()) 
+                .map(this::mapToOutputDTO) 
+                .collect(Collectors.toList());
+    }
 }

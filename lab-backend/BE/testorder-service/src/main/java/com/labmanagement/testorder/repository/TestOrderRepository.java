@@ -16,4 +16,6 @@ public interface TestOrderRepository extends MongoRepository<TestOrder, String> 
     Optional<TestOrder> findByOrderCodeAndIsDeletedFalse(String orderCode);
 
     List<TestOrder> findByPatientCodeAndIsDeletedFalse(String patientCode);
+
+    boolean existsByOrderCodeAndIsDeletedFalse(String orderCode);
 }
