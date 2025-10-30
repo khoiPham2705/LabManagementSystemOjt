@@ -32,7 +32,12 @@ public class CorsConfig {
                         .allowedOrigins(clientUrl) 
                         .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
-                        .allowCredentials(true);                
+                        .allowCredentials(true);         
+                registry.addMapping("/reagents/supply/**")
+                        .allowedOrigins(clientUrl) 
+                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                        .allowedHeaders("*")
+                        .allowCredentials(true);            
                 
             }
         };

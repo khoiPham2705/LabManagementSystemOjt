@@ -69,7 +69,7 @@ public class ReagentSupplyOutputDTO {
     private Date receiptDate;
     
     @Schema(description = "ID of the user who received and logged the shipment.")
-    private UserOutputDTO receivedByUserId; 
+    private String receivedByUserId; 
 
     @Schema(description = "Initial physical storage location.", example = "Refrigerator A")
     private String initialStorageLocation;
@@ -81,5 +81,5 @@ public class ReagentSupplyOutputDTO {
     private String vendorId;
 
     @Schema(description = "User who created the instrument", example = "admin")
-    private UserOutputDTO createdBy;
+    private String createdBy;
 }

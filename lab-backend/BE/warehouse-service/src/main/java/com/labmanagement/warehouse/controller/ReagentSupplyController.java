@@ -31,13 +31,13 @@ import java.util.Map;
 @RequestMapping("/reagents/supply")
 @RequiredArgsConstructor
 @Tag(name = "Reagent Supply History", description = "Manage vendor reagent supply history in Warehouse Service")
-@SecurityScheme(
-    name = "bearerAuth",
-    type = SecuritySchemeType.HTTP,
-    scheme = "bearer",
-    bearerFormat = "JWT"
-)
-@SecurityRequirement(name = "bearerAuth")
+// @SecurityScheme(
+//     name = "bearerAuth",
+//     type = SecuritySchemeType.HTTP,
+//     scheme = "bearer",
+//     bearerFormat = "JWT"
+// )
+// @SecurityRequirement(name = "bearerAuth")
 public class ReagentSupplyController {
 
     private final ReagentSupplyInterface reagentSupplyService;
