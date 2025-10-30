@@ -1,6 +1,6 @@
 package com.labmanagement.instrument.service;
 
-import com.labmanagement.instrument.client.IamClient;
+// import com.labmanagement.instrument.client.IamClient;
 import com.labmanagement.instrument.dto.ReagentInputDTO;
 import com.labmanagement.instrument.dto.ReagentOutputDTO;
 import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
@@ -18,8 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+// import org.springframework.security.core.Authentication;
+// import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter; 
@@ -64,26 +64,26 @@ private ReagentRepository reagentRepository;
 @Autowired
 private VendorRepository vendorRepository;
 
-@Autowired
-private IamClient iamClient;
+// @Autowired
+// private IamClient iamClient;
 
-        private UserOutputDTO fetchUserDetails(String userId) {
-    if (StringUtils.hasText(userId)) {
-        try {
-            return iamClient.getUserById(userId); 
-        } catch (RuntimeException e) {
-            System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
-        }
-    }
-    return null;
-}
-    private String getAuthenticatedUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated()) {
-            return auth.getPrincipal().toString();
-        }
-        return null;
-    }
+//         private UserOutputDTO fetchUserDetails(String userId) {
+//     if (StringUtils.hasText(userId)) {
+//         try {
+//             return iamClient.getUserById(userId); 
+//         } catch (RuntimeException e) {
+//             System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
+//         }
+//     }
+//     return null;
+// }
+//     private String getAuthenticatedUser() {
+//         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+//         if (auth != null && auth.isAuthenticated()) {
+//             return auth.getPrincipal().toString();
+//         }
+//         return null;
+//     }
 
 // --- Helper Methods ---
 
@@ -127,8 +127,8 @@ if (reagent.getExpirationDate() != null) {
 // Converts LocalDate back to the required String format (YYYY-MM-DD)
 expirationDateString = reagent.getExpirationDate().format(DATE_FORMATTER);
 }
-    UserOutputDTO createdByDetails = fetchUserDetails(reagent.getCreatedBy());
-    UserOutputDTO updatedByDetails = fetchUserDetails(reagent.getUpdatedBy());
+String createdByDetails = "null";
+String updatedByDetails = "null";
 
 return ReagentOutputDTO.builder()
 .id(reagent.getId())
@@ -271,10 +271,10 @@ errors.put(fieldName, errorMessage);
 public ReagentOutputDTO createReagent(ReagentInputDTO data) {
 Map<String, String> errors = new HashMap<>();
 
-        String userId = getAuthenticatedUser();
-        if (!StringUtils.hasText(userId)) {
-            throw new ReagentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
-        }
+        // String userId = getAuthenticatedUser();
+        // if (!StringUtils.hasText(userId)) {
+        //     throw new ReagentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+        // }
 // 1. Parse and Validate Date
 LocalDate expirationDate = parseAndValidateExpirationDate(data.getExpirationDate(), errors, true);
 
@@ -286,7 +286,7 @@ validateReagentCreation(data, expirationDate, errors);
 if (!errors.isEmpty()) {
 throw new ReagentValidationException("Validation failed", errors);
 }
-
+String userId = "null";
 // 4. Create Entity and Save
 Reagent newReagent = Reagent.builder()
 .name(data.getName())
@@ -371,10 +371,10 @@ Optional<Reagent> optionalReagent = reagentRepository.findByIdAndIsDeletedFalse(
 if (optionalReagent.isEmpty()) return null;
 
 Map<String, String> errors = new HashMap<>();
-        String userId = getAuthenticatedUser();
-        if (!StringUtils.hasText(userId)) {
-            throw new ReagentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
-        }
+        // String userId = getAuthenticatedUser();
+        // if (!StringUtils.hasText(userId)) {
+        //     throw new ReagentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
+        // }
 
     boolean noFieldsProvided =
         !StringUtils.hasText(data.getName()) &&
@@ -455,7 +455,7 @@ throw new ReagentValidationException("Validation failed", errors);
 }
 
 // 6. Save the entity
-reagent.setUpdatedBy(userId);
+// reagent.setUpdatedBy(userId);
 Reagent updatedReagent = reagentRepository.save(reagent);
 return toDTO(updatedReagent);
 }
