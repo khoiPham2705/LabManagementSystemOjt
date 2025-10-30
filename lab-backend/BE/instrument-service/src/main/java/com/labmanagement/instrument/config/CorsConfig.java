@@ -27,6 +27,12 @@ public class CorsConfig {
                         .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
                         .allowCredentials(true);
+
+                 registry.addMapping("/vendors/**")
+                        .allowedOrigins(clientUrl) 
+                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                        .allowedHeaders("*")
+                        .allowCredentials(true);       
             }
         };
     }
