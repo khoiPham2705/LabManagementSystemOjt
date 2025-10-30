@@ -32,13 +32,13 @@ import java.util.Map;
 @RestController
 @RequestMapping("/configs")
 @Tag(name = "Configs", description = "CRUD operations for system configuration settings")
-@SecurityScheme(
-    name = "bearerAuth",
-    type = SecuritySchemeType.HTTP,
-    scheme = "bearer",
-    bearerFormat = "JWT"
-)
-@SecurityRequirement(name = "bearerAuth")
+// @SecurityScheme(
+//     name = "bearerAuth",
+//     type = SecuritySchemeType.HTTP,
+//     scheme = "bearer",
+//     bearerFormat = "JWT"
+// )
+// @SecurityRequirement(name = "bearerAuth")
 public class ConfigController {
 
      @Autowired

@@ -1,6 +1,6 @@
 package com.labmanagement.warehouse.service;
 
-import com.labmanagement.warehouse.client.IamClient;
+// import com.labmanagement.warehouse.client.IamClient;
 import com.labmanagement.warehouse.client.InstrumentClient;
 import com.labmanagement.warehouse.dto.ReagentResponseDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
@@ -19,8 +19,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.util.StringUtils;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+// import org.springframework.security.core.Authentication;
+// import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.util.Date;
@@ -40,8 +40,8 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     @Autowired
     private InstrumentClient instrumentClient;
 
-    @Autowired
-    private IamClient iamClient;
+    // @Autowired
+    // private IamClient iamClient;
 
     private static final Pattern REAGENT_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
     private static final Pattern PO_NUMBER_PATTERN = Pattern.compile("^PO-\\d{4}-\\d{4}$");
@@ -65,16 +65,16 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     private static final String DEFAULT_SORT_BY = "createdAt";
     private static final String DEFAULT_SORT_DIRECTION = "desc";
 
-     private UserOutputDTO fetchUserDetails(String userId) {
-    if (StringUtils.hasText(userId)) {
-        try {
-            return iamClient.getUserById(userId);
-        } catch (RuntimeException e) {
-            System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
-        }
-    }
-    return null;
-}
+//      private UserOutputDTO fetchUserDetails(String userId) {
+//     if (StringUtils.hasText(userId)) {
+//         try {
+//             return iamClient.getUserById(userId);
+//         } catch (RuntimeException e) {
+//             System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
+//         }
+//     }
+//     return null;
+// }
 
     private void validateReagentSupplyInput(ReagentSupplyInputDTO dto, Map<String, String> errors) {
         
@@ -88,7 +88,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         }
 
         if (!StringUtils.hasText(dto.getInitialStorageLocation())) { errors.put("initialStorageLocation", STORAGELOCATION_REQUIRED_ERROR); }
-        if (!StringUtils.hasText(dto.getReceivedByUserId())) { errors.put("receivedByUserId", USERID_REQUIRED_ERROR); }
+        // if (!StringUtils.hasText(dto.getReceivedByUserId())) { errors.put("receivedByUserId", USERID_REQUIRED_ERROR); }
 
         if (!StringUtils.hasText(dto.getQuantityReceived())) {
             errors.put("quantityReceived", Quantity_REQUIRED_ERROR);
@@ -107,9 +107,9 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         if (StringUtils.hasText(dto.getReagentId()) && !REAGENT_ID_PATTERN.matcher(dto.getReagentId()).matches()) {
             errors.put("reagentId", INVALID_REAGENT_ID);
         }
-        if(StringUtils.hasText(dto.getReceivedByUserId()) && !USER_ID_PATTERN.matcher(dto.getReceivedByUserId()).matches()){
-            errors.put("receivedByUserId", INVALID_USER_ID );
-        }
+        // if(StringUtils.hasText(dto.getReceivedByUserId()) && !USER_ID_PATTERN.matcher(dto.getReceivedByUserId()).matches()){
+        //     errors.put("receivedByUserId", INVALID_USER_ID );
+        // }
 
         if (StringUtils.hasText(dto.getPurchaseOrderNumber()) && !PO_NUMBER_PATTERN.matcher(dto.getPurchaseOrderNumber()).matches()) {
             errors.put("purchaseOrderNumber", INVALID_PO_NUMBER);
@@ -131,16 +131,16 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         errors.put("reagentId", "Reagent not found in Instrument Service: " + dto.getReagentId());
     }
 
-    UserOutputDTO receivedByUser = null;
-    try {
-        receivedByUser = fetchUserDetails(dto.getReceivedByUserId());
-    } catch (RuntimeException e) {
-        errors.put("receivedByUserId", "Failed to connect to IAM Service: " + e.getMessage());
-    }
+    // UserOutputDTO receivedByUser = null;
+    // try {
+    //     receivedByUser = fetchUserDetails(dto.getReceivedByUserId());
+    // } catch (RuntimeException e) {
+    //     errors.put("receivedByUserId", "Failed to connect to IAM Service: " + e.getMessage());
+    // }
 
-    if (receivedByUser == null) {
-        errors.put("receivedByUserId", "User not found in IAM Service: " + dto.getReceivedByUserId());
-    }
+    // if (receivedByUser == null) {
+    //     errors.put("receivedByUserId", "User not found in IAM Service: " + dto.getReceivedByUserId());
+    // }
 
     // If any of the existence checks failed, stop here
     if (!errors.isEmpty()) {
@@ -150,13 +150,13 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
 
 
-    private String getAuthenticatedUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated()) {
-            return auth.getPrincipal().toString();
-        }
-        return null;
-    }
+    // private String getAuthenticatedUser() {
+    //     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    //     if (auth != null && auth.isAuthenticated()) {
+    //         return auth.getPrincipal().toString();
+    //     }
+    //     return null;
+    // }
     /**
      * Logs a new reagent shipment receipt and creates an immutable history record.
      */
@@ -166,11 +166,11 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         validateReagentSupplyInput(dto, errors);
 
         // Fetch reagent metadata from Instrument Service
-         String userId = getAuthenticatedUser();
-        if (!StringUtils.hasText(userId)) {
-            // Use 'createdBy' as the field name for the error key
-            throw new ReagentSupplyValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
-        }
+        //  String userId = getAuthenticatedUser();
+        // if (!StringUtils.hasText(userId)) {
+        //     // Use 'createdBy' as the field name for the error key
+        //     throw new ReagentSupplyValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+        // }
         ReagentResponseDTO reagentData = instrumentClient.getReagentById(dto.getReagentId());
         if (reagentData == null) {
             throw new RuntimeException("Reagent not found in Instrument Service: " + dto.getReagentId());
@@ -182,6 +182,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
          Double parsedQuantity;
          parsedQuantity = Double.parseDouble(dto.getQuantityReceived());
 
+         String userId = "null";
         // Map input DTO to entity
         ReagentSupplyHistory entity = new ReagentSupplyHistory();
         entity.setReagentId(dto.getReagentId());
@@ -189,7 +190,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         entity.setQuantityReceived(parsedQuantity);
         entity.setUnitOfMeasure(dto.getUnitOfMeasure());
         entity.setInitialStorageLocation(dto.getInitialStorageLocation());
-        entity.setReceivedByUserId(dto.getReceivedByUserId());
+        entity.setReceivedByUserId(userId);
         entity.setReceiptDate(new Date()); // current timestamp
         entity.setStatus("Received"); // default initial status
         entity.setCreatedBy(userId);
@@ -265,6 +266,7 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
      * Maps entity -> DTO for external API response.
      */
     private ReagentSupplyOutputDTO mapToOutputDTO(ReagentSupplyHistory entity) {
+        String userId = "null";
         return ReagentSupplyOutputDTO.builder()
                 .id(entity.getId())
                 .reagentId(entity.getReagentId())
@@ -281,11 +283,13 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
                 .quantityReceived(entity.getQuantityReceived())
                 .unitOfMeasure(entity.getUnitOfMeasure())
                 .receiptDate(entity.getReceiptDate())
-                .receivedByUserId(fetchUserDetails(entity.getReceivedByUserId()))
+                .receivedByUserId(userId) 
+                //   fetchUserDetails(entity.getReceivedByUserId())
                 .initialStorageLocation(entity.getInitialStorageLocation())
                 .status(entity.getStatus())
                 .vendorId(entity.getVendorId()) 
-                .createdBy(fetchUserDetails(entity.getCreatedBy()))
+                .createdBy(userId)
+                // fetchUserDetails(entity.getCreatedBy())
                 .build();
     }
 }
