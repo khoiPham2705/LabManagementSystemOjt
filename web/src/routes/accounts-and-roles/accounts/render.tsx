@@ -1,4 +1,4 @@
-import UserInfoPanel from "@layouts/slide-panels/user-info";
+import { useNavigate } from "react-router";
 
 import { SearchInput } from "@components/search";
 import { MyTable } from "@components/shared/tables";
@@ -12,10 +12,10 @@ import { useRouteData } from "@utils/routes";
 import { parsePhoneNum } from "@utils/parsers";
 
 import { calculateAge, format } from "./utils";
-import { useNavigate } from "react-router";
+
+import CreateUserForm from "@layouts/slide-panels/create-user-form";
 
 export default function AccountsRender() {
-  // const alert = useAlertBanner();
   const navigate = useNavigate();
   const slideProps = useSlideProps();
 
@@ -140,7 +140,7 @@ export default function AccountsRender() {
       </div>
 
       <SlidePanelWrapper controller={slideProps}>
-        <UserInfoPanel mode="create" />
+        <CreateUserForm />
       </SlidePanelWrapper>
     </div>
   );

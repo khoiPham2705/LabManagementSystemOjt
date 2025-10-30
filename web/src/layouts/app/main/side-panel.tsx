@@ -7,18 +7,57 @@ import SidebarLogos from "@components/panels/side/sidebar-logo";
 
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
+import { useAppData } from "@services/data/context";
+import type { T_UserDetails } from "@services/data/iam/type";
 
 const items = [
-  { icon: "experiment", name: "Laboratory", path: "/laboratory" },
-  { icon: "people", name: "Patients", path: "/patients" },
-  { icon: "fax", name: "Instruments & Devices", path: "/instruments" },
-  { icon: "lab_panel", name: "Reagents", path: "/reagents" },
-  { icon: "user_attributes", name: "Accounts & Roles", path: "/accounts_and_roles" },
-  { icon: "monitor_heart", name: "System Monitor", path: "/monitor" },
+  {
+    icon: "experiment",
+    name: "Laboratory",
+    path: "/laboratory",
+    roles: ["ADMIN", "LAB_MANAGER"],
+  },
+  {
+    icon: "lab_research",
+    name: "Test Results",
+    path: "/test_results",
+    roles: ["CUSTOM_ROLE"],
+  },
+  {
+    icon: "people",
+    name: "Patients",
+    path: "/patients",
+    roles: ["ADMIN", "LAB_MANAGER"],
+  },
+  {
+    icon: "fax",
+    name: "Instruments & Devices",
+    path: "/instruments",
+    roles: ["ADMIN", "LAB_MANAGER"],
+  },
+  {
+    icon: "lab_panel",
+    name: "Reagents",
+    path: "/reagents",
+    roles: ["ADMIN", "LAB_MANAGER"],
+  },
+  {
+    icon: "user_attributes",
+    name: "Accounts & Roles",
+    path: "/accounts_and_roles",
+    roles: ["ADMIN"],
+  },
+  {
+    icon: "monitor_heart",
+    name: "System Monitor",
+    path: "/monitor",
+    roles: ["ADMIN"],
+  },
 ];
 
 export default function SidePanel() {
   const [miniMode, setMiniMode] = useState(false);
+  const { auth } = useAppData();
 
   // function toggleMini() {
   //   setMiniMode((a) => !a);
@@ -44,7 +83,7 @@ export default function SidePanel() {
 
       <div className="h-0.5 w-3/8 m-auto bg-base-content/10 mb-2"></div>
 
-      <NavigationOptions options={items} />
+      <NavigationOptions options={items.filter((i) => filterTabs(auth.user, i.roles))} />
 
       <div className="flex-1"></div>
 
@@ -53,4 +92,13 @@ export default function SidePanel() {
       <LoginCredentialExpiration />
     </div>
   );
+}
+
+function filterTabs(user: T_UserDetails | null, roles: string[]) {
+  if (!user) {
+    return false;
+  }
+
+  const role = user.role?.code || "";
+  return roles.includes(role);
 }

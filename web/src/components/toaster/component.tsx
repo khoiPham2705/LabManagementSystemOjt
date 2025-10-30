@@ -63,7 +63,7 @@ export default function Toaster(props: T_Props) {
 
   return (
     <div
-      className="toast aictr w-full h-32 transition-all z-100"
+      className="toast aictr w-full h-32 transition-all z-100 pointer-events-none"
       style={{ opacity: active ? 1 : 0 }}
       onClick={handleClick}
     >

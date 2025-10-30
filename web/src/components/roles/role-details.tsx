@@ -1,7 +1,7 @@
 import { Icon } from "@components/icons/google";
 import { Input } from "@components/shared/inputs";
 
-import type { T_RoleBasic } from "@services/data/iam/type";
+import type { T_RoleBasic  } from "@services/data/iam/type";
 
 type T_RoleProps = {
   data?: T_RoleBasic;

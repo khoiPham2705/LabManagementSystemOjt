@@ -25,6 +25,6 @@ type T_Message = {
 };
 
 export interface I_InstrumentProvider {
-  getAllAgents(): Promise<T_ReagentInfo[]>;
+  getAllAgents(query?: string): Promise<T_ReagentInfo[]>;
   createReagent(props: T_ReagentProps): Promise<T_Message>;
 }

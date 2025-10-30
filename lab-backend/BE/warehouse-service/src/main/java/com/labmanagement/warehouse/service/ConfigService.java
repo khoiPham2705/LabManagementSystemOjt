@@ -94,6 +94,11 @@ errors.put("name", NAME_REQUIRED_ERROR);
    if(!StringUtils.hasText(data.getValue())){
     errors.put("value", VALUE_REQUIRED_ERROR);
    }
+           String name = data.getName().trim();
+           Optional<Config> duplicate = configRepository.findByNameAndIsDeletedFalse(name);
+        if(duplicate.isPresent()){
+            errors.put("name", NAME_DUPLICATE_ERROR);
+        }
     }
 
     
@@ -113,7 +118,7 @@ errors.put("name", NAME_REQUIRED_ERROR);
         
         validateConfigCreation(input, errors);
 
-        String name = input.getName().trim();
+
         String userId = getAuthenticatedUser();
         if (!StringUtils.hasText(userId)) {
             throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
@@ -121,17 +126,14 @@ errors.put("name", NAME_REQUIRED_ERROR);
 
         String description = input.getDescription().trim();
         String value = input.getValue().trim();
-        Optional<Config> duplicate = configRepository.findByNameAndIsDeletedFalse(name);
-        if(duplicate.isPresent()){
-            errors.put("name", NAME_DUPLICATE_ERROR);
-        }
+
         if (!errors.isEmpty()) {
         throw new ConfigValidationException("Validation failed", errors);
       }
 
 
         Config newConfig = Config.builder()
-        .name(name)
+        .name(input.getName())
         .description(description)
         .value(value)
         .isDeleted(false)

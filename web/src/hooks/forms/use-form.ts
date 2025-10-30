@@ -4,6 +4,8 @@ export type T_ValidField = Record<string, string>;
 
 export type T_StateInfo = {
   onValue: (value: string) => void;
+  error: string;
+  value: string;
 };
 
 export type I_StringTransformer<V = any> = (rawValue: string) => V;
@@ -65,10 +67,11 @@ export default function useForm<T extends T_ValidField>(
     };
   }
 
-  function register(name: keyof T) {
+  function register(name: keyof T): T_StateInfo {
     return {
       onValue: getValueChange(name),
       error: error[name] ?? "",
+      value: __states[name],
     };
   }
 

@@ -215,6 +215,7 @@ errors.put("vendorId", VENDOR_ID_REQUIRED_ERROR);
 
 // --- Pattern Validation (Common) ---
 // Only run pattern checks if the required field check didn't already fail and if the field has text
+
 if (!errors.containsKey("catalogNumber")) {
 validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_ERROR, errors);
 }
@@ -222,6 +223,17 @@ if (!errors.containsKey("lotNumber")) {
 validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
 }
 
+String name = data.getName().trim();
+String lotNumber = StringUtils.hasText(data.getLotNumber()) ? data.getLotNumber().trim() : null;
+Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIsDeletedFalse(
+name, 
+lotNumber
+);
+
+if (duplicate.isPresent()) {
+errors.put("name", NAME_DUPLICATE_ERROR);
+errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
+}
 
 }
 
@@ -269,20 +281,7 @@ LocalDate expirationDate = parseAndValidateExpirationDate(data.getExpirationDate
 // 2. Perform Other Manual Validation
 validateReagentCreation(data, expirationDate, errors);
 
-// Normalize Name and Lot Number for uniqueness check and saving
-String name = data.getName().trim();
-String lotNumber = StringUtils.hasText(data.getLotNumber()) ? data.getLotNumber().trim() : null;
 
-// 3. Check for Duplicates
-Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIsDeletedFalse(
-name, 
-lotNumber
-);
-
-if (duplicate.isPresent()) {
-errors.put("name", NAME_DUPLICATE_ERROR);
-errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
-}
 
 if (!errors.isEmpty()) {
 throw new ReagentValidationException("Validation failed", errors);
@@ -290,12 +289,12 @@ throw new ReagentValidationException("Validation failed", errors);
 
 // 4. Create Entity and Save
 Reagent newReagent = Reagent.builder()
-.name(name)
+.name(data.getName())
 .description(data.getDescription().trim())
 .catalogNumber(StringUtils.hasText(data.getCatalogNumber()) ? data.getCatalogNumber().trim() : null)
 .manufacturer(data.getManufacturer().trim())
 .vendorId(data.getVendorId())
-.lotNumber(lotNumber)
+.lotNumber(data.getLotNumber())
 .expirationDate(expirationDate) 
 .reagentCode(generateReagentCode()) 
 .isDeleted(false)

@@ -31,8 +31,10 @@ export default function RoleItem(props: T_RoleProps) {
         <div className="text-sm">{data.privileges.length} privileges</div>
       </div>
 
+      <div className="text-xs">{data.code}</div>
+
       <div className="mt-2">
-        <span className="text-sm">{data.description}</span>
+        <span className="text-sm">{data.description || "No description provided"}</span>
       </div>
     </div>
   );

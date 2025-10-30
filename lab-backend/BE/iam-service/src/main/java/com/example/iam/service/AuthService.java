@@ -1,8 +1,11 @@
 package com.example.iam.service;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import java.util.stream.Collectors;
 
 import org.bson.types.ObjectId;
@@ -12,29 +15,42 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.iam.dto.request.LoginRequest;
+import com.example.iam.dto.request.RegisterRequest;
+import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.LoginResponse;
 import com.example.iam.dto.response.RoleDTO;
 import com.example.iam.dto.response.UserDTO;
 import com.example.iam.exception.BusinessException;
+import com.example.iam.model.Otp;
+import com.example.iam.model.Otp.OtpType;
 import com.example.iam.model.Privilege;
 import com.example.iam.model.Role;
 import com.example.iam.model.User;
+import com.example.iam.repository.OtpRepository;
 import com.example.iam.repository.PrivilegeRepository;
 import com.example.iam.repository.RoleRepository;
 import com.example.iam.repository.UserRepository;
 import com.example.iam.security.JwtService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
+    
+    // OTP Configuration
+    private static final int OTP_EXPIRY_MINUTES = 5;
     
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PrivilegeRepository privilegeRepository;
+    private final OtpRepository otpRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final UserService userService;
+    private final EmailService emailService;
     
     @Value("${security.lock.threshold}")
     private int lockThreshold;
@@ -56,6 +72,11 @@ public class AuthService {
         // Check if user is deleted
         if (Boolean.TRUE.equals(user.getIsDeleted())) {
             throw new BusinessException(403, "This account has been deleted and is no longer accessible");
+        }
+        
+        // Check if user is not active (not verified email)
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            throw new BusinessException(403, "Please verify your email before logging in. Check your email for the OTP code.");
         }
         
         // Check if locked
@@ -146,7 +167,168 @@ public class AuthService {
                 }
             }
         }
-        
+
         return dto;
+    }
+    
+    /**
+     * Register new user with OTP verification
+     * OTP will be stored PERMANENTLY in separate 'otps' collection for audit and analysis
+     * OTP will NEVER be auto-deleted, only marked as used when verified
+     */
+    @Transactional
+    public ApiResponse<Map<String, String>> register(RegisterRequest request) {
+        Map<String, String> errors = userService.validateUserFields(
+            request.getFullName(),
+            request.getEmail(),
+            request.getPassword(),
+            request.getIdentifyNumber(),
+            request.getPhoneNumber(),
+            request.getGender(),
+            request.getDateOfBirth(),
+            request.getAddress(),
+            null
+        );
+        
+        if (request.getConfirmPassword() == null || request.getConfirmPassword().isBlank()) {
+            errors.put("confirmPassword", "Confirm password is required");
+        } else if (!request.getPassword().equals(request.getConfirmPassword())) {
+            errors.put("confirmPassword", "Confirm password does not match password");
+        }
+        
+        if (!errors.isEmpty()) {
+            log.warn("Registration validation failed for email: {}", request.getEmail());
+            throw new BusinessException(400, "Validation failed", errors);
+        }
+        
+        // Get default role or first role
+        Role defaultRole = roleRepository.findAll().stream()
+            .filter(r -> Boolean.TRUE.equals(r.getIsDefault()))
+            .findFirst()
+            .orElseGet(() -> roleRepository.findAll().stream().findFirst()
+                .orElseThrow(() -> new BusinessException(500, "No role found in system")));
+        
+        // Generate OTP
+        String otpCode = generateOTP();
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime otpExpiry = now.plusMinutes(OTP_EXPIRY_MINUTES);
+        
+        // Create user with pending verification status 
+        User user = new User();
+        user.setFullName(request.getFullName());
+        user.setEmail(request.getEmail());
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setIdentifyNumber(request.getIdentifyNumber());
+        user.setPhoneNumber(request.getPhoneNumber());
+        user.setGender(User.Gender.valueOf(request.getGender()));
+        user.setDateOfBirth(LocalDate.parse(request.getDateOfBirth()));
+        user.setAddress(request.getAddress());
+        user.setRoleId(defaultRole.getId());
+        
+        // Set default values - user is NOT active until verified
+        user.setLoginfailCount(0);
+        user.setIsLocked(false);
+        user.setIsActive(false); // NOT active until OTP verified
+        user.setIsDeleted(false);
+        
+        User savedUser = userRepository.save(user);
+        
+        // Create OTP 
+        Otp otp = new Otp();
+        otp.setUserId(savedUser.getId());
+        otp.setEmail(savedUser.getEmail());
+        otp.setCode(otpCode);
+        otp.setOtpType(OtpType.REGISTER);
+        otp.setExpiresAt(otpExpiry);
+        otp.setIsUsed(false);
+        
+        otpRepository.save(otp);
+        
+        log.info("User registered successfully with email: {}. OTP will expire at: {}", 
+                savedUser.getEmail(), otpExpiry);
+        
+        // Send OTP via email
+        try {
+            emailService.sendOTP(savedUser.getEmail(), otpCode, "REGISTER");
+            log.info("OTP email sent successfully to: {}", savedUser.getEmail());
+        } catch (Exception e) {
+            log.error("Failed to send OTP email to: {}. Error: {}", savedUser.getEmail(), e.getMessage());
+        }
+        
+        Map<String, String> data = Map.of(
+            "email", savedUser.getEmail(),
+            "fullName", savedUser.getFullName()
+        );
+        
+        return ApiResponse.success(
+            201,
+            "Please verify your email using the OTP sent to your email address",
+            data
+        );
+    }
+    
+    /**
+     * Verify OTP for registration
+     * Marks user as active after successful verification
+     */
+    @Transactional
+    public ApiResponse<Void> verifyOTP(String email, String otpCode) {
+        // Validate input
+        if (email == null || email.isBlank()) {
+            throw new BusinessException(400, "Email is required");
+        }
+        
+        if (otpCode == null || otpCode.isBlank()) {
+            throw new BusinessException(400, "OTP code is required");
+        }
+        
+        // Find user by email
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Check if user is already active
+        if (Boolean.TRUE.equals(user.getIsActive())) {
+            throw new BusinessException(400, "Account is already verified");
+        }
+        
+        // Find the latest unused OTP for this email and type REGISTER
+        Otp otp = otpRepository.findFirstByEmailAndOtpTypeAndIsUsedOrderByCreatedAtDesc(
+                email, 
+                OtpType.REGISTER, 
+                false
+            )
+            .orElseThrow(() -> new BusinessException(400, "No valid OTP found. Please request a new one."));
+        
+        // Check if OTP has expired
+        if (LocalDateTime.now().isAfter(otp.getExpiresAt())) {
+            throw new BusinessException(400, "OTP has expired. Please request a new one.");
+        }
+        
+        // Verify OTP code
+        if (!otp.getCode().equals(otpCode)) {
+            throw new BusinessException(400, "Invalid OTP code");
+        }
+        
+        // Mark OTP as used
+        otp.setIsUsed(true);
+        otp.setUsedAt(LocalDateTime.now());
+        otpRepository.save(otp);
+        
+        // Activate user
+        user.setIsActive(true);
+        userRepository.save(user);
+        
+        log.info("User {} verified successfully and activated", email);
+        
+        return ApiResponse.success(200, "Email verified successfully");
+    }
+    
+    /**
+     * Generate random 6-digit OTP
+     */
+    private String generateOTP() {
+        Random random = new Random();
+        int otp = 100000 + random.nextInt(900000);
+        return String.valueOf(otp);
     }
 }

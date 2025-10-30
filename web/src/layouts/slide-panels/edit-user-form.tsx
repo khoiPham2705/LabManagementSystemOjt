@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { AxiosError } from "axios";
+import { format } from "date-fns";
 
 import SlidePanelHeader from "@components/slide-panels/sp-header";
+
 import { useToaster } from "@components/toaster";
 import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
@@ -9,64 +10,42 @@ import { Input } from "@components/shared/inputs";
 import { Icon } from "@components/icons/google";
 
 import { useAppData } from "@services/data/context";
-import type { T_RoleDetails } from "@services/data/iam/type";
+import type { T_RoleBasic, T_UserDetails } from "@services/data/iam/type";
 
-import { useCreateUserForm } from "@hooks/forms";
+import { useEditUserForm } from "@hooks/forms";
 
-import { useSlidePanel } from "@utils/slide-panel/context";
-import { parseErrorMessage } from "@utils/parsers";
+import { getResError, parseErrorMessage } from "@utils/parsers";
+import { useSlidePanel } from "@utils/slide-panel";
 import { useRouteData } from "@utils/routes";
 
-function getResError(error: any) {
-  if (error instanceof AxiosError) {
-    const { data } = error.response || {};
+export default function EditUserForm(props: { info: T_UserDetails }) {
+  const { info } = props;
 
-    if ("message" in data && data.message === "Validation failed") {
-      if ("error" in data) {
-        return data.error as any;
-      }
-    }
-  }
-
-  return null;
-}
-
-function getHeader(mode: string) {
-  if (mode === "edit")
-    return {
-      icon: "edit",
-      title: "Edit user",
-      description: "Edit an existing user",
-    };
-
-  return {
-    icon: "person",
-    title: "Create a new user",
-    description: "Add a new user to the system",
-  };
-}
-
-type T_UserInfoProps = {
-  mode: "create";
-};
-
-export default function UserInfoPanel(props: T_UserInfoProps) {
-  const { mode } = props;
-
+  const { auth } = useAppData();
+  const toaster = useToaster();
   const panel = useSlidePanel();
   const data = useRouteData();
 
-  const toaster = useToaster();
-  const { auth } = useAppData();
+  const [roles, setRoles] = useState<T_RoleBasic[]>([]);
 
-  const [roles, setRoles] = useState<T_RoleDetails[]>([]);
+  const form = useEditUserForm({
+    values: {
+      fullName: info.fullName,
+      gender: info.gender,
+      identifyNumber: info.identifyNumber,
+      phoneNumber: info.phoneNumber,
+      address: info.address,
+      email: info.email,
+      id: info.id,
 
-  const form = useCreateUserForm({
+      roleId: info.role?.id ?? "",
+      dateOfBirth: format(info.dateOfBirth, "yyyy-MM-dd"),
+    },
     async handleSubmit(value) {
       try {
-        await auth.createUser(value);
+        await auth.editUser(value);
 
-        toaster.success(`User ${mode}  successfully!`);
+        toaster.success(`User edit successfully!`);
         panel.close();
 
         // Reloading panel (w/ reload tag)
@@ -99,7 +78,11 @@ export default function UserInfoPanel(props: T_UserInfoProps) {
 
   return (
     <div className="w-full h-full flex coll *:not-first:py-12">
-      <SlidePanelHeader {...getHeader(mode)} />
+      <SlidePanelHeader
+        icon="person"
+        title="Edit user"
+        description="Edit user in the system"
+      />
 
       <div className="grid grid-cols-2 gap-x-8 gap-y-4 **:[.field]:h-13 px-8">
         <Input
@@ -155,16 +138,9 @@ export default function UserInfoPanel(props: T_UserInfoProps) {
         />
 
         <Select
-          {...form.register("role")}
+          {...form.register("roleId")}
           label="User Role"
-          options={roles.map((r) => ({ value: r._id, name: r.roleName }))}
-        />
-
-        <Input
-          {...form.register("password")}
-          label="Password"
-          icon="password"
-          type="password"
+          options={roles.map((r) => ({ value: r.id, name: r.name }))}
         />
 
         <div className="mt-8" style={{ gridColumn: "1 / -1" }}>

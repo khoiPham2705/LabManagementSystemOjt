@@ -9,8 +9,9 @@ import type {
   I_IAMProvider,
   T_AuthState,
   T_CreateUserProps,
+  T_EditUserProps,
   T_Page,
-  T_RoleDetails,
+  T_RoleBasic,
   T_UserBasic,
   T_UserDetails,
   T_UserQueryProps,
@@ -61,16 +62,16 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
     //? Manual login should not trigger states changes
     // this.authState = "SIGNING_IN";
 
-    const { data } = await this.requester.post<{ user: T_UserBasic }>(
+    const { data } = await this.requester.post<{ data: { user: T_UserBasic } }>(
       this.getFullUrl("/auth/login"),
       body
     );
 
     this.authState = "SIGNED_IN";
 
-    this.user = data.user;
+    this.user = data.data.user;
 
-    return data.user;
+    return data.data.user;
   }
 
   async logout(): Promise<void> {
@@ -106,7 +107,14 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
 
   async createUser(props: T_CreateUserProps) {
     const body = props;
-    const res = await this.requester.post<{ message: string }>("/create-user", body);
+    const res = await this.requester.post<{ message: string }>("/users", body);
+
+    return res.data;
+  }
+
+  async editUser(props: T_EditUserProps) {
+    const body = props;
+    const res = await this.requester.put<{ message: string }>(`/users/${props.id}`, body);
 
     return res.data;
   }
@@ -133,7 +141,7 @@ export default class IAMProvider extends StatusableService implements I_IAMProvi
   async getAllRoles() {
     // throw new Error("(503 Service Unavailable) API not yet supported");
 
-    const { data } = await this.requester.get<{ data: { content: T_RoleDetails[] } }>(
+    const { data } = await this.requester.get<{ data: { content: T_RoleBasic[] } }>(
       "/roles"
     );
     return data.data.content;

@@ -5,6 +5,7 @@ import com.labmanagement.patient.dto.MedicalRecordInputDTO;
 import com.labmanagement.patient.dto.MedicalRecordOutputDTO;
 import com.labmanagement.patient.dto.MedicalRecordUpdateDTO;
 import com.labmanagement.patient.dto.PatientSummaryDTO;
+import com.labmanagement.patient.dto.TestResultDetailDTO;
 import com.labmanagement.patient.model.MedicalRecord;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.repository.MedicalRecordRepository;
@@ -37,6 +38,9 @@ public class MedicalRecordService {
     @Autowired
     private AuditService auditService;
 
+    @Autowired
+    private TestOrderServiceClient testOrderServiceClient;
+
     // Create
     public MedicalRecordOutputDTO createRecord(MedicalRecordInputDTO dto, String userId) {
 
@@ -54,7 +58,6 @@ public class MedicalRecordService {
         record.setPatientCode(dto.getPatientCode());
         record.setDiagnosis(dto.getDiagnosis());
         record.setClinicalNotes(dto.getClinicalNotes());
-        
 
         Date visitDate = (dto.getVisitDate() != null)
                 ? Date.from(dto.getVisitDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
@@ -162,13 +165,28 @@ public class MedicalRecordService {
         Patient patient = patientRepository.findByPatientCode(record.getPatientCode())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
 
+        List<TestResultDetailDTO> testResults = Collections.emptyList();
+        if (record.getTestResultIds() != null && !record.getTestResultIds().isEmpty()) {
+            try {
+
+                testResults = testOrderServiceClient.getTestResultsByIds(record.getTestResultIds());
+            } catch (Exception e) {
+
+                System.err.println("CRITICAL: Failed to fetch Test Results from testorder-service: " + e.getMessage());
+
+            }
+        }
+
         return MedicalRecordDetailDTO.builder()
                 .recordId(record.getId())
-                .visitDate(record.getVisitDate() == null ? null
-                        : record.getVisitDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate())
+                .recordCode(record.getMedicalRecordCode())
+                .visitDate(convertToLocalDate(record.getVisitDate()))
                 .diagnosis(record.getDiagnosis())
                 .clinicalNotes(record.getClinicalNotes())
                 .patient(PatientSummaryDTO.from(patient))
+
+                .testResults(testResults)
+
                 .createdAt(record.getCreatedAt())
                 .createdBy(record.getCreatedBy())
                 .updatedAt(record.getUpdatedAt())
@@ -297,24 +315,19 @@ public class MedicalRecordService {
     }
 
     public MedicalRecordOutputDTO getMedicalRecordByCode(String code) {
-    
-    // 1. Tìm Medical Record
-    MedicalRecord record = recordRepository.findByMedicalRecordCodeAndIsDeletedFalse(code)
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, 
-                    "Medical Record with code " + code + " not found or is deleted."
-            ));
-    
-  
-    Patient livePatientData = patientRepository.findByPatientCode(record.getPatientCode())
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, 
-                    "Patient associated with Medical Record " + code + " not found."
-            ));
 
-    // 3. ✅ Gọi hàm mapping 2 tham số
-    return mapToOutputDTO(record, livePatientData);
-}
+        MedicalRecord record = recordRepository.findByMedicalRecordCodeAndIsDeletedFalse(code)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Medical Record with code " + code + " not found or is deleted."));
+
+        Patient livePatientData = patientRepository.findByPatientCode(record.getPatientCode())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Patient associated with Medical Record " + code + " not found."));
+
+        return mapToOutputDTO(record, livePatientData);
+    }
 
     private LocalDateTime convertToLocalDateTime(Date date) {
         return date == null ? null
@@ -359,7 +372,6 @@ public class MedicalRecordService {
             errors.put("visitDate", "Visit date cannot be in the future");
         }
     }
-    
 
     private void validatePatientCode(String patientCode, Map<String, String> errors) {
         if (patientCode == null || patientCode.isBlank()) {
