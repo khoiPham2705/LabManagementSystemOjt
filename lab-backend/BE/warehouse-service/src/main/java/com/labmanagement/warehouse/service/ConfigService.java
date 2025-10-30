@@ -224,30 +224,28 @@ errors.put("name", NAME_REQUIRED_ERROR);
         String newName = input.getName();
         String newDescription = input.getDescription();
         String newValue = input.getValue();
+            boolean noFieldsProvided =
+    (newName == null || newName.trim().isEmpty()) &&
+    (newDescription == null || newDescription.trim().isEmpty()) &&
+    (newValue == null || newValue.trim().isEmpty());
+
+    if (noFieldsProvided) {
+        throw new ConfigValidationException("Validation failed", Map.of("general", "Nothing to update"));
+    }
+
+
         
-        if (newName != null) {
-            if (!StringUtils.hasText(newName)) {
-                errors.put("name", NAME_REQUIRED_ERROR);
-            } else {
-                existing.setName(newName.trim());
-            }
-        }
+if (StringUtils.hasText(newName)) {
+    existing.setName(newName.trim());
+}
 
-        if (newDescription != null) {
-            if (!StringUtils.hasText(newDescription)) {
-                errors.put("description", DESCRIPTION_REQUIRED_ERROR);
-            } else {
-                existing.setDescription(newDescription.trim());
-            }
-        }
+if (StringUtils.hasText(newDescription)) {
+    existing.setDescription(newDescription.trim());
+}
 
-        if (newValue != null) {
-            if (!StringUtils.hasText(newValue)) {
-                errors.put("value", VALUE_REQUIRED_ERROR);
-            } else {
-                existing.setValue(newValue.trim());
-            }
-        }
+if (StringUtils.hasText(newValue)) {
+    existing.setValue(newValue.trim());
+}
  String currentName = existing.getName();
  boolean nameChanged = !Optional.ofNullable(originalName).orElse("").equals(Optional.ofNullable(currentName).orElse(""));
  
