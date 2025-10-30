@@ -50,7 +50,6 @@ public class UserService {
     private static final String PASSWORD_PATTERN = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_\\-+={}\\[\\]|\\\\:;\"'<>,.?/~`]).{8,}$";
     private static final String IDENTIFY_NUMBER_PATTERN = "^\\d{9,12}$";
     private static final String PHONE_NUMBER_PATTERN = "^(\\+84|0)\\d{9,10}$";
-    private static final String OBJECTID_PATTERN = "^[a-fA-F0-9]{24}$";
     
     // Validation Messages
     private static final String FULLNAME_REQUIRED = "Full name is required";
@@ -97,33 +96,29 @@ public class UserService {
     
     /**
      * Create new user with comprehensive validation
-     * Accepts raw string inputs and validates all fields, returning all errors at once
      */
     public UserDTO createUser(CreateUserRequest request) {
-        Map<String, String> errors = new HashMap<>();
+        Map<String, String> errors = validateUserFields(
+            request.getFullName(),
+            request.getEmail(),
+            request.getPassword(),
+            request.getIdentifyNumber(),
+            request.getPhoneNumber(),
+            request.getGender(),
+            request.getDateOfBirth(), // Pass String directly
+            request.getAddress(),
+            null // No exclusion for create
+        );
         
-        // Validate all fields and collect errors
-        validateFullName(request.getFullName(), errors);
-        validateEmail(request.getEmail(), errors);
-        validatePassword(request.getPassword(), errors);
-        validateIdentifyNumber(request.getIdentifyNumber(), errors);
-        validatePhoneNumber(request.getPhoneNumber(), errors);
-        
-        // Validate and parse gender
-        User.Gender gender = validateAndParseGender(request.getGender(), errors);
-        
-        // Validate and parse date of birth
-        LocalDate dateOfBirth = validateAndParseDateOfBirth(request.getDateOfBirth(), errors);
-        
-        validateAddress(request.getAddress(), errors);
         validateRole(request.getRole(), errors);
         
-        // If there are validation errors, throw exception with all errors
         if (!errors.isEmpty()) {
             throw new BusinessException(400, "Validation failed", errors);
         }
         
-        // All fields are validated at this point, safe to create user
+        User.Gender gender = User.Gender.valueOf(request.getGender().trim().toUpperCase());
+        LocalDate dateOfBirth = LocalDate.parse(request.getDateOfBirth().trim());
+        
         User user = buildUser(request, gender, dateOfBirth);
         User savedUser = saveUser(user);
         
@@ -136,7 +131,7 @@ public class UserService {
      */
     public UserDTO getUserById(String id) {
         // Validate ObjectId format
-        if (!isValidObjectId(id)) {
+        if (!ObjectId.isValid(id)) {
             throw new BusinessException(400, "Invalid user ID format");
         }
         
@@ -153,40 +148,36 @@ public class UserService {
     
     /**
      * Update user with comprehensive validation
-     * Validates all fields and returns all errors at once
      */
     public UserDTO updateUser(String userId, UpdateUserRequest request) {
-        // Validate ObjectId format
-        if (!isValidObjectId(userId)) {
+        if (!ObjectId.isValid(userId)) {
             throw new BusinessException(400, "Invalid user ID format");
         }
         
-        // Check if user exists
         User existingUser = userRepository.findById(userId)
             .orElseThrow(() -> new BusinessException(404, "User not found"));
         
-        Map<String, String> errors = new HashMap<>();
+        Map<String, String> errors = validateUserFields(
+            request.getFullName(),
+            request.getEmail(),
+            null, // No password validation for update
+            null, // No identifyNumber validation for update
+            request.getPhoneNumber(),
+            request.getGender(),
+            request.getDateOfBirth(), 
+            request.getAddress(),
+            userId 
+        );
         
-        // Validate all fields and collect errors
-        validateFullName(request.getFullName(), errors);
-        validateEmailForUpdate(request.getEmail(), userId, errors);
-        validatePhoneNumberForUpdate(request.getPhoneNumber(), userId, errors);
-        
-        // Validate and parse gender
-        User.Gender gender = validateAndParseGender(request.getGender(), errors);
-        
-        // Validate and parse date of birth
-        LocalDate dateOfBirth = validateAndParseDateOfBirth(request.getDateOfBirth(), errors);
-        
-        validateAddress(request.getAddress(), errors);
         validateRole(request.getRoleId(), errors);
         
-        // If there are validation errors, throw exception with all errors
         if (!errors.isEmpty()) {
             throw new BusinessException(400, "Validation failed", errors);
         }
         
-        // All fields are validated at this point, safe to update user
+        User.Gender gender = User.Gender.valueOf(request.getGender().trim().toUpperCase());
+        LocalDate dateOfBirth = LocalDate.parse(request.getDateOfBirth().trim());
+        
         existingUser.setFullName(request.getFullName().trim());
         existingUser.setEmail(request.getEmail().trim().toLowerCase());
         existingUser.setPhoneNumber(request.getPhoneNumber().trim());
@@ -209,7 +200,7 @@ public class UserService {
      */
     public void deleteUser(String userId, String deletedBy) {
         // Validate ObjectId format
-        if (!isValidObjectId(userId)) {
+        if (!ObjectId.isValid(userId)) {
             throw new BusinessException(400, "Invalid user ID format");
         }
         
@@ -416,6 +407,37 @@ public class UserService {
     
     // ========== Validation Methods ==========
     
+    /**
+     * Validate user fields with optional exclusion for update
+     * @param excludeUserId If provided, exclude this user from duplicate checks (for update)
+     */
+    public Map<String, String> validateUserFields(
+            String fullName,
+            String email,
+            String password,
+            String identifyNumber,
+            String phoneNumber,
+            String gender,
+            String dateOfBirth, 
+            String address,
+            String excludeUserId) {
+        
+        Map<String, String> errors = new HashMap<>();
+        
+        validateFullName(fullName, errors);
+        validateEmailWithExclusion(email, excludeUserId, errors);
+        if (password != null) validatePassword(password, errors);
+        if (identifyNumber != null) validateIdentifyNumber(identifyNumber, errors);
+        validatePhoneNumberWithExclusion(phoneNumber, excludeUserId, errors);
+        validateAndParseGender(gender, errors);
+        
+        validateAndParseDateOfBirth(dateOfBirth, errors);
+
+        validateAddress(address, errors);
+        
+        return errors;
+    }
+    
     private void validateFullName(String fullName, Map<String, String> errors) {
         if (fullName == null || fullName.trim().isEmpty()) {
             errors.put("fullName", FULLNAME_REQUIRED);
@@ -424,7 +446,7 @@ public class UserService {
         }
     }
     
-    private void validateEmail(String email, Map<String, String> errors) {
+    private void validateEmailWithExclusion(String email, String excludeUserId, Map<String, String> errors) {
         if (email == null || email.trim().isEmpty()) {
             errors.put("email", EMAIL_REQUIRED);
             return;
@@ -432,30 +454,15 @@ public class UserService {
         
         if (!email.matches(EMAIL_PATTERN)) {
             errors.put("email", EMAIL_INVALID);
-        } else if (userRepository.existsByEmail(email)) {
-            errors.put("email", EMAIL_IN_USE);
-        }
-    }
-    
-    /**
-     * Validate email for update (checks for duplicates excluding current user)
-     */
-    private void validateEmailForUpdate(String email, String userId, Map<String, String> errors) {
-        if (email == null || email.trim().isEmpty()) {
-            errors.put("email", EMAIL_REQUIRED);
             return;
         }
         
-        if (!email.matches(EMAIL_PATTERN)) {
-            errors.put("email", EMAIL_INVALID);
-        } else {
-            // Check if email is already in use by another user
-            userRepository.findByEmail(email).ifPresent(existingUser -> {
-                if (!existingUser.getId().equals(userId)) {
-                    errors.put("email", EMAIL_IN_USE);
-                }
-            });
-        }
+        // Check duplicate, excluding specified user if provided
+        userRepository.findByEmail(email).ifPresent(existingUser -> {
+            if (excludeUserId == null || !existingUser.getId().equals(excludeUserId)) {
+                errors.put("email", EMAIL_IN_USE);
+            }
+        });
     }
     
     private void validatePassword(String password, Map<String, String> errors) {
@@ -482,7 +489,7 @@ public class UserService {
         }
     }
     
-    private void validatePhoneNumber(String phoneNumber, Map<String, String> errors) {
+    private void validatePhoneNumberWithExclusion(String phoneNumber, String excludeUserId, Map<String, String> errors) {
         if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
             errors.put("phoneNumber", PHONE_REQUIRED);
             return;
@@ -490,30 +497,15 @@ public class UserService {
         
         if (!phoneNumber.matches(PHONE_NUMBER_PATTERN)) {
             errors.put("phoneNumber", PHONE_INVALID);
-        } else if (userRepository.existsByPhoneNumber(phoneNumber)) {
-            errors.put("phoneNumber", PHONE_IN_USE);
-        }
-    }
-    
-    /**
-     * Validate phone number for update (checks for duplicates excluding current user)
-     */
-    private void validatePhoneNumberForUpdate(String phoneNumber, String userId, Map<String, String> errors) {
-        if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
-            errors.put("phoneNumber", PHONE_REQUIRED);
             return;
         }
         
-        if (!phoneNumber.matches(PHONE_NUMBER_PATTERN)) {
-            errors.put("phoneNumber", PHONE_INVALID);
-        } else {
-            // Check if phone number is already in use by another user
-            userRepository.findByPhoneNumber(phoneNumber).ifPresent(existingUser -> {
-                if (!existingUser.getId().equals(userId)) {
-                    errors.put("phoneNumber", PHONE_IN_USE);
-                }
-            });
-        }
+        // Check duplicate, excluding specified user if provided
+        userRepository.findByPhoneNumber(phoneNumber).ifPresent(existingUser -> {
+            if (excludeUserId == null || !existingUser.getId().equals(excludeUserId)) {
+                errors.put("phoneNumber", PHONE_IN_USE);
+            }
+        });
     }
     
     /**
@@ -535,8 +527,7 @@ public class UserService {
     }
     
     /**
-     * Validate and parse date of birth from string
-     * Returns null if invalid (error already added to map)
+     * Validate and parse date of birth from String
      */
     private LocalDate validateAndParseDateOfBirth(String dateStr, Map<String, String> errors) {
         if (dateStr == null || dateStr.trim().isEmpty()) {
@@ -552,20 +543,17 @@ public class UserService {
             return null;
         }
         
+        // Validate the parsed date
         LocalDate now = LocalDate.now();
         LocalDate minDate = LocalDate.of(MIN_YEAR, 1, 1);
         
         if (dateOfBirth.isAfter(now)) {
             errors.put("dateOfBirth", DOB_FUTURE);
-            return null;
         } else if (dateOfBirth.isBefore(minDate)) {
             errors.put("dateOfBirth", DOB_TOO_OLD);
-            return null;
         } else if (dateOfBirth.isAfter(now.minusYears(MIN_AGE_YEARS))) {
             errors.put("dateOfBirth", DOB_TOO_YOUNG);
-            return null;
         }
-        
         return dateOfBirth;
     }
     
@@ -583,7 +571,7 @@ public class UserService {
             return;
         }
         
-        if (!isValidObjectId(roleId)) {
+        if (!ObjectId.isValid(roleId)) {
             errors.put("role", ROLE_INVALID);
             return;
         }
@@ -594,16 +582,6 @@ public class UserService {
         }
     }
     
-    /**
-     * Validate MongoDB ObjectId format
-     */
-    private boolean isValidObjectId(String id) {
-        if (id == null || id.trim().isEmpty()) {
-            return false;
-        }
-        // MongoDB ObjectId is a 24-character hexadecimal string
-        return id.matches(OBJECTID_PATTERN);
-    }
     
     // ========== Helper Methods ==========
     

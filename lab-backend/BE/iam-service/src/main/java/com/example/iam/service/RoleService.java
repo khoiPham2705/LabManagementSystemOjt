@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import com.example.iam.dto.request.CreateRoleRequest;
 import com.example.iam.dto.request.RoleQueryFilter;
+import com.example.iam.dto.request.UpdateRoleRequest;
 import com.example.iam.dto.response.PageResponse;
 import com.example.iam.dto.response.PrivilegeDTO;
 import com.example.iam.dto.response.RoleDTO;
@@ -41,6 +42,11 @@ public class RoleService {
     private static final int MAX_PAGE_SIZE = 100;
     private static final String DEFAULT_SORT_BY = "createdAt";
     private static final String SORT_ASC = "asc";
+    
+    // Action enum for validation
+    private enum Action {
+        CREATE, UPDATE
+    }
     
     private final RoleRepository roleRepository;
     private final PrivilegeRepository privilegeRepository;
@@ -68,19 +74,12 @@ public class RoleService {
         // Collect all validation errors
         Map<String, String> errors = new HashMap<>();
         
-        // Validate role name
-        validateRoleNameForCreate(request.getRoleName(), errors);
+        validateRoleName(Action.CREATE, request.getRoleName(), null, errors);
+        validateRoleCode(Action.CREATE, request.getRoleCode(), null, errors);
+        validateDescription(Action.CREATE, request.getDescription(), errors);
         
-        // Validate role code
-        validateRoleCodeForCreate(request.getRoleCode(), errors);
-        
-        // Validate description
-        validateDescription(request.getDescription(), errors);
-        
-        // Validate privileges
         List<String> privilegeIds = validatePrivilegesForCreate(request.getPrivilegeIds(), errors);
         
-        // If there are any errors, throw exception with all errors
         if (!errors.isEmpty()) {
             throw new BusinessException(400, "Validation failed", errors);
         }
@@ -90,7 +89,6 @@ public class RoleService {
                 .map(ObjectId::new)
                 .collect(Collectors.toList());
         
-        // Create role
         Role role = new Role();
         role.setRoleName(request.getRoleName().trim());
         role.setRoleCode(request.getRoleCode().trim());
@@ -103,12 +101,58 @@ public class RoleService {
         return mapToDTO(savedRole);
     }
     
+    /**
+     * Update an existing role with validation
+     * - Validates all fields and returns all errors at once
+     * - Role name and code must be unique (excluding current role)
+     * - All fields are required (no partial update)
+     * @throws BusinessException with validation errors map if validation fails
+     */
+    public RoleDTO updateRole(String roleId, UpdateRoleRequest request) {
+
+        Role existingRole = validateAndGetRoleById(roleId);
+        
+        // Check if role is default (cannot be modified)
+        if (Boolean.TRUE.equals(existingRole.getIsDefault())) {
+            throw new BusinessException(403, "Cannot modify default role");
+        }
+        
+        Map<String, String> errors = new HashMap<>();
+        
+        validateRoleName(Action.UPDATE, request.getRoleName(), roleId, errors);
+        validateRoleCode(Action.UPDATE, request.getRoleCode(), roleId, errors);
+        validateDescription(Action.UPDATE, request.getDescription(), errors);
+        
+        List<String> privilegeIds = validatePrivilegesForCreate(request.getPrivilegeIds(), errors);
+        
+        if (!errors.isEmpty()) {
+            throw new BusinessException(400, "Validation failed", errors);
+        }
+        
+        existingRole.setRoleName(request.getRoleName().trim());
+        existingRole.setRoleCode(request.getRoleCode().trim());        
+        existingRole.setRoleDescription(request.getDescription().trim());
+        
+        List<ObjectId> privilegeObjectIds = privilegeIds.stream()
+                .map(ObjectId::new)
+                .collect(Collectors.toList());
+        existingRole.setPrivilegeIds(privilegeObjectIds);
+        
+        Role updatedRole = roleRepository.save(existingRole);
+        
+        return mapToDTO(updatedRole);
+    }
+    
     // ==================== VALIDATION METHODS ====================
     
     /**
-     * Validate role name for create operation
+     * Validate role name (unified for create and update)
+     * @param action CREATE or UPDATE
+     * @param roleName role name to validate
+     * @param currentRoleId current role ID (for update, null for create)
+     * @param errors error map
      */
-    private void validateRoleNameForCreate(String roleName, Map<String, String> errors) {
+    private void validateRoleName(Action action, String roleName, String currentRoleId, Map<String, String> errors) {
         if (roleName == null || roleName.trim().isEmpty()) {
             errors.put("roleName", "Role name is required");
             return;
@@ -127,14 +171,22 @@ public class RoleService {
         // Check uniqueness
         Optional<Role> existingRole = roleRepository.findByRoleName(roleName.trim());
         if (existingRole.isPresent()) {
+            // For update, exclude current role from uniqueness check
+            if (action == Action.UPDATE && existingRole.get().getId().equals(currentRoleId)) {
+                return; // Same role, no conflict
+            }
             errors.put("roleName", "Role name already exists");
         }
     }
     
     /**
-     * Validate role code for create operation
+     * Validate role code (unified for create and update)
+     * @param action CREATE or UPDATE
+     * @param roleCode role code to validate
+     * @param currentRoleId current role ID (for update, null for create)
+     * @param errors error map
      */
-    private void validateRoleCodeForCreate(String roleCode, Map<String, String> errors) {
+    private void validateRoleCode(Action action, String roleCode, String currentRoleId, Map<String, String> errors) {
         if (roleCode == null || roleCode.trim().isEmpty()) {
             errors.put("roleCode", "Role code is required");
             return;
@@ -149,32 +201,36 @@ public class RoleService {
             errors.put("roleCode", "Role code cannot exceed 50 characters");
             return;
         }
-        
-        // Check pattern (uppercase and underscores only)
-        if (!roleCode.trim().matches("^[A-Z_]+$")) {
-            errors.put("roleCode", "Role code must contain only uppercase letters and underscores");
-            return;
-        }
+        roleCode = roleCode.toUpperCase();
         
         // Check uniqueness
         Optional<Role> existingRole = roleRepository.findByRoleCode(roleCode.trim());
         if (existingRole.isPresent()) {
+            // For update, exclude current role from uniqueness check
+            if (action == Action.UPDATE && existingRole.get().getId().equals(currentRoleId)) {
+                return; // Same role, no conflict
+            }
             errors.put("roleCode", "Role code already exists");
         }
     }
     
     /**
-     * Validate description
+     * Validate description (unified for create and update)
+     * @param action CREATE or UPDATE
+     * @param description description to validate
+     * @param errors error map
      */
-    private void validateDescription(String description, Map<String, String> errors) {
+    private void validateDescription(Action action, String description, Map<String, String> errors) {
         if (description == null || description.trim().isEmpty()) {
             errors.put("description", "Description is required");
             return;
         }
+        
         if (description.length() > 500) {
             errors.put("description", "Description cannot exceed 500 characters");
         }
     }
+    
     
     /**
      * Validate privileges for create operation
@@ -223,7 +279,7 @@ public class RoleService {
             String trimmedId = privilegeId.trim();
             
             // Validate ObjectId format
-            if (!isValidObjectId(trimmedId)) {
+            if (!ObjectId.isValid(trimmedId)) {
                 invalidFormatIds.add(trimmedId);
                 log.warn("Invalid privilege ID format: {}", trimmedId);
                 continue;
@@ -274,22 +330,11 @@ public class RoleService {
         if (roleId == null || roleId.trim().isEmpty()) {
             throw new BusinessException(400, "Role ID must be provided");
         }
-        if (!isValidObjectId(roleId)) {
+        if (!ObjectId.isValid(roleId)) {
             throw new BusinessException(400, "Invalid Role ID format");
         }
         return roleRepository.findById(roleId)
                 .orElseThrow(() -> new BusinessException(404, "Role not found"));
-    }
-    
-    /**
-     * Validate if a string is a valid MongoDB ObjectId (24 hex characters)
-     */
-    private boolean isValidObjectId(String id) {
-        if (id == null || id.isEmpty()) {
-            return false;
-        }
-        String regex = "^[a-fA-F0-9]{24}$";
-        return id.matches(regex);
     }
     
     // ==================== END VALIDATION METHODS ====================

@@ -1,12 +1,22 @@
 package com.labmanagement.warehouse.service;
 
+import com.labmanagement.warehouse.client.IamClient;
 import com.labmanagement.warehouse.dto.ConfigInputDTO;
 import com.labmanagement.warehouse.dto.ConfigOutputDTO;
 import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
+import com.labmanagement.warehouse.dto.UserOutputDTO;
 import com.labmanagement.warehouse.interfaces.ConfigInterface;
 import com.labmanagement.warehouse.model.Config;
 import com.labmanagement.warehouse.repository.ConfigRepository;
 import com.labmanagement.warehouse.util.ErrorHandler;
+import com.labmanagement.warehouse.util.InstrumentValidationException;
+
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -25,15 +35,41 @@ private static final String NAME_REQUIRED_ERROR = "Config name is required.";
 private static final String DESCRIPTION_REQUIRED_ERROR = "Config description is required.";
 private static final String VALUE_REQUIRED_ERROR = "Config value is required.";
 private static final String NAME_DUPLICATE_ERROR = "Config name's already existed.";
+private static final String USER_REQUIRED_ERROR = "Authenticated user ID is required";
+private static final String DEFAULT_SORT_BY = "createdAt";
+private static final String DEFAULT_SORT_DIRECTION = "desc";
 
 
-    private final ConfigRepository configRepository;
 
-    public ConfigService(ConfigRepository configRepository) {
-        this.configRepository = configRepository;
+@Autowired
+private ConfigRepository configRepository;
+
+@Autowired
+private IamClient iamClient;
+
+
+
+        private UserOutputDTO fetchUserDetails(String userId) {
+    if (StringUtils.hasText(userId)) {
+        try {
+            return iamClient.getUserById(userId); 
+        } catch (RuntimeException e) {
+            System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
+        }
+    }
+    return null;
+}
+    private String getAuthenticatedUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            return auth.getPrincipal().toString();
+        }
+        return null;
     }
 
         private ConfigOutputDTO mapToDTO(Config config) {
+    UserOutputDTO createdByDetails = fetchUserDetails(config.getCreatedBy());
+    UserOutputDTO updatedByDetails = fetchUserDetails(config.getUpdatedBy());
         return ConfigOutputDTO.builder()
                 .id(config.getId())
                 .configCode(config.getConfigCode())
@@ -42,8 +78,8 @@ private static final String NAME_DUPLICATE_ERROR = "Config name's already existe
                 .value(config.getValue())
                 .createdAt(config.getCreatedAt())
                 .updatedAt(config.getUpdatedAt())
-                .createdBy(config.getCreatedBy())
-                .updatedBy(config.getUpdatedBy())
+                .createdBy(createdByDetails)
+                .updatedBy(updatedByDetails)
                 .build();
     }
 
@@ -58,17 +94,18 @@ errors.put("name", NAME_REQUIRED_ERROR);
    if(!StringUtils.hasText(data.getValue())){
     errors.put("value", VALUE_REQUIRED_ERROR);
    }
+           String name = data.getName().trim();
+           Optional<Config> duplicate = configRepository.findByNameAndIsDeletedFalse(name);
+        if(duplicate.isPresent()){
+            errors.put("name", NAME_DUPLICATE_ERROR);
+        }
     }
 
     
 
 
     private String generateConfigCode() {
-        // Uses the total count (including soft-deleted records) to generate the next number.
-        // This ensures the code is unique and gaps are preserved.
         long count = configRepository.count() + 1;
-        
-        // The code will naturally expand past CON-9999
         return String.format("CON-%04d", count);
     }
 
@@ -81,28 +118,28 @@ errors.put("name", NAME_REQUIRED_ERROR);
         
         validateConfigCreation(input, errors);
 
-        String name = input.getName().trim();
-        String createdBy = "null";
-        String updatedBy = "null";
+
+        String userId = getAuthenticatedUser();
+        if (!StringUtils.hasText(userId)) {
+            throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+        }
+
         String description = input.getDescription().trim();
         String value = input.getValue().trim();
-        Optional<Config> duplicate = configRepository.findByNameAndIsDeletedFalse(name);
-        if(duplicate.isPresent()){
-            errors.put("name", NAME_DUPLICATE_ERROR);
-        }
+
         if (!errors.isEmpty()) {
         throw new ConfigValidationException("Validation failed", errors);
       }
 
 
         Config newConfig = Config.builder()
-        .name(name)
+        .name(input.getName())
         .description(description)
         .value(value)
         .isDeleted(false)
         .configCode(generateConfigCode())
-        .createdBy(createdBy)
-        .updatedBy(updatedBy)
+        .createdBy(userId)
+        .updatedBy(userId)
         .build();
         Config saved = configRepository.save(newConfig);
         return mapToDTO(saved);
@@ -111,13 +148,31 @@ errors.put("name", NAME_REQUIRED_ERROR);
     // -----------------------------
     // Get all configurations (Non-deleted only)
     // -----------------------------
-    public List<ConfigOutputDTO> getAllConfigs() {
-        // Only finds non-deleted configurations (Requires findAllByIsDeletedFalseOrderByCreatedAtDesc in Repository)
-        return configRepository.findAllByIsDeletedFalseOrderByCreatedAtDesc() 
-                .stream()
-                .map(this::mapToDTO)
-                .collect(Collectors.toList());
+    public Page<ConfigOutputDTO> getAllConfigs() {
+    return searchAndSortConfigs(null, DEFAULT_SORT_BY, DEFAULT_SORT_DIRECTION, 0, 10);
     }
+
+    public Page<ConfigOutputDTO> searchAndSortConfigs(String searchTerm, String sortBy, String sortDirection, int page, int size) {
+    
+    // --- 1. Configure Sorting ---
+    String sortField = StringUtils.hasText(sortBy) ? sortBy : DEFAULT_SORT_BY;
+    Sort.Direction direction = DEFAULT_SORT_DIRECTION.equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
+    Sort sort = Sort.by(direction, sortField);
+
+    var pageable = org.springframework.data.domain.PageRequest.of(page, size, sort);
+
+    Page<Config> configPage;
+
+    if (StringUtils.hasText(searchTerm)) {
+        String searchParam = searchTerm.trim();
+        configPage = configRepository.searchActiveConfig(searchParam, pageable);
+    } else {
+        configPage = configRepository.findByIsDeletedFalse(pageable);
+    }
+
+    // --- 3. Convert to DTO and Return ---
+    return configPage.map(this::mapToDTO);
+}
 
     // -----------------------------
     // Get one configuration by ID (Non-deleted only)
@@ -161,6 +216,10 @@ errors.put("name", NAME_REQUIRED_ERROR);
         Map<String,String> errors = new HashMap<>();
 
         String originalName = existing.getName();
+        String userId = getAuthenticatedUser(); 
+        if (!StringUtils.hasText(userId)) {
+            throw new ConfigValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
+        }
 
         String newName = input.getName();
         String newDescription = input.getDescription();
@@ -201,7 +260,7 @@ if(duplicate.isPresent()){
  if(!errors.isEmpty()){
     throw new ConfigValidationException("Validation failed", errors);
  }
-
+        existing.setUpdatedBy(userId);
         Config updated = configRepository.save(existing);
         return mapToDTO(updated);
     }

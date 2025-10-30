@@ -9,6 +9,7 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDate;
 import java.util.Date;
 
+
 /**
  * DTO for displaying an immutable reagent supply history record to the client.
  */
@@ -23,7 +24,7 @@ public class ReagentSupplyOutputDTO {
     private String id;
 
     @Schema(description = "ID of the reagent record in the Instrument Service.", example = "651234abcd1234abcd5678ef")
-    private String ReagentId;
+    private String reagentId;
     
     @Schema(description = "Auto-generated unique reagent code from Instrument Service.", example = "REA-0042")
     private String reagentCode;
@@ -67,9 +68,9 @@ public class ReagentSupplyOutputDTO {
     @Schema(description = "Date and time the receipt was logged.")
     private Date receiptDate;
     
-    @Schema(description = "ID of the user who received and logged the shipment.", example = "US-123")
-    private String receivedByUserId; 
-    
+    @Schema(description = "ID of the user who received and logged the shipment.")
+    private UserOutputDTO receivedByUserId; 
+
     @Schema(description = "Initial physical storage location.", example = "Refrigerator A")
     private String initialStorageLocation;
     
@@ -78,4 +79,7 @@ public class ReagentSupplyOutputDTO {
 
     @Schema(description = "ID of the vendor record in the Instrument Service.", example = "771234abcd1234abcd5678ef")
     private String vendorId;
+
+    @Schema(description = "User who created the instrument", example = "admin")
+    private UserOutputDTO createdBy;
 }

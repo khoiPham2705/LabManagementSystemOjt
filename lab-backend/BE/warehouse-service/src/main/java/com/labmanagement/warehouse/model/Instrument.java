@@ -53,7 +53,10 @@ public class Instrument {
     @Transient 
     private List<Object> configurationsDetails;
 
-
+    @Transient
+    private Object createdByUser; 
+    @Transient
+    private Object updatedByUser;
 
 
     // -----------------------------
@@ -74,5 +77,15 @@ public class Instrument {
 
         private Date time;
 
+        @Transient
+        private Object userDetails;
+
+         public ModeChange(String previous, String newMode, String reason, String user, Date time) {
+        this.previous = previous;
+        this.newMode = newMode;
+        this.reason = reason;
+        this.user = user;
+        this.time = time;
+    }
     }
 }

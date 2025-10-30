@@ -1,8 +1,10 @@
 package com.labmanagement.instrument.service;
 
+import com.labmanagement.instrument.client.IamClient;
 import com.labmanagement.instrument.dto.ReagentInputDTO;
 import com.labmanagement.instrument.dto.ReagentOutputDTO;
 import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
+import com.labmanagement.instrument.dto.UserOutputDTO;
 import com.labmanagement.instrument.dto.VendorOutputDTO;
 import com.labmanagement.instrument.interfaces.ReagentInterface;
 import com.labmanagement.instrument.model.Reagent;
@@ -14,6 +16,10 @@ import com.labmanagement.instrument.util.ReagentValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter; 
@@ -46,6 +52,10 @@ private static final String MANUFACTURER_REQUIRED_ERROR = "Manufacturer is requi
 private static final String EXPIRATION_REQUIRED_ERROR = "Expiration date is required";
 private static final String NAME_DUPLICATE_ERROR = "Name already exists with this Lot Number";
 private static final String LOT_NUMBER_DUPLICATE_ERROR = "Lot number already exists with this Name";
+private static final String USER_REQUIRED_ERROR = "Authenticated user ID is required";
+
+private static final String DEFAULT_SORT_BY = "createdAt";
+private static final String DEFAULT_SORT_DIRECTION = "desc";
 
 
 @Autowired
@@ -54,7 +64,26 @@ private ReagentRepository reagentRepository;
 @Autowired
 private VendorRepository vendorRepository;
 
+@Autowired
+private IamClient iamClient;
 
+        private UserOutputDTO fetchUserDetails(String userId) {
+    if (StringUtils.hasText(userId)) {
+        try {
+            return iamClient.getUserById(userId); 
+        } catch (RuntimeException e) {
+            System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
+        }
+    }
+    return null;
+}
+    private String getAuthenticatedUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            return auth.getPrincipal().toString();
+        }
+        return null;
+    }
 
 // --- Helper Methods ---
 
@@ -98,6 +127,8 @@ if (reagent.getExpirationDate() != null) {
 // Converts LocalDate back to the required String format (YYYY-MM-DD)
 expirationDateString = reagent.getExpirationDate().format(DATE_FORMATTER);
 }
+    UserOutputDTO createdByDetails = fetchUserDetails(reagent.getCreatedBy());
+    UserOutputDTO updatedByDetails = fetchUserDetails(reagent.getUpdatedBy());
 
 return ReagentOutputDTO.builder()
 .id(reagent.getId())
@@ -112,8 +143,8 @@ return ReagentOutputDTO.builder()
 .reagentCode(reagent.getReagentCode()) 
 .createdAt(reagent.getCreatedAt())
 .updatedAt(reagent.getUpdatedAt())
-.createdBy(reagent.getCreatedBy())
-.updatedBy(reagent.getUpdatedBy())
+.createdBy(createdByDetails)
+.updatedBy(updatedByDetails)
 .build();
 }
 
@@ -184,6 +215,7 @@ errors.put("vendorId", VENDOR_ID_REQUIRED_ERROR);
 
 // --- Pattern Validation (Common) ---
 // Only run pattern checks if the required field check didn't already fail and if the field has text
+
 if (!errors.containsKey("catalogNumber")) {
 validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_ERROR, errors);
 }
@@ -191,6 +223,17 @@ if (!errors.containsKey("lotNumber")) {
 validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
 }
 
+String name = data.getName().trim();
+String lotNumber = StringUtils.hasText(data.getLotNumber()) ? data.getLotNumber().trim() : null;
+Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIsDeletedFalse(
+name, 
+lotNumber
+);
+
+if (duplicate.isPresent()) {
+errors.put("name", NAME_DUPLICATE_ERROR);
+errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
+}
 
 }
 
@@ -228,46 +271,35 @@ errors.put(fieldName, errorMessage);
 public ReagentOutputDTO createReagent(ReagentInputDTO data) {
 Map<String, String> errors = new HashMap<>();
 
+        String userId = getAuthenticatedUser();
+        if (!StringUtils.hasText(userId)) {
+            throw new ReagentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+        }
 // 1. Parse and Validate Date
 LocalDate expirationDate = parseAndValidateExpirationDate(data.getExpirationDate(), errors, true);
 
 // 2. Perform Other Manual Validation
 validateReagentCreation(data, expirationDate, errors);
 
-// Normalize Name and Lot Number for uniqueness check and saving
-String name = data.getName().trim();
-String lotNumber = StringUtils.hasText(data.getLotNumber()) ? data.getLotNumber().trim() : null;
 
-// 3. Check for Duplicates
-Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIsDeletedFalse(
-name, 
-lotNumber
-);
-
-if (duplicate.isPresent()) {
-errors.put("name", NAME_DUPLICATE_ERROR);
-errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
-}
 
 if (!errors.isEmpty()) {
 throw new ReagentValidationException("Validation failed", errors);
 }
-String createdBy = "null";
-String updatedBy = "null";
 
 // 4. Create Entity and Save
 Reagent newReagent = Reagent.builder()
-.name(name)
+.name(data.getName())
 .description(data.getDescription().trim())
 .catalogNumber(StringUtils.hasText(data.getCatalogNumber()) ? data.getCatalogNumber().trim() : null)
 .manufacturer(data.getManufacturer().trim())
 .vendorId(data.getVendorId())
-.lotNumber(lotNumber)
+.lotNumber(data.getLotNumber())
 .expirationDate(expirationDate) 
 .reagentCode(generateReagentCode()) 
 .isDeleted(false)
-.createdBy(createdBy)
-.updatedBy(updatedBy)
+.createdBy(userId)
+.updatedBy(userId)
 .build();
 
 Reagent savedReagent = reagentRepository.save(newReagent);
@@ -278,12 +310,31 @@ return toDTO(savedReagent);
 * Get all active (not deleted) reagents.
 */
 @Override
-public List<ReagentOutputDTO> getAllReagents() {
-// Uses findByIsDeletedFalseOrderByCreatedAtDesc from repository
-List<Reagent> reagents = reagentRepository.findByIsDeletedFalseOrderByCreatedAtDesc();
-return reagents.stream()
-.map(this::toDTO)
-.collect(Collectors.toList());
+public Page<ReagentOutputDTO> getAllReagents() {
+    // Default page = 0, size = 10 (you can change this default)
+    return searchAndSortReagents(null, DEFAULT_SORT_BY, DEFAULT_SORT_DIRECTION, 0, 10);
+}
+
+public Page<ReagentOutputDTO> searchAndSortReagents(String searchTerm, String sortBy, String sortDirection, int page, int size) {
+    
+    // --- 1. Configure Sorting ---
+    String sortField = StringUtils.hasText(sortBy) ? sortBy : DEFAULT_SORT_BY;
+    Sort.Direction direction = DEFAULT_SORT_DIRECTION.equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
+    Sort sort = Sort.by(direction, sortField);
+
+    var pageable = org.springframework.data.domain.PageRequest.of(page, size, sort);
+
+    Page<Reagent> reagentPage;
+
+    if (StringUtils.hasText(searchTerm)) {
+        String searchParam = searchTerm.trim();
+        reagentPage = reagentRepository.searchActiveReagents(searchParam, pageable);
+    } else {
+        reagentPage = reagentRepository.findByIsDeletedFalse(pageable);
+    }
+
+    // --- 3. Convert to DTO and Return ---
+    return reagentPage.map(this::toDTO);
 }
 
 /**
@@ -320,6 +371,10 @@ Optional<Reagent> optionalReagent = reagentRepository.findByIdAndIsDeletedFalse(
 if (optionalReagent.isEmpty()) return null;
 
 Map<String, String> errors = new HashMap<>();
+        String userId = getAuthenticatedUser();
+        if (!StringUtils.hasText(userId)) {
+            throw new ReagentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+        }
 Reagent reagent = optionalReagent.get();
 
 // Store original values before potentially applying updates for duplicate check later
@@ -369,7 +424,6 @@ boolean nameChanged = !Optional.ofNullable(originalName).orElse("").equals(Optio
 boolean lotChanged = !Optional.ofNullable(originalLotNumber).orElse("").equals(Optional.ofNullable(currentLotNumber).orElse(""));
 
 if (nameChanged || lotChanged) {
- // Uses findByNameAndLotNumberAndIdNotAndIsDeletedFalse from repository
 Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIdNotAndIsDeletedFalse(
 currentName, 
 currentLotNumber, 
@@ -388,6 +442,7 @@ throw new ReagentValidationException("Validation failed", errors);
 }
 
 // 6. Save the entity
+reagent.setUpdatedBy(userId);
 Reagent updatedReagent = reagentRepository.save(reagent);
 return toDTO(updatedReagent);
 }

@@ -6,12 +6,14 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.iam.dto.request.CreateRoleRequest;
 import com.example.iam.dto.request.RoleQueryFilter;
+import com.example.iam.dto.request.UpdateRoleRequest;
 import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.PageResponse;
 import com.example.iam.dto.response.RoleDTO;
@@ -275,5 +277,160 @@ public class RoleController {
         RoleDTO createdRole = roleService.createRole(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(201, "Role created successfully", createdRole));
+    }
+    
+    /**
+     * Update an existing role
+     * Required: Authentication + ROLE_UPDATE privilege
+     */
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_UPDATE')")
+    @Operation(
+        summary = "Update an existing role",
+        description = """
+            Update role information. All fields are required.
+            - Role name and code must remain unique
+            - Default roles (isDefault = true) cannot be modified
+            - All privileges must be provided (replaces existing privileges)
+            - Requires ROLE_UPDATE privilege
+            """,
+        requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "Role update request (all fields required)",
+            required = true,
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = UpdateRoleRequest.class),
+                examples = @ExampleObject(
+                    name = "Update Lab Manager Role",
+                    value = """
+                        {
+                          "roleName": "Senior Laboratory Manager",
+                          "roleCode": "ROLE_LAB_MANAGER",
+                          "description": "Senior manager with full access to laboratory operations",
+                          "privilegeIds": [
+                            "507f1f77bcf86cd799439012",
+                            "507f1f77bcf86cd799439013",
+                            "507f1f77bcf86cd799439014"
+                          ]
+                        }
+                        """
+                )
+            )
+        )
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Role updated successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = ApiResponse.class),
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 200,
+                          "message": "Role updated successfully",
+                          "data": {
+                            "id": "507f1f77bcf86cd799439011",
+                            "roleName": "Senior Laboratory Manager",
+                            "roleCode": "ROLE_LAB_MANAGER",
+                            "description": "Senior manager with full access to laboratory operations",
+                            "isDefault": false,
+                            "privileges": [
+                              {
+                                "id": "507f1f77bcf86cd799439012",
+                                "privilegeName": "User View",
+                                "privilegeCode": "USER_VIEW",
+                                "privilegeDescription": "View user information"
+                              },
+                              {
+                                "id": "507f1f77bcf86cd799439013",
+                                "privilegeName": "Role View",
+                                "privilegeCode": "ROLE_VIEW",
+                                "privilegeDescription": "View role information"
+                              }
+                            ],
+                            "createdAt": "2025-10-15T10:30:00",
+                            "updatedAt": "2025-10-28T14:25:00"
+                          }
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Validation failed - Invalid input data",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 400,
+                          "message": "Validation failed",
+                          "data": {
+                            "roleName": "Role name must be at least 3 characters",
+                            "roleCode": "Role code must contain only uppercase letters and underscores",
+                            "privilegeIds": "Invalid privilege ID format"
+                          }
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Cannot modify default role",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 403,
+                          "message": "Cannot modify default role",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "Role not found",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 404,
+                          "message": "Role not found",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "409",
+            description = "Duplicate role name or code",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 409,
+                          "message": "Role name already exists",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<RoleDTO>> updateRole(
+            @PathVariable String id,
+            @Valid @RequestBody UpdateRoleRequest request) {
+        RoleDTO updatedRole = roleService.updateRole(id, request);
+        return ResponseEntity.ok(ApiResponse.success(200, "Role updated successfully", updatedRole));
     }
 }

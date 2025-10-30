@@ -1,6 +1,5 @@
 package com.labmanagement.warehouse.controller;
 
-import com.labmanagement.warehouse.dto.ReagentSupplyFilterDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
 import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
 import com.labmanagement.warehouse.interfaces.ReagentSupplyInterface;
@@ -8,15 +7,19 @@ import com.labmanagement.warehouse.util.ReagentSupplyValidationException;
 import com.labmanagement.warehouse.util.NoMatchingReagentSupplyException;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 
@@ -28,6 +31,13 @@ import java.util.Map;
 @RequestMapping("/reagents/supply")
 @RequiredArgsConstructor
 @Tag(name = "Reagent Supply History", description = "Manage vendor reagent supply history in Warehouse Service")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class ReagentSupplyController {
 
     private final ReagentSupplyInterface reagentSupplyService;
@@ -85,39 +95,33 @@ public class ReagentSupplyController {
         }
     }
 
-    /**
-     * Retrieves ALL reagent supply history records.
-     */
-    @GetMapping("/all")
-    @Operation(summary = "Retrieve all reagent supply history",
-               description = "Fetches all reagent supply history records without filters.")
-    public ResponseEntity<List<ReagentSupplyOutputDTO>> getAllSupplyHistory() {
+ @GetMapping // Maps to /reagents/supply
+    @Operation(summary = "Search, filter, sort, and paginate reagent supply history",
+                description = "Fetches a page of reagent supply records matching filter criteria.")
+    public ResponseEntity<Map<String, Object>> getSupplyHistory(
+                @RequestParam(required = false) String searchTerm,
+                @RequestParam(defaultValue = "0") int page,
+                @RequestParam(defaultValue = "10") int size,
+                @RequestParam(defaultValue = "receiptDate") String sortBy,
+                @RequestParam(defaultValue = "desc") String sortDirection) {
+        
+        // 1. Call the service method
+        Page<ReagentSupplyOutputDTO> resultPage = reagentSupplyService.getSupplyHistory(
+            searchTerm, page, size, sortBy, sortDirection
+        );
 
-        // Create an empty filter DTO to fetch all
-        ReagentSupplyFilterDTO emptyFilter = new ReagentSupplyFilterDTO();
-        List<ReagentSupplyOutputDTO> history = reagentSupplyService.getSupplyHistory(emptyFilter);
-        return ResponseEntity.ok(history);
+        // 2. Structure the Page object into a simple Map for the API response
+        Map<String, Object> response = Map.of(
+            "content", resultPage.getContent(),
+            "page", resultPage.getNumber(),
+            "size", resultPage.getSize(),
+            "totalElements", resultPage.getTotalElements(),
+            "totalPages", resultPage.getTotalPages(),
+            "last", resultPage.isLast()
+        );
+
+        return ResponseEntity.ok(response);
     }
-
-    /**
-     * Retrieves reagent supply history with filters.
-     * Supports filtering by reagent ID, vendor name, and date range.
-     */
-    @GetMapping("/filter")
-    @Operation(summary = "Retrieve filtered reagent supply history",
-               description = "Fetches reagent supply history records matching filter criteria.")
-    public ResponseEntity<List<ReagentSupplyOutputDTO>> getFilteredSupplyHistory(
-            @ModelAttribute ReagentSupplyFilterDTO filterDTO) {
-        try{
-        List<ReagentSupplyOutputDTO> filteredHistory = reagentSupplyService.getSupplyHistory(filterDTO);
-        return ResponseEntity.ok(filteredHistory);
-        }catch(NoMatchingReagentSupplyException e){
-          throw e;
-        }catch(ReagentSupplyValidationException e){
-        throw e;
-        }
-    }
-
     /**
      * Retrieves a single reagent supply history record by its ID.
      */

@@ -44,6 +44,7 @@ public class Config {
 
     private String updatedBy;
 
+
     @Builder.Default
     private boolean isDeleted = false; 
  

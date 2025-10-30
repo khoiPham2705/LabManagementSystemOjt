@@ -10,15 +10,19 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme; 
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 
-import java.util.List;
+
 import java.util.Map; 
 
 
@@ -26,7 +30,15 @@ import java.util.Map;
 @RequestMapping("/instruments")
 @Tag(name = "Instruments", description = "CRUD operations for laboratory instruments")
 @RequiredArgsConstructor
+@SecurityScheme(
+    name = "bearerAuth", // The name used in @SecurityRequirement later
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class InstrumentController {
+
 
     private final InstrumentService instrumentService;
     private static record StructuredErrorResponse(String message, Map<String, String> errors) {} 
@@ -138,9 +150,40 @@ public class InstrumentController {
         )
     })
     @GetMapping
-    public ResponseEntity<List<InstrumentOutputDTO>> getAllInstruments() {
-        List<InstrumentOutputDTO> instruments = instrumentService.getAllInstruments();
-        return ResponseEntity.ok(instruments);
+    public ResponseEntity<?> getAllInstruments(
+        @RequestParam(required = false) String searchTerm,
+    @RequestParam(defaultValue = "0") int page,
+    @RequestParam(defaultValue = "10") int size,
+    @RequestParam(defaultValue = "createdAt") String sortBy,
+    @RequestParam(defaultValue = "desc") String sortDirection
+    ) {
+try {
+        Page<InstrumentOutputDTO> result = instrumentService.searchAndSortInstruments(
+            searchTerm, sortBy, sortDirection, page, size
+        );
+
+        // --- Package the results with pagination metadata ---
+        // Note: Using Map.of() provides the structured response needed for pagination
+        Map<String, Object> response = Map.of(
+            "content", result.getContent(),
+            "page", result.getNumber(),
+            "size", result.getSize(),
+            "totalElements", result.getTotalElements(),
+            "totalPages", result.getTotalPages(),
+            "first", result.isFirst(),
+            "last", result.isLast(),
+            "hasNext", result.hasNext(),
+            "hasPrevious", result.hasPrevious()
+        );
+        
+        return ResponseEntity.ok(response);
+    } catch (IllegalArgumentException e) {
+        // Assuming you have an ErrorResponse record/class defined
+        return ResponseEntity.badRequest().body(error(e.getMessage())); 
+    } catch (Exception e) {
+        // Assuming you have an ErrorResponse record/class defined
+        return ResponseEntity.internalServerError().body(error("Failed to search instruments: " + e.getMessage()));
+    }
     }
 
     //UPDATE
@@ -207,7 +250,7 @@ public class InstrumentController {
     @PostMapping("/{id}/change-mode")
     public ResponseEntity<?> changeMode(@PathVariable String id, @RequestBody ModeChangeRequest request) {
         try {
-            InstrumentOutputDTO updated = instrumentService.changeInstrumentMode(id, request.mode, request.reason, request.userId);
+            InstrumentOutputDTO updated = instrumentService.changeInstrumentMode(id, request.mode, request.reason);
             if (updated == null) {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error("Instrument not found"));
             }
