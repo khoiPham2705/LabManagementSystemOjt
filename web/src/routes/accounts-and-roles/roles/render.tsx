@@ -1,12 +1,12 @@
-import { SearchInput } from "@components/search";
+import { useState } from "react";
 
+import { SearchInput } from "@components/search";
 import RoleItem from "@components/roles/role-item";
 import RoleDetails from "@components/roles/role-details";
 
 import { useRouteData } from "@utils/routes";
 
 import type { T_RoleBasic } from "@services/data/iam/type";
-import { useState } from "react";
 
 export default function RolesRender() {
   const { data } = useRouteData<T_RoleBasic[]>();
@@ -21,7 +21,7 @@ export default function RolesRender() {
       <div className="h-full max-w-140 w-4/10 *:my-4 pl-4 pr-2 overflow-y-auto overflow-x-hidden">
         <SearchInput
           placeholder={`Search in ${data.length} roles`}
-          className="sticky top-4"
+          className="sticky top-4 bg-base-100"
         />
 
         {data.map((role) => {

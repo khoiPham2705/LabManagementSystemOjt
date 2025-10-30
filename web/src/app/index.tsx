@@ -1,5 +1,5 @@
 import { AlertBannersDisplay } from "@components/alert-banner";
-import AuthorizationPanel from "@layouts/app/auth/auth-panel";
+import AuthPanel from "@layouts/app/auth/auth-panel";
 
 import MainPanel from "@layouts/app/main/main-panel";
 import SidePanel from "@layouts/app/main/side-panel";
@@ -63,7 +63,7 @@ function App() {
   switch (state) {
     case "NO_AUTH":
     case "AUTH_EXPIRED":
-      return <AuthorizationPanel />;
+      return <AuthPanel />;
 
     case "SIGNED_IN":
       return (

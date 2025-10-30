@@ -1,4 +1,4 @@
-import useCreateUserForm from "./use-create-user-form";
 import useForm from "./use-form";
+import { useCreateUserForm, useEditUserForm } from "./use-user-form";
 
-export { useCreateUserForm, useForm };
+export { useForm, useCreateUserForm, useEditUserForm };

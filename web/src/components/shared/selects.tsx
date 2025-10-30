@@ -12,6 +12,7 @@ type T_SelectOptions = {
   state?: [string, (c: string) => void];
   className?: string;
   error?: string;
+  value?: string;
 
   onValue?: (value: string) => void;
 };
@@ -19,9 +20,17 @@ type T_SelectOptions = {
 const DEF_SEL_VAL = "";
 
 export function Select(props: T_SelectOptions) {
-  const { options = [], disableSearch, label, className = "", onValue, error } = props;
+  const {
+    options = [],
+    disableSearch,
+    label,
+    className = "",
+    value,
+    onValue,
+    error,
+  } = props;
 
-  const [__value, __setValue] = props.state ?? useState(DEF_SEL_VAL);
+  const [__value, __setValue] = props.state ?? useState(value ?? DEF_SEL_VAL);
   const [query, setQuery] = useState("");
 
   useEffect(() => {

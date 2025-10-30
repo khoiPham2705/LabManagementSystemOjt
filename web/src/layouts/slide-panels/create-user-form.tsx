@@ -1,39 +1,36 @@
 import { useEffect, useState } from "react";
-import { AxiosError } from "axios";
 
 import SlidePanelHeader from "@components/slide-panels/sp-header";
 
-import { useToaster } from "@components/toaster";
 import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
 import { Input } from "@components/shared/inputs";
 import { Icon } from "@components/icons/google";
+import { useToaster } from "@components/toaster";
 
 import { useAppData } from "@services/data/context";
+import type { T_RoleBasic } from "@services/data/iam/type";
 
 import { useCreateUserForm } from "@hooks/forms";
 
 import { getResError, parseErrorMessage } from "@utils/parsers";
-import { useSlidePanel } from "@utils/slide-panel/context";
+import { useSlidePanel } from "@utils/slide-panel";
 import { useRouteData } from "@utils/routes";
 
-import type { T_RoleDetails } from "@services/data/iam/type";
-
-export default function CreateUserPanel() {
+export default function CreateUserForm() {
+  const { auth } = useAppData();
+  const toaster = useToaster();
   const panel = useSlidePanel();
   const data = useRouteData();
 
-  const toaster = useToaster();
-  const { auth } = useAppData();
-
-  const [roles, setRoles] = useState<T_RoleDetails[]>([]);
+  const [roles, setRoles] = useState<T_RoleBasic[]>([]);
 
   const form = useCreateUserForm({
     async handleSubmit(value) {
       try {
         await auth.createUser(value);
 
-        toaster.success("Create user successfully!");
+        toaster.success("User create successfully!");
         panel.close();
 
         // Reloading panel (w/ reload tag)
@@ -128,7 +125,7 @@ export default function CreateUserPanel() {
         <Select
           {...form.register("role")}
           label="User Role"
-          options={roles.map((r) => ({ value: r._id, name: r.roleName }))}
+          options={roles.map((r) => ({ value: r.id, name: r.name }))}
         />
 
         <Input

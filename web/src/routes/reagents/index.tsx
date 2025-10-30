@@ -7,7 +7,9 @@ export default function ReagentsRouteItem() {
   const { instrument } = useAppData();
 
   async function loader() {
-    return await instrument.getAllAgents();
+    const search = new URLSearchParams(location.search);
+    const query = search.get("query") ?? "";
+    return await instrument.getAllAgents(query);
   }
 
   return (

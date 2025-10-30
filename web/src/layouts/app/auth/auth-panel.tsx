@@ -1,12 +1,24 @@
+import { useEffect, useState } from "react";
+import { Navigate, Route, Routes } from "react-router";
+
 import LoginFormPanel from "@components/panels/auth/login-form";
 import BrandingColumn from "@components/panels/auth/branding-column";
 import ToggleTheme from "@components/panels/auth/theme-toggle";
-import { useAppData } from "@services/data/context";
-import { useEffect, useState } from "react";
 import { useAlertBanner } from "@components/alert-banner/context";
+
+import { useAppData } from "@services/data/context";
 import type { T_ServiceStatus } from "@services/data/type";
 
 export default function AuthorizationPanel() {
+  return (
+    <Routes>
+      <Route path="/" element={<AuthPanel />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+function AuthPanel() {
   const abanner = useAlertBanner();
   const { auth } = useAppData();
 

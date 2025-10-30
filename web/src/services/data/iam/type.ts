@@ -1,3 +1,4 @@
+import type { StatusableService } from "@services/utils";
 import type { T_Subscription } from "../type";
 
 export type T_Privilege = {
@@ -56,7 +57,7 @@ export type T_AuthState =
 
 export type T_SessionDetails = {};
 
-export type T_CreateUserProps = {
+export type T_EditUserProps = {
   fullName: string;
   dateOfBirth: string;
   gender: string;
@@ -67,7 +68,23 @@ export type T_CreateUserProps = {
   address: string;
 
   email: string;
+  roleId: string;
+
+  id: string;
+};
+
+export type T_CreateUserProps = {
   password: string;
+  fullName: string;
+  dateOfBirth: string;
+  gender: string;
+
+  identifyNumber: string;
+  phoneNumber: string;
+
+  address: string;
+
+  email: string;
   role: string;
 };
 
@@ -96,7 +113,7 @@ export type T_UserQueryProps = {
   query: string;
 };
 
-export interface I_IAMProvider {
+export interface I_IAMProvider extends StatusableService {
   login(email: string, password: string): Promise<T_UserBasic>;
   logout(): Promise<void>;
 
@@ -112,7 +129,8 @@ export interface I_IAMProvider {
   onAuthStateChange(callback: (state: T_AuthState) => void): T_Subscription;
 
   createUser(props: T_CreateUserProps): Promise<{ message: string }>;
+  editUser(props: T_EditUserProps): Promise<{ message: string }>;
 
   getAllUsers(props?: T_UserQueryProps): Promise<T_Page<T_UserDetails>>;
-  getAllRoles(): Promise<T_RoleDetails[]>;
+  getAllRoles(): Promise<T_RoleBasic[]>;
 }
