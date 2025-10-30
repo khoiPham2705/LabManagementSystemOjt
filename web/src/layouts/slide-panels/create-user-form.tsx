@@ -23,8 +23,6 @@ export default function CreateUserForm() {
   const panel = useSlidePanel();
   const data = useRouteData();
 
-  const [roles, setRoles] = useState<T_RoleBasic[]>([]);
-
   const form = useCreateUserForm({
     async handleSubmit(value) {
       try {
@@ -47,6 +45,8 @@ export default function CreateUserForm() {
       }
     },
   });
+
+  const [roles, setRoles] = useState<T_RoleBasic[]>([]);
 
   useEffect(() => {
     auth.getAllRoles().then((roles) => {

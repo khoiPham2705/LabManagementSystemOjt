@@ -18,6 +18,14 @@ export type T_ReagentProps = {
   manufacturer: string;
   lotNumber: string;
   expirationDate: string;
+  vendorId: string;
+};
+
+export type T_VendorInfo = {
+  id: string;
+  vendorCode: string;
+  vendorName: string;
+  contact: string;
 };
 
 type T_Message = {
@@ -27,4 +35,6 @@ type T_Message = {
 export interface I_InstrumentProvider {
   getAllAgents(query?: string): Promise<T_ReagentInfo[]>;
   createReagent(props: T_ReagentProps): Promise<T_Message>;
+
+  getAllVendors(): Promise<T_VendorInfo[]>;
 }

@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import SlidePanelHeader from "@components/slide-panels/sp-header";
 import { Button } from "@components/shared/buttons";
 import { Input } from "@components/shared/inputs";
@@ -12,12 +14,25 @@ import { getResError, parseErrorMessage } from "@utils/parsers";
 import { useSlidePanel } from "@utils/slide-panel";
 import { useRouteData } from "@utils/routes";
 
+import type { T_VendorInfo } from "@services/data/reagents/type";
+import { Select } from "@components/shared/selects";
+
 export default function CreateReagents() {
   const { instrument } = useAppData();
 
   const toaster = useToaster();
   const panel = useSlidePanel();
   const data = useRouteData();
+
+  const [vendors, setVendors] = useState<T_VendorInfo[]>([]);
+
+  useEffect(() => {
+    instrument.getAllVendors().then((res) => {
+      setVendors(res);
+    });
+
+    return () => {};
+  }, []);
 
   const form = useCreateReagent({
     async handleSubmit(value) {
@@ -80,6 +95,12 @@ export default function CreateReagents() {
         />
 
         <Input label="Exiration Date" type="date" {...form.register("expirationDate")} />
+
+        <Select
+          {...form.register("vendorId")}
+          label="Vendor"
+          options={vendors.map((v) => ({ value: v.id, name: v.vendorName }))}
+        />
       </div>
 
       <div className="mt-8 p-8" style={{ gridColumn: "1 / -1" }}>

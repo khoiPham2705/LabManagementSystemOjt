@@ -157,6 +157,7 @@ export function useFormFields<T extends T_FieldValidData>(props: T_FormProps<T>)
                 onInput={onInput}
                 value={state.value}
                 disabled={loading}
+                placeholder={field.placeholder}
               />
             </div>
 

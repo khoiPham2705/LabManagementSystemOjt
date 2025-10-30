@@ -1,6 +1,6 @@
 import CreateReagents from "@layouts/slide-panels/create-reagents";
 
-import { FilterButton, SearchInput } from "@components/search";
+import { SearchInput } from "@components/search";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 

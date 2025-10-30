@@ -1,7 +1,6 @@
-import { useSearchParams } from "react-router";
+import { useState } from "react";
 
 import { Icon } from "@components/icons/google";
-import { useEffect, useState } from "react";
 
 type T_SearchInputProps = {
   onValue?: (v: string) => void;
@@ -13,25 +12,7 @@ type T_SearchInputProps = {
 export default function SearchInput(props: T_SearchInputProps) {
   const { placeholder = "Search", className, onValue, onSubmit } = props;
 
-  const [params, setSearchParams] = useSearchParams();
-  const query = params.get("query") ?? "";
-
   const [local, setLocal] = useState("");
-
-  useEffect(() => {
-    const opt = { replace: true };
-
-    if (!local) {
-      setSearchParams({}, opt);
-      return;
-    }
-
-    setSearchParams({ query: local }, opt);
-  }, [local]);
-
-  useEffect(() => {
-    setLocal(query);
-  }, []);
 
   function handleKey(e: React.KeyboardEvent) {
     if (e.key !== "Enter") return;
@@ -40,7 +21,6 @@ export default function SearchInput(props: T_SearchInputProps) {
 
   function handleInput(e: any) {
     const value = e.target.value;
-
     setLocal(value);
 
     if (onValue) {
@@ -50,7 +30,8 @@ export default function SearchInput(props: T_SearchInputProps) {
 
   function handleSubmit() {
     if (!onSubmit) return;
-    onSubmit(query);
+
+    onSubmit(local);
   }
 
   const clear = () => setLocal("");

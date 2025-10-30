@@ -1,4 +1,9 @@
-import type { I_InstrumentProvider, T_ReagentInfo, T_ReagentProps } from "./type";
+import type {
+  I_InstrumentProvider,
+  T_ReagentInfo,
+  T_ReagentProps,
+  T_VendorInfo,
+} from "./type";
 import { StatusableService } from "@services/utils";
 
 export default class InstrumentProvider
@@ -9,10 +14,18 @@ export default class InstrumentProvider
     super(serverOrigin);
   }
 
+  async getAllVendors(): Promise<T_VendorInfo[]> {
+    const res = await this.requester.get<T_VendorInfo[]>("/vendors");
+    return res.data;
+  }
+
   async getAllAgents(query?: string) {
-    const res = await this.requester.get<{ content: T_ReagentInfo[] }>("/reagents", {
-      params: { searchTerm: query ?? "" },
-    });
+    const res = await this.requester.get<{ content: T_ReagentInfo[] }>(
+      "/reagents?size=100",
+      {
+        params: { searchTerm: query ?? "" },
+      }
+    );
 
     return res.data.content;
   }
