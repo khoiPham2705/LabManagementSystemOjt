@@ -38,7 +38,7 @@ public class ReagentSupplyHistory {
     private String vendorName; 
     private String contact; 
     private Double quantityReceived;
-    private String unitOfMeasure; // e.g., "Box", "mL", "Kit"
+    private String unitOfMeasure; 
 
     // --- Receipt/Audit Details ---
     @CreatedDate

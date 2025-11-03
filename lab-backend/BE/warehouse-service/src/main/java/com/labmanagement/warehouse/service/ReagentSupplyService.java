@@ -45,7 +45,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
     private static final Pattern REAGENT_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
     private static final Pattern PO_NUMBER_PATTERN = Pattern.compile("^PO-\\d{4}-\\d{4}$");
-    private static final List<String> VALID_UNITS = List.of("Box", "Bottle", "mL", "Gram", "Kit", "Unit");
+    private static final List<String> VALID_UNITS = List.of("microliter, mililiter");
         private static final Pattern USER_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
 
     private static final String REAGENT_REQUIRED_ERROR = "Reagent's Id is required.";

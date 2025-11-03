@@ -24,18 +24,21 @@ public class ReagentUpdateInputDTO {
 
 
 
-    @Schema(description = "Catalog number provided by manufacturer", example = "CAT-0001")
-    private String catalogNumber;
+    @Schema(description = "Catalog number id", example = "651234abcd1234abcd5678f0")
+    private String catalogNumberId;
 
  
-    @Schema(description = "Manufacturer's name", example = "Roche")
-    private String manufacturer;
+    @Schema(description = "Manufacturer id", example = "651234abcd1234abcd5678f0")
+    private String manufacturerId;
 
   
-    @Schema(description = "Batch/lot number of reagent", example = "LOT-2025-01A")
-    private String lotNumber;
+    @Schema(description = "Batch/lot number id", example = "651234abcd1234abcd5678f0")
+    private String lotNumberId;
 
 
     @Schema(description = "Expiration date (YYYY-MM-DD)", example = "2025-10-05")
     private String expirationDate;
+
+    @Schema(description = "Vendor information", example = "651234abcd1234abcd5678f0")
+    private String vendorId;
 }
