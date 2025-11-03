@@ -8,5 +8,5 @@ import lombok.Data;
 @Builder
 public class ManufacturerOutputDTO {
     private String id;
-    private String name;
+    private String manufacturer;
 }

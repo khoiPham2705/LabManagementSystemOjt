@@ -23,7 +23,7 @@ public class Manufacturer {
     @Id
     private String id;
 
-    private String name;
+    private String manufacturer;
 
     @CreatedDate
     private Date createdAt;

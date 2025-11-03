@@ -21,14 +21,14 @@ public class ReagentResponseDTO {
     @Schema(description = "Reagent name", example = "Blood Glucose Reagent")
     private String name;
 
-    @Schema(description = "Catalog number used for ordering", example = "CAT-12345")
-    private String catalogNumber;
+    @Schema(description = "Catalog number used for ordering", example = "771234abcd1234abcd5678ef")
+    private String catalogNumberId;
 
-    @Schema(description = "Manufacturer name", example = "Roche")
-    private String manufacturer;
+    @Schema(description = "Manufacturer name", example = "771234abcd1234abcd5678ef")
+    private String manufacturerId;
 
-    @Schema(description = "Lot number of the reagent", example = "LOT-2025-01A")
-    private String lotNumber;
+    @Schema(description = "Lot number of the reagent", example = "771234abcd1234abcd5678efA")
+    private String lotNumberId;
 
     @Schema(description = "Expiration date of the reagent", example = "2025-12-31")
     private LocalDate expirationDate;

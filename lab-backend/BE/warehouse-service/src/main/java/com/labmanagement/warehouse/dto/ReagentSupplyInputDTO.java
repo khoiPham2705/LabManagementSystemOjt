@@ -29,7 +29,7 @@ public class ReagentSupplyInputDTO {
     @Schema(description = "Quantity of reagent units received.", example = "10")
     private String quantityReceived;
     
-    @Schema(description = "The unit of measure (microliter).", example = "Bottle")
+    @Schema(description = "The unit of measure (microliter).", example = "microliter")
     private String unitOfMeasure; 
 
     @Schema(description = "Initial physical storage location.", example = "Refrigerator A")

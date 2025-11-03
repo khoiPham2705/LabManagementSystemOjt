@@ -25,8 +25,11 @@ public class ReagentSupplyHistory {
     // --- Core Reagent Data Snapshot (Fetched from Instrument Service) ---
     private String reagentId;
     private String name;
+    private String catalogNumberId;
     private String catalogNumber;
+    private String manufacturerId;
     private String manufacturer;
+    private String lotNumberId;
     private String lotNumber;
     private LocalDate expirationDate;
     private String reagentCode; 

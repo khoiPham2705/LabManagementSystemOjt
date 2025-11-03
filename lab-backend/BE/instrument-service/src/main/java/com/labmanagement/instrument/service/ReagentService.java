@@ -114,7 +114,7 @@ return String.format("REA-%04d", count);
     private ManufacturerOutputDTO toManufacturerDTO(Manufacturer manufacturer){
         return ManufacturerOutputDTO.builder()
         .id(manufacturer.getId())
-        .name(manufacturer.getName())
+        .manufacturer(manufacturer.getManufacturer())
         .build();
 
     }
@@ -286,7 +286,7 @@ errors.put("vendorId", VENDOR_ID_REQUIRED_ERROR);
 
 
 
-String name = data.getName().trim();
+String name = data.getName().toLowerCase().trim();
 String lotNumber = data.getLotNumberId().trim();
 String manufacturer = data.getManufacturerId().trim();
 String catalogNumber = data.getCatalogNumberId().trim();

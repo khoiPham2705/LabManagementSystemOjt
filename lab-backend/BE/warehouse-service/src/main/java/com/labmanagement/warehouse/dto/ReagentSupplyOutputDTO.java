@@ -80,6 +80,15 @@ public class ReagentSupplyOutputDTO {
     @Schema(description = "ID of the vendor record in the Instrument Service.", example = "771234abcd1234abcd5678ef")
     private String vendorId;
 
+    @Schema(description = "ID of catalog", example = "771234abcd1234abcd5678ef")
+    private String catalogNumberId;
+
+    @Schema(description = "ID of lot", example = "771234abcd1234abcd5678ef")
+    private String lotNumberId;
+
+    @Schema(description = "ID of manufacturer", example = "771234abcd1234abcd5678ef")
+    private String manufacturerId;
+
     @Schema(description = "User who created the instrument", example = "admin")
     private String createdBy;
 }
