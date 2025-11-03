@@ -1,7 +1,6 @@
 package com.labmanagement.warehouse.client;
 
-import com.labmanagement.warehouse.dto.ReagentResponseDTO;
-import com.labmanagement.warehouse.dto.VendorResponseDTO;
+import com.labmanagement.warehouse.dto.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -61,6 +60,64 @@ public class InstrumentClient {
             throw new RuntimeException("Failed to fetch vendor from Instrument Service", e);
         }
     }
+
+    public CatalogNumberResponseDTO getCatalogById(String catalogId) {
+        try {
+            log.info("Fetching catalog details from Instrument Service for ID: {}", catalogId);
+
+            return webClient.get()
+                    .uri("/catalogNumbers/{id}", catalogId)
+                    .retrieve()
+                    .bodyToMono(CatalogNumberResponseDTO.class)
+                    .block();
+
+        } catch (WebClientResponseException.NotFound e) {
+            log.warn("Catalog not found in Instrument Service for ID: {}", catalogId);
+            throw new RuntimeException("Associated catalog not found in Instrument Service: " + catalogId);
+        } catch (Exception e) {
+            log.error("Error fetching catalog from Instrument Service: {}", e.getMessage());
+            throw new RuntimeException("Failed to fetch catalog from Instrument Service", e);
+        }
+    }
+
+        public LotNumberResponseDTO getLotById(String lotId) {
+        try {
+            log.info("Fetching lot details from Instrument Service for ID: {}", lotId);
+
+            return webClient.get()
+                    .uri("/lotNumbers/{id}", lotId)
+                    .retrieve()
+                    .bodyToMono(LotNumberResponseDTO.class)
+                    .block();
+
+        } catch (WebClientResponseException.NotFound e) {
+            log.warn("Lot not found in Instrument Service for ID: {}", lotId);
+            throw new RuntimeException("Associated lot not found in Instrument Service: " + lotId);
+        } catch (Exception e) {
+            log.error("Error fetching lot from Instrument Service: {}", e.getMessage());
+            throw new RuntimeException("Failed to fetch lot from Instrument Service", e);
+        }
+    }
+
+            public ManufacturerResponseDTO getManufacturerById(String manufacturerId) {
+        try {
+            log.info("Fetching manufacturer details from Instrument Service for ID: {}", manufacturerId);
+
+            return webClient.get()
+                    .uri("/manufacturers/{id}", manufacturerId)
+                    .retrieve()
+                    .bodyToMono(ManufacturerResponseDTO.class)
+                    .block();
+
+        } catch (WebClientResponseException.NotFound e) {
+            log.warn("Manufacturer not found in Instrument Service for ID: {}", manufacturerId);
+            throw new RuntimeException("Associated manufacturer not found in Instrument Service: " + manufacturerId);
+        } catch (Exception e) {
+            log.error("Error fetching manufacturer from Instrument Service: {}", e.getMessage());
+            throw new RuntimeException("Failed to fetch manufacturer from Instrument Service", e);
+        }
+    }
+
 
         public WebClient getClient() {
         return webClient;

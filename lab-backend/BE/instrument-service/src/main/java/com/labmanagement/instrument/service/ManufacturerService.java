@@ -21,7 +21,7 @@ public class ManufacturerService implements ManufacturerInterface{
 private ManufacturerOutputDTO toDTO(Manufacturer manufacturer){
    return ManufacturerOutputDTO.builder()
    .id(manufacturer.getId())
-   .name(manufacturer.getName())
+   .manufacturer(manufacturer.getManufacturer())
    .build();
 
 }

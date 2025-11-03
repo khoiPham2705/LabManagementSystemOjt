@@ -2,12 +2,8 @@ package com.labmanagement.warehouse.service;
 
 // import com.labmanagement.warehouse.client.IamClient;
 import com.labmanagement.warehouse.client.InstrumentClient;
-import com.labmanagement.warehouse.dto.ReagentResponseDTO;
-import com.labmanagement.warehouse.dto.ReagentSupplyInputDTO;
+import com.labmanagement.warehouse.dto.*;
 import com.labmanagement.warehouse.util.ReagentSupplyValidationException;
-import com.labmanagement.warehouse.dto.ReagentSupplyOutputDTO;
-import com.labmanagement.warehouse.dto.UserOutputDTO;
-import com.labmanagement.warehouse.dto.VendorResponseDTO;
 import com.labmanagement.warehouse.interfaces.ReagentSupplyInterface;
 import com.labmanagement.warehouse.model.ReagentSupplyHistory;
 import com.labmanagement.warehouse.repository.ReagentSupplyRepository;
@@ -45,7 +41,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
     private static final Pattern REAGENT_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
     private static final Pattern PO_NUMBER_PATTERN = Pattern.compile("^PO-\\d{4}-\\d{4}$");
-    private static final List<String> VALID_UNITS = List.of("microliter, mililiter");
+    private static final List<String> VALID_UNITS = List.of("microliter", "mililiter");
         private static final Pattern USER_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
 
     private static final String REAGENT_REQUIRED_ERROR = "Reagent's Id is required.";
@@ -81,9 +77,9 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         if (!StringUtils.hasText(dto.getReagentId())) { errors.put("reagentId", REAGENT_REQUIRED_ERROR); }
         if (!StringUtils.hasText(dto.getPurchaseOrderNumber())) { errors.put("purchaseOrderNumber", PO_REQUIRED_ERROR); }
         
-        if (!StringUtils.hasText(dto.getUnitOfMeasure())) { 
+        if (!StringUtils.hasText(dto.getUnitOfMeasure().toLowerCase())) { 
             errors.put("unitOfMeasure", UOM_REQUIRED_ERROR); 
-        } else if (!VALID_UNITS.contains(dto.getUnitOfMeasure())) {
+        } else if (!VALID_UNITS.contains(dto.getUnitOfMeasure().toLowerCase())) {
             errors.put("unitOfMeasure", INVALID_UNIT_OF_MEASURE);
         }
 
@@ -178,6 +174,16 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         String vendorId = reagentData.getVendorId();
         VendorResponseDTO vendorData = instrumentClient.getVendorById(vendorId);
 
+        String catalogId = reagentData.getCatalogNumberId();
+        CatalogNumberResponseDTO catalogData = instrumentClient.getCatalogById(catalogId);
+
+        String lotId = reagentData.getLotNumberId();
+        LotNumberResponseDTO lotData = instrumentClient.getLotById(lotId);
+
+        String manufacturerId = reagentData.getManufacturerId();
+        ManufacturerResponseDTO manufacturerData = instrumentClient.getManufacturerById(manufacturerId);
+
+
 
          Double parsedQuantity;
          parsedQuantity = Double.parseDouble(dto.getQuantityReceived());
@@ -203,9 +209,12 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         // Enrich entity with reagent metadata (snapshot from Instrument Service)
         entity.setReagentCode(reagentData.getReagentCode());
         entity.setName(reagentData.getName());
-        entity.setCatalogNumber(reagentData.getCatalogNumber());
-        entity.setManufacturer(reagentData.getManufacturer());
-        entity.setLotNumber(reagentData.getLotNumber());
+        entity.setCatalogNumberId(catalogData.getId());
+        entity.setCatalogNumber(catalogData.getCatalogNumber());
+        entity.setLotNumberId(lotData.getId());
+        entity.setLotNumber(lotData.getLotNumber());
+        entity.setManufacturerId(manufacturerData.getId());
+        entity.setManufacturer(manufacturerData.getManufacturer());
         entity.setExpirationDate(reagentData.getExpirationDate());
 
         // Save to MongoDB
@@ -287,6 +296,9 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
                 //   fetchUserDetails(entity.getReceivedByUserId())
                 .initialStorageLocation(entity.getInitialStorageLocation())
                 .status(entity.getStatus())
+                .catalogNumberId(entity.getCatalogNumberId())
+                .lotNumberId(entity.getLotNumberId())
+                .manufacturerId(entity.getManufacturerId())
                 .vendorId(entity.getVendorId()) 
                 .createdBy(userId)
                 // fetchUserDetails(entity.getCreatedBy())
