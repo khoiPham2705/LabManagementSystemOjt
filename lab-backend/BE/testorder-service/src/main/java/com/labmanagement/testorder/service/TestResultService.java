@@ -335,6 +335,21 @@ public class TestResultService {
                 .collect(Collectors.toList());
     }
 
+    public TestResultOutputDTO getTestResultById(String id, String userId) {
+        TestResult result = testResultRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, 
+                            "TestResult not found with ID: " + id));
+
+    
+        if (result.getIsDeleted()) {
+             throw new ResponseStatusException(HttpStatus.NOT_FOUND, 
+                            "TestResult not found with ID: " + id);
+        }
+        
+
+        return mapToOutputDTO(result);
+    }
+
     // =========================================================================
     // HELPER FUNCTIONS
     // =========================================================================
