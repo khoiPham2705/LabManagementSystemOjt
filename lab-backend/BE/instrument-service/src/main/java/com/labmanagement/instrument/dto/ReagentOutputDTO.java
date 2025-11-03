@@ -27,15 +27,15 @@ public class ReagentOutputDTO {
 
     @Schema(description = "Short description of the reagent", example = "Used for glucose testing")
     private String description;
+   
+    @Schema(description = "Full manufacturer info")
+    private ManufacturerOutputDTO manufacturer;
 
-    @Schema(description = "Catalog number provided by manufacturer", example = "CAT-12345")
-    private String catalogNumber;
-
-    @Schema(description = "Manufacturer's name", example = "Roche")
-    private String manufacturer;
-
-    @Schema(description = "Batch/lot number of reagent", example = "LOT-2025-01A")
-    private String lotNumber;
+    @Schema(description = "Full catalogNumber")
+    private CatalogNumberOutputDTO catalogNumber;
+    
+    @Schema(description = "Full lotNumber")
+    private LotNumberOutputDTO lotNumber;
 
     @Schema(description = "Expiration date (YYYY-MM-DD)", example = "2025-12-31")
     private String expirationDate;
@@ -45,6 +45,15 @@ public class ReagentOutputDTO {
 
     @Schema(description = "Vendor id")
     private String vendorId;
+
+    @Schema(description = "Catalog number id")
+    private String catalogNumberId;
+
+    @Schema(description = "Manufacturer id")
+    private String manufacturerId;
+
+    @Schema(description = "Lot number id")
+    private String lotNumberId;
 
     @Schema(description = "Created timestamp", example = "2025-09-10T12:34:56")
     private Date createdAt;

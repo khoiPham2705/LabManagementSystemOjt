@@ -33,6 +33,24 @@ public class CorsConfig {
                         .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
                         .allowCredentials(true);       
+                    
+                 registry.addMapping("/catalogNumbers/**")
+                        .allowedOrigins(clientUrl) 
+                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                        .allowedHeaders("*")
+                        .allowCredentials(true);       
+                        
+                 registry.addMapping("/lotNumbers/**")
+                        .allowedOrigins(clientUrl) 
+                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                        .allowedHeaders("*")
+                        .allowCredentials(true);      
+                        
+                 registry.addMapping("/manufacturers/**")
+                        .allowedOrigins(clientUrl) 
+                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                        .allowedHeaders("*")
+                        .allowCredentials(true);    
             }
         };
     }

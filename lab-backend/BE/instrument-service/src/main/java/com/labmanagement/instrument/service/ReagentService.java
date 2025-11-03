@@ -1,16 +1,10 @@
 package com.labmanagement.instrument.service;
 
 // import com.labmanagement.instrument.client.IamClient;
-import com.labmanagement.instrument.dto.ReagentInputDTO;
-import com.labmanagement.instrument.dto.ReagentOutputDTO;
-import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
-import com.labmanagement.instrument.dto.UserOutputDTO;
-import com.labmanagement.instrument.dto.VendorOutputDTO;
-import com.labmanagement.instrument.interfaces.ReagentInterface;
-import com.labmanagement.instrument.model.Reagent;
-import com.labmanagement.instrument.model.Vendor;
-import com.labmanagement.instrument.repository.ReagentRepository;
-import com.labmanagement.instrument.repository.VendorRepository;
+import com.labmanagement.instrument.dto.*;
+import com.labmanagement.instrument.interfaces.*;
+import com.labmanagement.instrument.model.*;
+import com.labmanagement.instrument.repository.*;
 import com.labmanagement.instrument.util.ErrorHandler;
 import com.labmanagement.instrument.util.ReagentValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,24 +29,17 @@ public class ReagentService implements ReagentInterface {
 
 private static final String DATE_FORMAT = "yyyy-MM-dd";
 private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern(DATE_FORMAT);
-private static final String PATTERN_REGEX = "^[A-Za-z0-9-_]+$";
 
 // Validation Error Messages
-private static final String CATALOG_REQUIRED_ERROR = "Catalog number is required";
-private static final String LOT_REQUIRED_ERROR = "Lot number is required";
 
-private static final String CATALOG_NUMBER_ERROR = "Catalog number format is invalid. Only letters, numbers, hyphens (-), and underscores (_) are allowed.";
-private static final String LOT_NUMBER_ERROR = "Lot number format is invalid. Only letters, numbers, hyphens (-), and underscores (_) are allowed.";
 private static final String DATE_FORMAT_ERROR = "Incorrect format, must be " + DATE_FORMAT;
 private static final String DATE_FUTURE_ERROR = "Expiration date must be today or in the future";
 private static final String NAME_REQUIRED_ERROR = "Reagent name is required";
 private static final String VENDOR_ID_REQUIRED_ERROR = "Vendor ID is required";
 private static final String DESCRIPTION_REQUIRED_ERROR = "Description is required";
-private static final String MANUFACTURER_REQUIRED_ERROR = "Manufacturer is required";
 private static final String EXPIRATION_REQUIRED_ERROR = "Expiration date is required";
-private static final String NAME_DUPLICATE_ERROR = "Name already exists with this Lot Number";
-private static final String LOT_NUMBER_DUPLICATE_ERROR = "Lot number already exists with this Name";
-private static final String USER_REQUIRED_ERROR = "Authenticated user ID is required";
+private static final String NAME_DUPLICATE_ERROR = "Name already exists for this lot Number and manufacturer and catalog number";
+private static final String LOT_NUMBER_DUPLICATE_ERROR = "Lot number already exists for this reagent and manufacturer";
 
 private static final String DEFAULT_SORT_BY = "createdAt";
 private static final String DEFAULT_SORT_DIRECTION = "desc";
@@ -63,6 +50,16 @@ private ReagentRepository reagentRepository;
 
 @Autowired
 private VendorRepository vendorRepository;
+
+@Autowired
+private ManufacturerRepository manufacturerRepository;
+
+@Autowired
+private LotNumberRepository lotNumberRepository;
+
+@Autowired
+private CatalogNumberRepository catalogNumberRepository;
+
 
 // @Autowired
 // private IamClient iamClient;
@@ -113,13 +110,69 @@ return String.format("REA-%04d", count);
                 .contact(vendor.getContact())
                 .build();
     }
+
+    private ManufacturerOutputDTO toManufacturerDTO(Manufacturer manufacturer){
+        return ManufacturerOutputDTO.builder()
+        .id(manufacturer.getId())
+        .name(manufacturer.getName())
+        .build();
+
+    }
+
+   private ManufacturerOutputDTO getActiveManufacturerDTO(String manufacturerId){
+        return manufacturerRepository.findById(manufacturerId)
+        .map(this::toManufacturerDTO)
+        .orElse(null);
+   }
+
+       private LotNumberOutputDTO toLotNumberDTO(LotNumber lotNumber){
+        return LotNumberOutputDTO.builder()
+        .id(lotNumber.getId())
+        .lotNumber(lotNumber.getLotNumber())
+        .build();
+
+    }
+
+   private LotNumberOutputDTO getActiveLotDTO(String lotId){
+        return lotNumberRepository.findById(lotId)
+        .map(this::toLotNumberDTO)
+        .orElse(null);
+   }
+
+       private CatalogNumberOutputDTO toCatalogDTO(CatalogNumber catalogNumber){
+        return CatalogNumberOutputDTO.builder()
+        .id(catalogNumber.getId())
+        .catalogNumber(catalogNumber.getCatalogNumber())
+        .build();
+
+    }
+
+   private CatalogNumberOutputDTO getActiveCatalogDTO(String catalogId){
+        return catalogNumberRepository.findById(catalogId)
+        .map(this::toCatalogDTO)
+        .orElse(null);
+   }
+
+
 /**
 * Converts the Reagent Model to its DTO representation.
 */
 private ReagentOutputDTO toDTO(Reagent reagent) {
         VendorOutputDTO vendorDto = null;
+        CatalogNumberOutputDTO catalogDto = null;
+        LotNumberOutputDTO lotDto = null;
+        ManufacturerOutputDTO manufacturerDto = null;
         if (StringUtils.hasText(reagent.getVendorId())) {
             vendorDto = getActiveVendorDTO(reagent.getVendorId());
+        }
+        if(StringUtils.hasText(reagent.getCatalogNumberId())){
+          catalogDto = getActiveCatalogDTO(reagent.getCatalogNumberId());
+        }
+        if(StringUtils.hasText(reagent.getManufacturerId())){
+          manufacturerDto = getActiveManufacturerDTO(reagent.getManufacturerId());
+        }
+        if(StringUtils.hasText(reagent.getLotNumberId())){
+          lotDto = getActiveLotDTO(reagent.getLotNumberId());
         }
 
 String expirationDateString = null;
@@ -134,9 +187,12 @@ return ReagentOutputDTO.builder()
 .id(reagent.getId())
 .name(reagent.getName())
 .description(reagent.getDescription())
-.catalogNumber(reagent.getCatalogNumber())
-.manufacturer(reagent.getManufacturer())
-.lotNumber(reagent.getLotNumber())
+.catalogNumberId(reagent.getCatalogNumberId())
+.catalogNumber(catalogDto)
+.manufacturerId(reagent.getManufacturerId())
+.manufacturer(manufacturerDto)
+.lotNumberId(reagent.getLotNumberId())
+.lotNumber(lotDto)
 .vendorId(reagent.getVendorId())
 .vendor(vendorDto)
 .expirationDate(expirationDateString) 
@@ -190,16 +246,31 @@ errors.put("name", NAME_REQUIRED_ERROR);
 if (!StringUtils.hasText(data.getDescription())) {
 errors.put("description", DESCRIPTION_REQUIRED_ERROR);
 }
-if (!StringUtils.hasText(data.getManufacturer())) {
-errors.put("manufacturer", MANUFACTURER_REQUIRED_ERROR);
+if (!StringUtils.hasText(data.getManufacturerId())) {
+errors.put("manufacturerId", "Manufacturer id is required");
+} else {
+    Optional<Manufacturer> manufacturer  = manufacturerRepository.findById(data.getManufacturerId());
+    if (manufacturer.isEmpty()) {
+        errors.put("manufacturerId", "Manufacturer id not found in db");
+    }
 }
 
 // FIX: Added required checks for catalogNumber and lotNumber
-if (!StringUtils.hasText(data.getCatalogNumber())) {
-errors.put("catalogNumber", CATALOG_REQUIRED_ERROR);
+if (!StringUtils.hasText(data.getLotNumberId())) {
+errors.put("lotNumberId", "Lot number id is required");
+} else {
+    Optional<LotNumber> lotNumber  = lotNumberRepository.findById(data.getLotNumberId());
+    if (lotNumber.isEmpty()) {
+        errors.put("lotNumberId", "Lot number id not found in db");
+    }
 }
-if (!StringUtils.hasText(data.getLotNumber())) {
-errors.put("lotNumber", LOT_REQUIRED_ERROR);
+if (!StringUtils.hasText(data.getCatalogNumberId())) {
+errors.put("catalogNumberId", "Catalog number id is required");
+} else {
+    Optional<CatalogNumber> catalogNumber  = catalogNumberRepository.findById(data.getCatalogNumberId());
+    if (catalogNumber.isEmpty()) {
+        errors.put("catalogNumberId", "Catalog number id not found in db");
+    }
 }
 
 if (!StringUtils.hasText(data.getVendorId())) {
@@ -208,32 +279,49 @@ errors.put("vendorId", VENDOR_ID_REQUIRED_ERROR);
     // Check if the vendor exists and is not deleted
     Optional<Vendor> vendor = vendorRepository.findById(data.getVendorId());
     if (vendor.isEmpty() || vendor.get().isDeleted()) {
-        errors.put("vendorId", VENDOR_ID_REQUIRED_ERROR);
+        errors.put("vendorId", "Vendor not found in db");
     }
 }
 // Note: Expiration date required check is handled inside parseAndValidateExpirationDate
 
-// --- Pattern Validation (Common) ---
-// Only run pattern checks if the required field check didn't already fail and if the field has text
 
-if (!errors.containsKey("catalogNumber")) {
-validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_ERROR, errors);
-}
-if (!errors.containsKey("lotNumber")) {
-validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
-}
 
 String name = data.getName().trim();
-String lotNumber = StringUtils.hasText(data.getLotNumber()) ? data.getLotNumber().trim() : null;
-Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIsDeletedFalse(
-name, 
-lotNumber
-);
+String lotNumber = data.getLotNumberId().trim();
+String manufacturer = data.getManufacturerId().trim();
+String catalogNumber = data.getCatalogNumberId().trim();
 
-if (duplicate.isPresent()) {
-errors.put("name", NAME_DUPLICATE_ERROR);
-errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
-}
+ if (StringUtils.hasText(name) && StringUtils.hasText(manufacturer)
+            && StringUtils.hasText(lotNumber) && StringUtils.hasText(catalogNumber)) {
+
+        List<Reagent> duplicateName = reagentRepository
+            .findByNameAndManufacturerIdAndLotNumberIdAndCatalogNumberIdAndIsDeletedFalse(
+                name, manufacturer, lotNumber, catalogNumber
+            );
+
+        if (!duplicateName.isEmpty()) {
+            errors.put("name", "Reagent name already exists with the same manufacturer, lot number, and catalog number");
+        }
+    }
+    // --- Check Lot Number duplicate (same reagent name + manufacturer) ---
+    if (StringUtils.hasText(lotNumber) && StringUtils.hasText(name) && StringUtils.hasText(manufacturer)) {
+        List<Reagent> duplicateLot = reagentRepository
+            .findByLotNumberIdAndManufacturerIdAndIsDeletedFalse(lotNumber, manufacturer);
+
+        if (!duplicateLot.isEmpty()) {
+            errors.put("lotNumberId", "Lot number is already assigned to another reagent under this manufacturer");
+        }
+    }
+
+    // ---Check Catalog Number duplicate (same reagent name + manufacturer) ---
+    if (StringUtils.hasText(catalogNumber) && StringUtils.hasText(name) && StringUtils.hasText(manufacturer)) {
+        List<Reagent> duplicateCatalog = reagentRepository
+            .findByCatalogNumberIdAndManufacturerIdAndIsDeletedFalse(catalogNumber, manufacturer);
+
+        if (!duplicateCatalog.isEmpty()) {
+            errors.put("catalogNumberId", "Catalog number is already assigned to another reagent under this manufacturer");
+        }
+    }
 
 }
 
@@ -241,25 +329,25 @@ errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
 * Validation logic for update (ReagentUpdateInputDTO).
 * Ensures any field that IS provided is either non-empty (for required fields) or meets pattern.
 */
-private void validateReagentUpdate(ReagentUpdateInputDTO data, LocalDate parsedExpirationDate, Map<String, String> errors) {
+// private void validateReagentUpdate(ReagentUpdateInputDTO data, LocalDate parsedExpirationDate, Map<String, String> errors) {
 
-if (StringUtils.hasText(data.getCatalogNumber())) {
-validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_ERROR, errors);
-}
+// if (StringUtils.hasText(data.getCatalogNumber())) {
+// validatePatternFields(data.getCatalogNumber(), "catalogNumber", CATALOG_NUMBER_ERROR, errors);
+// }
 
-// Lot Number Check: Only validate pattern if a non-empty string is provided.
-if (StringUtils.hasText(data.getLotNumber())) {
-validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
-}
+// // Lot Number Check: Only validate pattern if a non-empty string is provided.
+// if (StringUtils.hasText(data.getLotNumber())) {
+// validatePatternFields(data.getLotNumber(), "lotNumber", LOT_NUMBER_ERROR, errors);
+// }
 
 
-}
+// }
 
-private void validatePatternFields(String value, String fieldName, String errorMessage, Map<String, String> errors) {
-if (StringUtils.hasText(value) && !value.matches(PATTERN_REGEX)) {
-errors.put(fieldName, errorMessage);
-}
-}
+// private void validatePatternFields(String value, String fieldName, String errorMessage, Map<String, String> errors) {
+// if (StringUtils.hasText(value) && !value.matches(PATTERN_REGEX)) {
+// errors.put(fieldName, errorMessage);
+// }
+// }
 
 
 // --- CRUD Methods ---
@@ -291,10 +379,10 @@ String userId = "null";
 Reagent newReagent = Reagent.builder()
 .name(data.getName())
 .description(data.getDescription().trim())
-.catalogNumber(StringUtils.hasText(data.getCatalogNumber()) ? data.getCatalogNumber().trim() : null)
-.manufacturer(data.getManufacturer().trim())
+.catalogNumberId(data.getCatalogNumberId())
+.manufacturerId(data.getManufacturerId())
 .vendorId(data.getVendorId())
-.lotNumber(data.getLotNumber())
+.lotNumberId(data.getLotNumberId())
 .expirationDate(expirationDate) 
 .reagentCode(generateReagentCode()) 
 .isDeleted(false)
@@ -379,10 +467,11 @@ Map<String, String> errors = new HashMap<>();
     boolean noFieldsProvided =
         !StringUtils.hasText(data.getName()) &&
         !StringUtils.hasText(data.getDescription()) &&
-        !StringUtils.hasText(data.getCatalogNumber()) &&
-        !StringUtils.hasText(data.getManufacturer()) &&
-        !StringUtils.hasText(data.getLotNumber()) &&
-        !StringUtils.hasText(data.getExpirationDate());
+        !StringUtils.hasText(data.getCatalogNumberId()) &&
+        !StringUtils.hasText(data.getLotNumberId()) &&
+        !StringUtils.hasText(data.getManufacturerId()) &&
+        !StringUtils.hasText(data.getExpirationDate()) &&
+        !StringUtils.hasText(data.getVendorId());
 
     if (noFieldsProvided) {
         throw new ReagentValidationException("Validation failed", Map.of("general", "Nothing to update"));
@@ -392,13 +481,15 @@ Reagent reagent = optionalReagent.get();
 
 // Store original values before potentially applying updates for duplicate check later
 String originalName = reagent.getName();
-String originalLotNumber = reagent.getLotNumber();
+String originalLotNumber = reagent.getLotNumberId();
+String originalManufacturer = reagent.getManufacturerId();
+String originalCatalogNumber = reagent.getCatalogNumberId();
 
 // 1. Parse and Validate Date (Not required for update, only validate if present)
 LocalDate newExpirationDate = parseAndValidateExpirationDate(data.getExpirationDate(), errors, false);
 
 // 2. Perform Other Structural/Pattern Validation
-validateReagentUpdate(data, newExpirationDate, errors);
+// validateReagentUpdate(data, newExpirationDate, errors);
 
 
 // 3. Apply Updates - Only update fields that are explicitly provided (not null/empty) in the DTO
@@ -411,16 +502,16 @@ if (StringUtils.hasText(data.getDescription())) {
 reagent.setDescription(data.getDescription().trim());
 }
 
-if (StringUtils.hasText(data.getCatalogNumber())) {
-reagent.setCatalogNumber(data.getCatalogNumber().trim());
+if (StringUtils.hasText(data.getCatalogNumberId())) {
+reagent.setCatalogNumberId(data.getCatalogNumberId().trim());
 }
 
-if (StringUtils.hasText(data.getManufacturer())) {
-reagent.setManufacturer(data.getManufacturer().trim());
+if (StringUtils.hasText(data.getManufacturerId())) {
+reagent.setManufacturerId(data.getManufacturerId().trim());
 }
 
-if (StringUtils.hasText(data.getLotNumber())) {
-reagent.setLotNumber(data.getLotNumber().trim());
+if (StringUtils.hasText(data.getLotNumberId())) {
+reagent.setLotNumberId(data.getLotNumberId().trim());
 }
 
         // Only update expiration date if text was provided AND no format error was detected
@@ -428,24 +519,54 @@ if (StringUtils.hasText(data.getExpirationDate()) && !errors.containsKey("expira
 reagent.setExpirationDate(newExpirationDate);
 }
 
+if (StringUtils.hasText(data.getVendorId())){
+    reagent.setVendorId(data.getVendorId().trim());
+}
+
 // 4. Check for Duplicates if the combination of name and lot number has changed
 String currentName = reagent.getName();
-String currentLotNumber = reagent.getLotNumber();
+String currentLotNumber = reagent.getLotNumberId();
+String currentManufacturer = reagent.getManufacturerId();
+String currentCatalogNumber = reagent.getCatalogNumberId();
 
 // Safely check if name/lot combination has changed
-boolean nameChanged = !Optional.ofNullable(originalName).orElse("").equals(Optional.ofNullable(currentName).orElse(""));
-boolean lotChanged = !Optional.ofNullable(originalLotNumber).orElse("").equals(Optional.ofNullable(currentLotNumber).orElse(""));
+boolean nameChanged = !Optional.ofNullable(originalName).orElse("").equals(Optional.ofNullable(currentName).orElse("").trim());
+boolean lotChanged = !Optional.ofNullable(originalLotNumber).orElse("").equals(Optional.ofNullable(currentLotNumber).orElse("").trim());
+boolean manufacturerChanged = !Optional.ofNullable(originalManufacturer).orElse("").equals(Optional.ofNullable(currentManufacturer).orElse("").trim());
+boolean catalogChanged = !Optional.ofNullable(originalCatalogNumber).orElse("").equals(Optional.ofNullable(currentCatalogNumber).orElse("").trim());
 
-if (nameChanged || lotChanged) {
-Optional<Reagent> duplicate = reagentRepository.findByNameAndLotNumberAndIdNotAndIsDeletedFalse(
+if (nameChanged || lotChanged || manufacturerChanged || catalogChanged) {
+List<Reagent> duplicateName = reagentRepository.findByNameAndManufacturerIdAndLotNumberIdAndCatalogNumberIdAndIdNotAndIsDeletedFalse(
 currentName, 
+currentManufacturer,
 currentLotNumber, 
+currentCatalogNumber,
 id
 );
-if (duplicate.isPresent()) {
-errors.put("name", NAME_DUPLICATE_ERROR);
-errors.put("lotNumber", LOT_NUMBER_DUPLICATE_ERROR);
+if (!duplicateName.isEmpty()) {
+ errors.put("name", "Reagent name already exists with the same manufacturer, lot number, and catalog number");
+}
+}
 
+if (lotChanged || manufacturerChanged){
+List<Reagent> duplicateLot = reagentRepository.findByLotNumberIdAndManufacturerIdAndIdNotAndIsDeletedFalse(
+currentLotNumber, 
+currentManufacturer,
+id
+);
+if (!duplicateLot.isEmpty()) {
+  errors.put("lotNumberId", "Lot number is already assigned to another reagent under this manufacturer");
+}
+}
+
+if(catalogChanged || manufacturerChanged){
+    List<Reagent> duplicateCatalog = reagentRepository.findByCatalogNumberIdAndManufacturerIdAndIdNotAndIsDeletedFalse(
+currentCatalogNumber, 
+currentManufacturer,
+id
+);
+if (!duplicateCatalog.isEmpty()) {
+  errors.put("catalogNumberId", "Catalog number is already assigned to another reagent under this manufacturer");
 }
 }
 

@@ -29,11 +29,11 @@ public class Reagent {
 
     private String description;
 
-    private String catalogNumber;
+    private String catalogNumberId;
 
-    private String manufacturer;
+    private String manufacturerId;
 
-    private String lotNumber;
+    private String lotNumberId;
 
     private String vendorId;
 

@@ -18,10 +18,18 @@ public interface ReagentRepository extends MongoRepository<Reagent, String> {
     long countByIsDeletedFalse();
 
     // Find reagent by name and lot number, ensuring it's not soft-deleted
-    Optional<Reagent> findByNameAndLotNumberAndIsDeletedFalse(String name, String lotNumber);
+    List<Reagent> findByNameAndManufacturerIdAndLotNumberIdAndCatalogNumberIdAndIsDeletedFalse(String name, String manufacturerId, String lotNumberId, String catalogNumberId);
 
     // Same as above but excludes the current reagent by ID for update checks, ensuring it's not soft-deleted
-    Optional<Reagent> findByNameAndLotNumberAndIdNotAndIsDeletedFalse(String name, String lotNumber, String id);
+    List<Reagent> findByNameAndManufacturerIdAndLotNumberIdAndCatalogNumberIdAndIdNotAndIsDeletedFalse(String name, String manufacturerId, String lotNumberId, String catalogNumberId, String id);
+
+    List<Reagent> findByLotNumberIdAndManufacturerIdAndIsDeletedFalse(String lotNumber, String manufacturer);
+
+    List<Reagent> findByLotNumberIdAndManufacturerIdAndIdNotAndIsDeletedFalse(String lotNumber, String manufacturer, String id);
+
+    List<Reagent> findByCatalogNumberIdAndManufacturerIdAndIsDeletedFalse(String catalogNumber, String manufacturer);
+
+    List<Reagent> findByCatalogNumberIdAndManufacturerIdAndIdNotAndIsDeletedFalse(String catalogNumber, String manufacturer, String id);
 
     // Find by reagent code, ensuring it's not soft-deleted
     Optional<Reagent> findByReagentCodeAndIsDeletedFalse(String reagentCode);
