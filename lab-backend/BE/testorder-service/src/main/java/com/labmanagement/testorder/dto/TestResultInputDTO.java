@@ -1,6 +1,9 @@
 package com.labmanagement.testorder.dto;
 
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.AllArgsConstructor;
@@ -25,8 +28,10 @@ public class TestResultInputDTO {
     private String referenceRange;
     private String interpretation;
     private String instrumentUsed;
-    private String reagentBatch;
-    private String reagentLot;
+    
+    @Schema(description = "List of reagents consumed for this result")
+    @Valid 
+    private List<ReagentUsageDTO> reagentsUsed;
     
  
     @NotBlank(message = "Raw payload data is required")

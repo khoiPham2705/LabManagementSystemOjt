@@ -3,6 +3,9 @@ package com.labmanagement.testorder.dto;
 import lombok.Data;
 import lombok.Builder;
 import java.util.Date;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.media.Schema;
 
 @Data
 @Builder
@@ -16,8 +19,9 @@ public class TestResultOutputDTO {
     private String referenceRange;
     private String interpretation; 
     private String instrumentUsed;
-    private String reagentBatch;
-    private String reagentLot;
+    
+    @Schema(description = "List of reagents consumed for this result")
+    private List<ReagentUsageDTO> reagentsUsed;
     
     private String createdBy;
     private Date createdAt;

@@ -8,11 +8,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
-import org.springframework.web.reactive.function.client.ClientResponse; // Import ClientResponse
+import org.springframework.web.reactive.function.client.ClientResponse; 
 
 import java.util.List;
 import java.util.Collections;
-import java.util.stream.Collectors; // Cần cho String.join
+import java.util.stream.Collectors; 
 
 @Component
 public class TestOrderServiceClient {
@@ -27,7 +27,7 @@ public class TestOrderServiceClient {
                 .build();
     }
 
-    // Hàm xử lý lỗi 4xx (Giả định)
+  
     private static Mono<? extends Throwable> handle4xxError(ClientResponse response) {
         return Mono.error(new WebClientResponseException(
             response.statusCode().value(),
@@ -38,17 +38,12 @@ public class TestOrderServiceClient {
     }
 
 
-    /**
-     * Gọi API GET /api/test-results/batch
-     * Lấy chi tiết của nhiều TestResult bằng danh sách IDs.
-     */
+    
     public List<TestResultDetailDTO> getTestResultsByIds(List<String> ids) {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList(); 
         }
 
-        // ✅ FIX: Không join chuỗi thủ công. 
-        // Thay vào đó, chúng ta sẽ sử dụng khả năng mở rộng (expansion) của uriBuilder.
         
         try {
             List<TestResultDetailDTO> results = this.webClient.get()

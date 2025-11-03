@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 
 import java.util.Date;
+import java.util.List;
 
 @Data
 @Builder
@@ -35,9 +36,9 @@ public class TestResultDetailDTO {
     @Schema(description = "Instrument used for the test", example = "Sysmex XN-1000")
     private String instrumentUsed;
 
-    @Schema(description = "Batch number of the reagent used", example = "BTCH-00123")
-    private String reagentBatch; 
+    @Schema(description = "List of reagents consumed for this result")
+    private List<ReagentUsageDTO> reagentsUsed;
 
-    @Schema(description = "Lot number of the reagent used", example = "LOT-456")
-    private String reagentLot; 
+    @Schema(description = "Timestamp when the result was created")
+    private Date createdAt;
 }
