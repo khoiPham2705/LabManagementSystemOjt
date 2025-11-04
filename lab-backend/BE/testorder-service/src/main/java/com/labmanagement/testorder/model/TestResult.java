@@ -3,6 +3,10 @@ package com.labmanagement.testorder.model;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -34,8 +38,10 @@ public class TestResult {
     private String referenceRange; 
     private String interpretation; 
     private String instrumentUsed;
-    private String reagentBatch; 
-    private String reagentLot; 
+    
+
+    @Schema(description = "List of reagents and quantities consumed for this specific result")
+    private List<ReagentUsage> reagentsUsed = new ArrayList<>();
     
     private String rawPayload; 
     private Date processedAt;
@@ -83,7 +89,22 @@ public class TestResult {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String deletedBy;
 
+    @Data
+    @NoArgsConstructor
+    @Hidden
+    public static class ReagentUsage {
+        @Schema(description = "Tên loại thuốc thử", example = "Diluent")
+        private String reagentName; 
 
+        @Schema(description = "Số LOT của thuốc thử", example = "LOT-456A")
+        private String reagentLot; 
+
+        @Schema(description = "Số lượng đã sử dụng", example = "1.5")
+        private Double quantityUsed;
+
+        @Schema(description = "Đơn vị đo lường", example = "ml")
+        private String unitOfMeasure; 
+    }
  
     @Hidden
     public static class UpdateHistory {
@@ -124,11 +145,6 @@ public class TestResult {
     public String getInstrumentUsed() { return instrumentUsed; }
     public void setInstrumentUsed(String instrumentUsed) { this.instrumentUsed = instrumentUsed; }
 
-    public String getReagentBatch() { return reagentBatch; }
-    public void setReagentBatch(String reagentBatch) { this.reagentBatch = reagentBatch; }
-
-    public String getReagentLot() { return reagentLot; }
-    public void setReagentLot(String reagentLot) { this.reagentLot = reagentLot; }
 
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
@@ -153,4 +169,14 @@ public class TestResult {
 
     public String getDeletedBy() { return deletedBy; }
     public void setDeletedBy(String deletedBy) { this.deletedBy = deletedBy; }
+
+    public List<ReagentUsage> getReagentsUsed() {
+        return reagentsUsed;
+    }
+
+    public void setReagentsUsed(List<ReagentUsage> reagentsUsed) {
+        this.reagentsUsed = reagentsUsed;
+    }
+
+    
 }
