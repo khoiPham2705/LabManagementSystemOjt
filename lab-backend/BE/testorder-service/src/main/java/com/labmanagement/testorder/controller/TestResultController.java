@@ -2,6 +2,7 @@ package com.labmanagement.testorder.controller;
 
 import com.labmanagement.testorder.service.TestResultService;
 import com.labmanagement.testorder.dto.RawResultInputDTO;
+import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestResultOutputDTO;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -72,6 +74,20 @@ public class TestResultController {
       
         List<TestResultOutputDTO> results = testResultService.getResultsByIds(ids);
         return ResponseEntity.ok(results);
+    }
+
+    @Operation(summary = "View detailed  test result by ID ")
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getDetailedOrder(@PathVariable String id) {
+        try {
+            String userId = "anonymous";
+            TestResultOutputDTO detail = testResultService.getTestResultById(id, userId);
+            return ResponseEntity.ok(Map.of("data", detail));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
+        }
     }
 
     // =========================================================
@@ -155,4 +171,6 @@ public class TestResultController {
                 "status", 400,
                 "message", "Invalid request body format or missing required fields."));
     }
+
+    
 }
