@@ -41,6 +41,7 @@ public class TestOrderService {
     private final TestResultRepository testResultRepository;
     private final AuditService auditService;
 
+    private static final String AI_REVIEW_USER = "SYSTEM_AI_ENGINE";
     private static final List<String> VALID_STATUSES = List.of("Pending", "Completed", "Cancelled");
 
     public TestOrderService(TestOrderRepository testOrderRepository,
@@ -281,16 +282,7 @@ public class TestOrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Patient record associated with this order was not found."));
 
-        List<Object> testResults = new ArrayList<>();
-
-        if ("Completed".equalsIgnoreCase(order.getStatus()) && order.getTestResultIds() != null) {
-
-            if (testResults.isEmpty()) {
-
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Test Order found but contains no corresponding test result data.");
-            }
-        }
+        
 
         TestOrderOutputDTO output = mapToOutputDTO(order, livePatient);
 
@@ -538,4 +530,74 @@ public class TestOrderService {
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
     }
+
+    public TestOrderOutputDTO aiReviewResults(String orderId) {
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+        if (order.getIsDeleted() || !order.getStatus().equals("Completed")) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order must be in 'Completed' status to initiate AI review.");
+        }
+
+        List<String> orderAuditLog = new ArrayList<>();
+
+        List<TestResult> resultsToReview = testResultRepository.findAllById(order.getTestResultIds());
+
+        for (TestResult result : resultsToReview) {
+            
+
+            try {
+                double value = Double.parseDouble(result.getValue());
+                String newValue = String.format("%.1f", value); 
+         
+                if (!result.getValue().equals(newValue)) {
+                    String oldValue = result.getValue();
+                    String oldInterpretation = result.getInterpretation();
+                    List<String> resultChangedFields = new ArrayList<>();
+
+               
+                    result.setValue(newValue);
+                    result.setInterpretation(oldInterpretation + " (AI Normalized)");
+                    result.setUpdatedBy(AI_REVIEW_USER);
+                    result.setUpdatedAt(new Date());
+                    
+                    resultChangedFields.add("value");
+                    resultChangedFields.add("interpretation");
+
+             
+                    TestResult.UpdateHistory history = new TestResult.UpdateHistory();
+                    history.setUpdatedBy(AI_REVIEW_USER);
+                    history.setChangedFields(resultChangedFields);
+                    if (result.getUpdateHistory() == null) result.setUpdateHistory(new ArrayList<>());
+                    result.getUpdateHistory().add(history);
+
+                    testResultRepository.save(result);
+
+                
+                    orderAuditLog.add(String.format("AI adjusted Result %s: Value (%s -> %s).",
+                                    result.getResultCode(), oldValue, newValue));
+                }
+            } catch (NumberFormatException e) {
+               
+            }
+        }
+        
+        String newStatus = "AI Reviewed";
+        order.setStatus(newStatus);
+        order.setUpdatedBy(AI_REVIEW_USER);
+        order.setUpdatedAt(new Date());
+        testOrderRepository.save(order);
+
+
+        String auditDetail = "AI Engine reviewed order " + order.getOrderCode() + 
+                             ". Status set to " + newStatus + 
+                             ". Adjustments made: " + orderAuditLog.size();
+        
+        auditService.recordAccess("test-order", AI_REVIEW_USER, "ai_review", auditDetail);
+
+        PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+        return mapToOutputDTO(order, livePatient);
+        
+    }
+    
 }

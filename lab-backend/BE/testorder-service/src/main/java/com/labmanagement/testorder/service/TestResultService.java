@@ -15,6 +15,7 @@ import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
 import com.labmanagement.testorder.dto.ReagentUsageDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.service.PatientServiceClient;
+import com.labmanagement.testorder.service.FlaggingService;
 
 // Kafka/Event Imports
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,6 +70,7 @@ public class TestResultService {
     private final AuditService auditService;
     private final PatientServiceClient patientServiceClient;
     private final KafkaTemplate<String, String> kafkaTemplate;
+    private final FlaggingService flaggingService; 
     
     // HAPI Parser
     private final HapiContext context = new DefaultHapiContext();
@@ -87,13 +89,15 @@ public class TestResultService {
                              RawResultQueueRepository rawResultQueueRepository,
                              AuditService auditService,
                              PatientServiceClient patientServiceClient,
-                             KafkaTemplate<String, String> kafkaTemplate) {
+                             KafkaTemplate<String, String> kafkaTemplate,
+                             FlaggingService flaggingService) {
         this.testResultRepository = testResultRepository;
         this.testOrderRepository = testOrderRepository;
         this.rawResultQueueRepository = rawResultQueueRepository;
         this.auditService = auditService;
         this.patientServiceClient = patientServiceClient;
         this.kafkaTemplate = kafkaTemplate;
+        this.flaggingService = flaggingService;
     }
 
    
@@ -198,6 +202,7 @@ public class TestResultService {
         result.setInterpretation(dto.getInterpretation());
         result.setInstrumentUsed(dto.getInstrumentUsed());
         
+        flaggingService.applyRules(result); 
    
         if (dto.getReagentsUsed() != null) {
             List<TestResult.ReagentUsage> reagentEntities = dto.getReagentsUsed().stream()
@@ -312,14 +317,8 @@ public class TestResultService {
         return mapToOutputDTO(order, livePatient); 
     }
 
-    // =========================================================================
-    // MILESTONE 4: AI AUTO REVIEW (3.5.2.4)
-    // =========================================================================
     
-    public TestOrderOutputDTO aiReviewResults(String orderId) {
-        //todo
-        return null;
-    }
+    
     
  
     

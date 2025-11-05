@@ -220,6 +220,31 @@ public class TestOrderController {
         }
     }
 
+     @Operation(summary = "AI Review and finalize a completed test order", description = "Updates order status from COMPLETED to REVIEWED, allowing minor result adjustments.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Order status updated to AI Reviewed."),
+            @ApiResponse(responseCode = "404", description = "Test order not found."),
+            @ApiResponse(responseCode = "409", description = "Order not in 'Completed' status.")
+    })
+    @PatchMapping("/{id}/ai-review")
+    public ResponseEntity<?> aiReviewTestOrder(@PathVariable String id) {
+        try {
+
+
+            TestOrderOutputDTO updatedDTO = testOrderService.aiReviewResults(id);
+
+            return ResponseEntity.ok(Map.of(
+                    "status", 200,
+                    "message", "Order reviewed and finalized successfully.",
+                    "data", updatedDTO));
+
+        } catch (ResponseStatusException e) {
+            return handleServiceValidationErrors(e);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
+        }
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> handleServiceValidationErrors(ResponseStatusException ex) {
         HttpStatus status = (HttpStatus) ex.getStatusCode();

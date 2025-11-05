@@ -19,7 +19,7 @@ public class RawResultQueue {
 
     @Indexed
     private String orderCode;
-
+    
     private String rawPayload;
 
     private String status = "PENDING";

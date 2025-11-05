@@ -38,11 +38,15 @@ public class TestResult {
     private String referenceRange; 
     private String interpretation; 
     private String instrumentUsed;
+
+    @Schema(description = "Automated flag based on flagging rules (N=Normal, H=High, L=Low, C=Critical)", example = "H")
+    private String flag;
     
 
     @Schema(description = "List of reagents and quantities consumed for this specific result")
     private List<ReagentUsage> reagentsUsed = new ArrayList<>();
     
+   
     private String rawPayload; 
     private Date processedAt;
 
@@ -176,6 +180,13 @@ public class TestResult {
 
     public void setReagentsUsed(List<ReagentUsage> reagentsUsed) {
         this.reagentsUsed = reagentsUsed;
+    }
+
+    public String getFlag() {
+        return flag;
+    }
+    public void setFlag(String flag) {
+        this.flag = flag;
     }
 
     
