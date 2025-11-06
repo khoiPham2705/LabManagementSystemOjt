@@ -1,6 +1,8 @@
 package com.labmanagement.testorder.controller;
 
 import com.labmanagement.testorder.service.TestOrderService;
+import com.labmanagement.testorder.dto.CommentCreateDTO;
+import com.labmanagement.testorder.dto.CommentUpdateDTO;
 import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
@@ -220,6 +222,31 @@ public class TestOrderController {
         }
     }
 
+     @Operation(summary = "AI Review and finalize a completed test order", description = "Updates order status from COMPLETED to REVIEWED, allowing minor result adjustments.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Order status updated to AI Reviewed."),
+            @ApiResponse(responseCode = "404", description = "Test order not found."),
+            @ApiResponse(responseCode = "409", description = "Order not in 'Completed' status.")
+    })
+    @PatchMapping("/{id}/ai-review")
+    public ResponseEntity<?> aiReviewTestOrder(@PathVariable String id) {
+        try {
+
+
+            TestOrderOutputDTO updatedDTO = testOrderService.aiReviewResults(id);
+
+            return ResponseEntity.ok(Map.of(
+                    "status", 200,
+                    "message", "Order reviewed and finalized successfully.",
+                    "data", updatedDTO));
+
+        } catch (ResponseStatusException e) {
+            return handleServiceValidationErrors(e);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
+        }
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> handleServiceValidationErrors(ResponseStatusException ex) {
         HttpStatus status = (HttpStatus) ex.getStatusCode();
@@ -299,6 +326,80 @@ public class TestOrderController {
                 "status", 400,
                 "message", "Invalid request body format or missing required fields."));
     }
+
+    @Operation(summary = "Add a new comment or reply to a test order")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Comment created successfully"),
+            @ApiResponse(responseCode = "404", description = "Test order or Parent Comment not found")
+    })
+    @PostMapping("/{orderId}/comments")
+    public ResponseEntity<?> addComment(
+            @PathVariable String orderId,
+            @Valid @RequestBody CommentCreateDTO dto) {
+        
+        try {
+            String userId = "anonymous"; 
+            TestOrderOutputDTO updatedOrder = testOrderService.addComment(orderId, dto, userId);
+            
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "status", 201,
+                    "message", "Comment added successfully.",
+                    "data", updatedOrder));
+
+        } catch (ResponseStatusException e) {
+            return handleServiceValidationErrors(e);
+        }
+    }
+
+    @Operation(summary = "Modify an existing comment on a test order", tags = "Comment Management")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Comment updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Comment cannot be empty"),
+            @ApiResponse(responseCode = "404", description = "Test order or Comment not found")
+    })
+    @PatchMapping("/{orderId}/comments/{commentId}")
+    public ResponseEntity<?> modifyComment(
+            @PathVariable String orderId,
+            @PathVariable String commentId,
+            @Valid @RequestBody CommentUpdateDTO dto) {
+        
+        try {
+            String userId = "anonymous"; 
+            TestOrderOutputDTO updatedOrder = testOrderService.modifyComment(orderId, commentId, dto, userId);
+            
+            return ResponseEntity.ok(Map.of(
+                    "status", 200,
+                    "message", "Comment updated successfully.",
+                    "data", updatedOrder));
+
+        } catch (ResponseStatusException e) {
+            return handleServiceValidationErrors(e);
+        }
+    }
+
+    @Operation(summary = "Delete an existing comment from a test order", tags = "Comment Management")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Comment deleted successfully"),
+            @ApiResponse(responseCode = "404", description = "Test order or Comment not found")
+    })
+    @DeleteMapping("/{orderId}/comments/{commentId}")
+    public ResponseEntity<?> deleteComment(
+            @PathVariable String orderId,
+            @PathVariable String commentId) {
+        
+        try {
+            String userId = "anonymous";
+            testOrderService.deleteComment(orderId, commentId, userId);
+            
+            return ResponseEntity.ok(Map.of(
+                    "status", 200,
+                    "message", "Comment deleted successfully."));
+
+        } catch (ResponseStatusException e) {
+            return handleServiceValidationErrors(e); 
+        }
+    }
+    
     
     
 }

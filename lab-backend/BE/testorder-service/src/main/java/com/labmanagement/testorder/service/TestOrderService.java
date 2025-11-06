@@ -1,6 +1,7 @@
 package com.labmanagement.testorder.service;
 
 import com.labmanagement.testorder.model.TestOrder;
+import com.labmanagement.testorder.model.TestOrder.CommentEntry;
 import com.labmanagement.testorder.repository.TestOrderRepository;
 import com.labmanagement.testorder.repository.TestResultRepository;
 import com.labmanagement.testorder.dto.TestOrderInputDTO;
@@ -11,6 +12,8 @@ import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.model.TestResult;
+import com.labmanagement.testorder.dto.CommentCreateDTO; 
+import com.labmanagement.testorder.dto.CommentUpdateDTO;
 
 
 import org.springframework.data.domain.Page;
@@ -41,7 +44,8 @@ public class TestOrderService {
     private final TestResultRepository testResultRepository;
     private final AuditService auditService;
 
-    private static final List<String> VALID_STATUSES = List.of("Pending", "Completed", "Cancelled");
+    private static final String AI_REVIEW_USER = "SYSTEM_AI_ENGINE";
+    private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled", "Reviewed", "AI Reviewed");
 
     public TestOrderService(TestOrderRepository testOrderRepository,
             PatientServiceClient patientServiceClient,
@@ -78,11 +82,7 @@ public class TestOrderService {
             }
         }
 
-        if (dto.getComment() != null) {
-            if (dto.getComment().stream().anyMatch(String::isBlank)) {
-                errors.put("comment", "Comments cannot contain empty or blank messages.");
-            }
-        }
+        
         
     }
 
@@ -120,7 +120,7 @@ public class TestOrderService {
                 .dateOfBirth(order.getDateOfBirth())
                 .status(order.getStatus())
                 .testTypes(order.getTestTypes())
-                .comment(order.getComment())
+                .comments(order.getComments())
 
                 .patientPhone(phone)
                 .patientEmail(email)
@@ -168,7 +168,6 @@ public class TestOrderService {
         order.setAge((int) age);
         order.setGender(patient.getGender());
         order.setTestTypes(dto.getTestTypes());
-        order.setComment(dto.getComment() != null ? dto.getComment() : new ArrayList<>());
         order.setRunAt(dto.getRunAt());
         order.setRunBy(dto.getRunBy());
         order.setCreatedBy(userId);
@@ -281,16 +280,7 @@ public class TestOrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Patient record associated with this order was not found."));
 
-        List<Object> testResults = new ArrayList<>();
-
-        if ("Completed".equalsIgnoreCase(order.getStatus()) && order.getTestResultIds() != null) {
-
-            if (testResults.isEmpty()) {
-
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Test Order found but contains no corresponding test result data.");
-            }
-        }
+        
 
         TestOrderOutputDTO output = mapToOutputDTO(order, livePatient);
 
@@ -375,13 +365,7 @@ public class TestOrderService {
             changedFields.add("testTypes");
         }
 
-        if (dto.getCommentToAdd() != null && !dto.getCommentToAdd().isBlank()) {
-            if (order.getComment() == null)
-                order.setComment(new ArrayList<>());
-            order.getComment().add(dto.getCommentToAdd());
-            changedFields.add("comment");
-        }
-
+        
         if (!errors.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
         }
@@ -466,7 +450,7 @@ public class TestOrderService {
                     "Order must be in 'Completed' status to be reviewed.");
         }
 
-        List<String> orderAuditLog = new ArrayList<>(); // Đổi tên biến để tránh nhầm lẫn
+        List<String> orderAuditLog = new ArrayList<>(); 
 
         if (dto.getAdjustments() != null) {
             for (TestResultAdjustmentDTO adjustment : dto.getAdjustments()) {
@@ -538,4 +522,173 @@ public class TestOrderService {
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
     }
+
+    public TestOrderOutputDTO aiReviewResults(String orderId) {
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+        if (order.getIsDeleted() || !order.getStatus().equals("Completed")) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order must be in 'Completed' status to initiate AI review.");
+        }
+
+        List<String> orderAuditLog = new ArrayList<>();
+
+        List<TestResult> resultsToReview = testResultRepository.findAllById(order.getTestResultIds());
+
+        for (TestResult result : resultsToReview) {
+            
+
+            try {
+                double value = Double.parseDouble(result.getValue());
+                String newValue = String.format("%.1f", value); 
+         
+                if (!result.getValue().equals(newValue)) {
+                    String oldValue = result.getValue();
+                    String oldInterpretation = result.getInterpretation();
+                    List<String> resultChangedFields = new ArrayList<>();
+
+               
+                    result.setValue(newValue);
+                    result.setInterpretation(oldInterpretation + " (AI Normalized)");
+                    result.setUpdatedBy(AI_REVIEW_USER);
+                    result.setUpdatedAt(new Date());
+                    
+                    resultChangedFields.add("value");
+                    resultChangedFields.add("interpretation");
+
+             
+                    TestResult.UpdateHistory history = new TestResult.UpdateHistory();
+                    history.setUpdatedBy(AI_REVIEW_USER);
+                    history.setChangedFields(resultChangedFields);
+                    if (result.getUpdateHistory() == null) result.setUpdateHistory(new ArrayList<>());
+                    result.getUpdateHistory().add(history);
+
+                    testResultRepository.save(result);
+
+                
+                    orderAuditLog.add(String.format("AI adjusted Result %s: Value (%s -> %s).",
+                                    result.getResultCode(), oldValue, newValue));
+                }
+            } catch (NumberFormatException e) {
+               
+            }
+        }
+        
+        String newStatus = "AI Reviewed";
+        order.setStatus(newStatus);
+        order.setUpdatedBy(AI_REVIEW_USER);
+        order.setUpdatedAt(new Date());
+        testOrderRepository.save(order);
+
+
+        String auditDetail = "AI Engine reviewed order " + order.getOrderCode() + 
+                             ". Status set to " + newStatus + 
+                             ". Adjustments made: " + orderAuditLog.size();
+        
+        auditService.recordAccess("test-order", AI_REVIEW_USER, "ai_review", auditDetail);
+
+        PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+        return mapToOutputDTO(order, livePatient);
+        
+    }
+
+    public TestOrderOutputDTO addComment(String orderId, CommentCreateDTO dto, String userId) {
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+        if (order.getComments() == null) {
+             order.setComments(new ArrayList<>());
+        }
+        
+        CommentEntry newComment;
+
+      
+        if (dto.getParentId() != null && !dto.getParentId().isBlank()) {
+            String parentId = dto.getParentId();
+            boolean parentExists = order.getComments().stream()
+                 .anyMatch(c -> c.getCommentId() != null && c.getCommentId().equals(parentId));
+            
+            if (!parentExists) {
+                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parent comment not found in this order.");
+            }
+            
+            newComment = new CommentEntry(dto.getMessage(), userId, parentId);
+        } 
+        else {
+            newComment = new CommentEntry(dto.getMessage(), userId);
+        }
+
+        order.getComments().add(newComment);
+        testOrderRepository.save(order);
+
+   
+        auditService.recordAccess("test-order-comment", userId, "add_comment",
+                String.format("Added comment %s to Order %s. (Parent: %s)",
+                        newComment.getCommentId(), order.getOrderCode(), newComment.getParentId()));
+        
+        PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+        return mapToOutputDTO(order, livePatient);
+    }
+
+    public TestOrderOutputDTO modifyComment(String orderId, String commentId, CommentUpdateDTO dto, String userId) {
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+     
+        CommentEntry commentToModify = order.getComments().stream()
+                .filter(c -> c.getCommentId().equals(commentId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found with ID: " + commentId));
+
+        //todo: check if the user is the owner of the comment
+        String newMessage = dto.getMessage();
+
+       
+        commentToModify.setMessage(newMessage);
+        
+        testOrderRepository.save(order);
+
+       
+        auditService.recordAccess("test-order-comment", userId, "modify_comment",
+                String.format("Modified comment %s on Order %s. New message: '%s'",
+                        commentId, order.getOrderCode(), newMessage));
+        
+        PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+        return mapToOutputDTO(order, livePatient);
+    }
+
+  
+    public void deleteComment(String orderId, String commentId, String userId) {
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+     
+        CommentEntry commentToDelete = order.getComments().stream()
+                .filter(c -> c.getCommentId().equals(commentId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found with ID: " + commentId));
+        
+       
+        List<CommentEntry> commentsToRemove = new ArrayList<>();
+        commentsToRemove.add(commentToDelete);
+
+    
+        if (commentToDelete.getParentId() == null) {
+            order.getComments().stream()
+                .filter(c -> commentId.equals(c.getParentId())) 
+                .forEach(commentsToRemove::add);
+        }
+
+        boolean removed = order.getComments().removeAll(commentsToRemove);
+
+        if (removed) {
+            testOrderRepository.save(order);
+
+          
+            auditService.recordAccess("test-order-comment", userId, "delete_comment",
+                    String.format("Deleted comment %s (Message: '%s') and %d replies from Order %s.",
+                            commentId, commentToDelete.getMessage(), commentsToRemove.size() - 1, order.getOrderCode()));
+        }
+    }
+    
 }

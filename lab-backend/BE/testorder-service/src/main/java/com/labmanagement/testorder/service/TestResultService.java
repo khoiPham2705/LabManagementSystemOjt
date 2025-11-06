@@ -15,6 +15,7 @@ import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
 import com.labmanagement.testorder.dto.ReagentUsageDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.service.PatientServiceClient;
+import com.labmanagement.testorder.service.FlaggingService;
 
 // Kafka/Event Imports
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,7 +34,8 @@ import ca.uhn.hl7v2.model.v251.message.ORU_R01;
 import ca.uhn.hl7v2.model.v251.group.ORU_R01_PATIENT_RESULT;
 import ca.uhn.hl7v2.model.v251.group.ORU_R01_OBSERVATION; 
 import ca.uhn.hl7v2.model.v251.group.ORU_R01_ORDER_OBSERVATION;
-import ca.uhn.hl7v2.model.v251.segment.NTE; 
+import ca.uhn.hl7v2.model.v251.segment.NTE;
+import ca.uhn.hl7v2.model.v251.segment.OBR;
 import ca.uhn.hl7v2.model.v251.segment.OBX;
 import ca.uhn.hl7v2.parser.PipeParser;
 import ca.uhn.hl7v2.model.v251.datatype.CE; 
@@ -69,6 +71,7 @@ public class TestResultService {
     private final AuditService auditService;
     private final PatientServiceClient patientServiceClient;
     private final KafkaTemplate<String, String> kafkaTemplate;
+    private final FlaggingService flaggingService; 
     
     // HAPI Parser
     private final HapiContext context = new DefaultHapiContext();
@@ -77,9 +80,7 @@ public class TestResultService {
     
     // Constants
     private static final String MR_UPDATE_TOPIC = "MEDICAL_RECORD_UPDATE_TOPIC";
-    private static final String AI_REVIEW_USER = "SYSTEM_AI_ENGINE";
-    private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled", "Reviewed", "AI Reviewed");
-
+    
 
     // Constructor Injection for all dependencies
     public TestResultService(TestResultRepository testResultRepository,
@@ -87,51 +88,52 @@ public class TestResultService {
                              RawResultQueueRepository rawResultQueueRepository,
                              AuditService auditService,
                              PatientServiceClient patientServiceClient,
-                             KafkaTemplate<String, String> kafkaTemplate) {
+                             KafkaTemplate<String, String> kafkaTemplate,
+                             FlaggingService flaggingService) {
         this.testResultRepository = testResultRepository;
         this.testOrderRepository = testOrderRepository;
         this.rawResultQueueRepository = rawResultQueueRepository;
         this.auditService = auditService;
         this.patientServiceClient = patientServiceClient;
         this.kafkaTemplate = kafkaTemplate;
+        this.flaggingService = flaggingService;
     }
 
    
-    /**
-     * (Hàm được gọi bởi Controller)
-     * Lưu dữ liệu thô vào hàng đợi (raw_result_queue) và kích hoạt xử lý ngay lập tức.
-     */
+    
     public void saveRawResultToQueueAndProcess(RawResultInputDTO dto, String userId) throws Exception {
         
-        if (!testOrderRepository.existsByOrderCodeAndIsDeletedFalse(dto.getOrderCode())) {
-             throw new ResponseStatusException(HttpStatus.NOT_FOUND, 
-                "Order " + dto.getOrderCode() + " not found. Cannot queue result.");
+        String orderCode;
+        try {
+            orderCode = extractOrderCode(dto.getRawPayload());
+        } catch (Exception e) {
+             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Failed to parse Order Code (OBR-2) from HL7: " + e.getMessage(), e);
         }
         
-        // 1. Lưu vào Hàng đợi
+    
         RawResultQueue rawMessage = new RawResultQueue();
-        rawMessage.setOrderCode(dto.getOrderCode());
+        rawMessage.setOrderCode(orderCode);
         rawMessage.setRawPayload(dto.getRawPayload());
-        rawMessage.setStatus("PROCESSING"); // Đánh dấu đang xử lý
+        rawMessage.setStatus("PROCESSING");
         rawMessage.setReceivedAt(new Date());
         rawResultQueueRepository.save(rawMessage);
         
-        // 2. Kích hoạt xử lý 
+   
         try {
-            // Phân tích HL7
+         
             List<TestResultInputDTO> dtos = parseRawHl7Message(rawMessage);
             
-            // Xử lý từng dòng kết quả
+           
             for (TestResultInputDTO resultDto : dtos) {
                 processAndSaveResult(resultDto, userId);
             }
             
-            // Cập nhật Queue (Thành công)
+           
             rawMessage.setStatus("PROCESSED");
             rawMessage.setProcessedAttemptAt(new Date());
             
         } catch (Exception e) {
-            // Cập nhật Queue (Thất bại) 
+   
             rawMessage.setStatus("QUARANTINED");
             rawMessage.setErrorMessage(e.getMessage());
             rawMessage.setProcessedAttemptAt(new Date());
@@ -198,6 +200,7 @@ public class TestResultService {
         result.setInterpretation(dto.getInterpretation());
         result.setInstrumentUsed(dto.getInstrumentUsed());
         
+        flaggingService.applyRules(result); 
    
         if (dto.getReagentsUsed() != null) {
             List<TestResult.ReagentUsage> reagentEntities = dto.getReagentsUsed().stream()
@@ -242,86 +245,7 @@ public class TestResultService {
         return mapToOutputDTO(savedResult);
     }
     
-
-
-    public TestOrderOutputDTO reviewResults(String orderId, TestResultReviewDTO dto, String userId) {
-        
-        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
-
-        if (order.getIsDeleted() || !order.getStatus().equals("Completed")) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Order must be in 'Completed' status to be reviewed.");
-        }
-        
-        List<String> orderAuditLog = new ArrayList<>();
-        
-        if (dto.getAdjustments() != null) {
-            for (TestResultAdjustmentDTO adjustment : dto.getAdjustments()) {
-                
-                TestResult result = testResultRepository.findById(adjustment.getResultId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                "Test Result ID " + adjustment.getResultId() + " not found."));
-
-                boolean hasValueChange = adjustment.getNewValue() != null;
-                boolean hasInterpretationChange = adjustment.getNewInterpretation() != null;
-
-                if (hasValueChange || hasInterpretationChange) {
-                    List<String> resultChangedFields = new ArrayList<>();
-                    String oldValue = result.getValue();
-                    String oldInterpretation = result.getInterpretation();
-                    
-                    if (hasValueChange) {
-                        result.setValue(adjustment.getNewValue());
-                        resultChangedFields.add("value");
-                    }
-                    if (hasInterpretationChange) {
-                        result.setInterpretation(adjustment.getNewInterpretation());
-                        resultChangedFields.add("interpretation");
-                    }
-
-                    orderAuditLog.add(
-                            String.format("Result %s (ID:%s) changed: Value (%s -> %s) | Interpretation (%s -> %s).",
-                                    result.getTestType(), result.getResultCode(),
-                                    hasValueChange ? oldValue : "N/C", result.getValue(),
-                                    hasInterpretationChange ? oldInterpretation : "N/C", result.getInterpretation()));
-                    
-                    result.setUpdatedBy(userId);
-                    result.setUpdatedAt(new Date());
-                    TestResult.UpdateHistory history = new TestResult.UpdateHistory();
-                    history.setUpdatedBy(userId);
-                    history.setChangedFields(resultChangedFields); 
-                    if (result.getUpdateHistory() == null) result.setUpdateHistory(new ArrayList<>());
-                    result.getUpdateHistory().add(history);
-                    
-                    testResultRepository.save(result);
-                }
-            }
-        }
-        
-        order.setStatus(dto.getReviewStatus()); // "Reviewed"
-        order.setUpdatedBy(userId);
-        order.setUpdatedAt(new Date());
-        testOrderRepository.save(order);
-
-        auditService.recordAccess("test-order", userId, "review",
-                "Order " + order.getOrderCode() + " status updated to " + dto.getReviewStatus() +
-                        ". Adjustments count: " + orderAuditLog.size());
-
-        PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
-        return mapToOutputDTO(order, livePatient); 
-    }
-
-    // =========================================================================
-    // MILESTONE 4: AI AUTO REVIEW (3.5.2.4)
-    // =========================================================================
     
-    public TestOrderOutputDTO aiReviewResults(String orderId) {
-        //todo
-        return null;
-    }
-    
- 
     
     public List<TestResultOutputDTO> getResultsByIds(List<String> ids) {
         if (ids == null || ids.isEmpty()) {
@@ -368,7 +292,7 @@ public class TestResultService {
         return String.format("%s%04d", prefix, nextNumber); 
     }
 
-    // Mapping cho TestResult (Nội bộ)
+    
     public TestResultOutputDTO mapToOutputDTO(TestResult result) {
         
         List<ReagentUsageDTO> reagentDtos = Collections.emptyList();
@@ -401,30 +325,7 @@ public class TestResultService {
     }
     
 
-    public TestOrderOutputDTO mapToOutputDTO(TestOrder order, PatientSummaryDTO livePatientData) {
-        String phone = livePatientData != null ? livePatientData.getPhone() : null;
-        String email = livePatientData != null ? livePatientData.getEmail() : null;
-
-        return TestOrderOutputDTO.builder()
-                .id(order.getId())
-                .orderCode(order.getOrderCode())
-                .patientCode(order.getPatientCode())
-                .medicalRecordCode(order.getMedicalRecordCode())
-                .patientName(order.getPatientName())
-                .gender(order.getGender())
-                .age(order.getAge())
-                .dateOfBirth(order.getDateOfBirth())
-                .status(order.getStatus())
-                .testTypes(order.getTestTypes())
-                .comment(order.getComment())
-                .patientPhone(phone)
-                .patientEmail(email)
-                .testResultIds(order.getTestResultIds())
-                .createdBy(order.getCreatedBy())
-                .createdAt(order.getCreatedAt())
-                .updatedAt(order.getUpdatedAt())
-                .build();
-    }
+    
 
     private void checkOrderCompletion(TestOrder order) {
         int requiredCount = order.getTestTypes().size();
@@ -498,7 +399,7 @@ public class TestResultService {
                     
                 
                     List<ReagentUsageDTO> parsedReagents = new ArrayList<>();
-                    List<NTE> nteSegments = obsGroup.getNTEAll(); // Lấy tất cả NTEs cho OBX này
+                    List<NTE> nteSegments = obsGroup.getNTEAll(); 
 
                     for (NTE nte : nteSegments) {
                         
@@ -535,7 +436,6 @@ public class TestResultService {
     private ReagentUsageDTO parseReagentFromNTE(String nteComment) {
         try {
             Map<String, String> parts = new HashMap<>();
-            // Tách bằng dấu |
             for (String part : nteComment.split("\\|")) {
                 String[] kv = part.split(":", 2); 
                 if (kv.length == 2) {
@@ -555,5 +455,28 @@ public class TestResultService {
             System.err.println("Failed to parse Reagent NTE string: " + nteComment);
         }
         return null;
+    }
+
+    private String extractOrderCode(String hl7String) throws Exception {
+        Message message = parser.parse(hl7String);
+        
+        if (!(message instanceof ORU_R01)) {
+            throw new Exception("Invalid HL7 message type. Expected ORU_R01.");
+        }
+        ORU_R01 oruMessage = (ORU_R01) message;
+
+   
+        OBR obr = oruMessage.getPATIENT_RESULT().getORDER_OBSERVATION().getOBR();
+        String orderCode = obr.getObr2_PlacerOrderNumber().getEi1_EntityIdentifier().getValue();
+
+        if (orderCode == null || orderCode.isBlank()) {
+            orderCode = obr.getObr3_FillerOrderNumber().getEi1_EntityIdentifier().getValue();
+        }
+        
+        if (orderCode == null || orderCode.isBlank()) {
+            throw new Exception("HL7 message is missing Order Code (OBR-2 or OBR-3).");
+        }
+        
+        return orderCode;
     }
 }
