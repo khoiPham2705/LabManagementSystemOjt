@@ -41,7 +41,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 
     private static final Pattern REAGENT_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
     private static final Pattern PO_NUMBER_PATTERN = Pattern.compile("^PO-\\d{4}-\\d{4}$");
-    private static final List<String> VALID_UNITS = List.of("microliter", "mililiter");
+    private static final List<String> VALID_UNITS = List.of("µL", "ml");
         private static final Pattern USER_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
 
     private static final String REAGENT_REQUIRED_ERROR = "Reagent's Id is required.";
@@ -188,7 +188,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
          Double parsedQuantity;
          parsedQuantity = Double.parseDouble(dto.getQuantityReceived());
 
-         String userId = "null";
+         String userId = null;
         // Map input DTO to entity
         ReagentSupplyHistory entity = new ReagentSupplyHistory();
         entity.setReagentId(dto.getReagentId());
@@ -275,7 +275,7 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
      * Maps entity -> DTO for external API response.
      */
     private ReagentSupplyOutputDTO mapToOutputDTO(ReagentSupplyHistory entity) {
-        String userId = "null";
+        String userId = null;
         return ReagentSupplyOutputDTO.builder()
                 .id(entity.getId())
                 .reagentId(entity.getReagentId())

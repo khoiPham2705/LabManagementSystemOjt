@@ -70,8 +70,8 @@ private ConfigRepository configRepository;
         private ConfigOutputDTO mapToDTO(Config config) {
     // UserOutputDTO createdByDetails = fetchUserDetails(config.getCreatedBy());
     // UserOutputDTO updatedByDetails = fetchUserDetails(config.getUpdatedBy());
-    String createdByDetails = "null";
-    String updatedByDetails = "null";
+    String createdByDetails = null;
+    String updatedByDetails = null;
         return ConfigOutputDTO.builder()
                 .id(config.getId())
                 .configCode(config.getConfigCode())
@@ -133,7 +133,7 @@ errors.put("name", NAME_REQUIRED_ERROR);
         throw new ConfigValidationException("Validation failed", errors);
       }
 
-String userId = "null";
+String userId = null;
         Config newConfig = Config.builder()
         .name(input.getName())
         .description(description)

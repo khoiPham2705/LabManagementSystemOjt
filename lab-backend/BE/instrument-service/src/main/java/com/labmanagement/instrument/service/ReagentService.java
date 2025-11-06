@@ -180,8 +180,8 @@ if (reagent.getExpirationDate() != null) {
 // Converts LocalDate back to the required String format (YYYY-MM-DD)
 expirationDateString = reagent.getExpirationDate().format(DATE_FORMATTER);
 }
-String createdByDetails = "null";
-String updatedByDetails = "null";
+String createdByDetails = null;
+String updatedByDetails = null;
 
 return ReagentOutputDTO.builder()
 .id(reagent.getId())
@@ -374,7 +374,7 @@ validateReagentCreation(data, expirationDate, errors);
 if (!errors.isEmpty()) {
 throw new ReagentValidationException("Validation failed", errors);
 }
-String userId = "null";
+String userId = null;
 // 4. Create Entity and Save
 Reagent newReagent = Reagent.builder()
 .name(data.getName())
