@@ -2,6 +2,7 @@ package com.labmanagement.warehouse.service;
 
 // import com.labmanagement.warehouse.client.IamClient;
 import com.labmanagement.warehouse.client.InstrumentClient;
+import com.labmanagement.warehouse.dto.ConfigOutputDTO;
 import com.labmanagement.warehouse.dto.InstrumentInputDTO;
 import com.labmanagement.warehouse.dto.InstrumentOutputDTO;
 import com.labmanagement.warehouse.dto.InstrumentUpdateInputDTO;
@@ -135,13 +136,13 @@ public class InstrumentService implements InstrumentInterface{
         if (instrument == null) return null;
     // UserOutputDTO createdByDetails = fetchUserDetails(instrument.getCreatedBy());
     // UserOutputDTO updatedByDetails = fetchUserDetails(instrument.getUpdatedBy());
-    String createdByDetails = "null";
-    String updatedByDetails = "null";
+    String createdByDetails = null;
+    String updatedByDetails = null;
         InstrumentOutputDTO.ModeChangeDTO modeChangeDTO = null;
         if (instrument.getLastModeChange() != null) {
             var mc = instrument.getLastModeChange();
             // UserOutputDTO modeChangeUser = fetchUserDetails(mc.getUser());
-            String modeChangeUser = "null";
+            String modeChangeUser = null;
             modeChangeDTO = InstrumentOutputDTO.ModeChangeDTO.builder()
                     .previous(mc.getPrevious())
                     .newMode(mc.getNewMode())
@@ -183,11 +184,29 @@ if(data.getConfigurations() == null || data.getConfigurations().isEmpty()){
     errors.put("configurationIds", CONFIG_REQUIRED_ERROR);
 }
 if(!errors.containsKey("reagentIds")){
+    validateNoDuplicateIds(data.getReagentIds(), "reagentIds", errors);
+    if(!errors.containsKey("reagentIds")){
     validateArrayObjectIds(data.getReagentIds(), "reagentIds", REAGENT_REQUIRED_ERROR, errors);
+    }
+    if(!errors.containsKey("reagentIds")){
+    validateReagentIdsExist(data.getReagentIds(), errors); 
+    }
+
 }
+
 if(!errors.containsKey("configurationIds")){
+    validateNoDuplicateIds(data.getConfigurations(), "configurationIds", errors);
+    if(!errors.containsKey("configurationIds")){
     validateArrayObjectIds(data.getConfigurations(), "configIds", CONFIG_REQUIRED_ERROR, errors);
+    }
+    if(!errors.containsKey("configurationIds")){
+    validateConfigIdsExist(data.getConfigurations(), errors);
+    }
+
+
 }
+
+
 
         
         String name = data.getName().trim();
@@ -198,6 +217,74 @@ if(!errors.containsKey("configurationIds")){
         }
 
     }
+
+    /**
+ * Checks a list of IDs for duplicate entries.
+ */
+private void validateNoDuplicateIds(List<String> ids, String fieldName, Map<String, String> errors) {
+    if (ids == null || ids.isEmpty()) {
+        return; 
+    }
+
+    // A Set only holds unique elements.
+    long distinctCount = ids.stream()
+            .filter(StringUtils::hasText)
+            .distinct()
+            .count();
+
+
+    long originalCount = ids.stream()
+            .filter(StringUtils::hasText)
+            .count();
+            
+    if (distinctCount != originalCount) {
+        errors.put(fieldName, fieldName + " list contains duplicate IDs.");
+    }
+}
+
+
+// Inside InstrumentService
+
+private void validateConfigIdsExist(List<String> configIds, Map<String, String> errors) {
+    try {
+        List<ConfigOutputDTO> foundConfigs = configService.getConfigsByIds(configIds);
+        
+        if (foundConfigs.size() != configIds.size()) {
+            errors.put("configurationIds", "One or more configuration IDs do not exist.");
+        }
+    } catch (Exception e) {
+        System.err.println("Error verifying configuration IDs: " + e.getMessage());
+        errors.put("configurationIds", "Failed to verify configuration IDs due to a service error.");
+    }
+}
+
+
+// Inside InstrumentService
+
+private void validateReagentIdsExist(List<String> reagentIds, Map<String, String> errors) {
+    if (reagentIds.isEmpty()) return; // Already checked by the caller
+
+    try {
+        // Reuse the external call logic
+        List<Object> foundReagents = instrumentClient.getClient()
+                .post()
+                .uri("/reagents/batch")
+                .bodyValue(new IdRequest(reagentIds))
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<List<Object>>() {})
+                .block(); // Blocking call for consistency with your existing code
+        
+        if (foundReagents == null || foundReagents.size() != reagentIds.size()) {
+            errors.put("reagentIds", "One or more reagent IDs do not exist.");
+        }
+    } catch (WebClientResponseException e) {
+        System.err.println("Error fetching reagents for validation: " + e.getMessage());
+        errors.put("reagentIds", "Failed to verify reagent IDs due to an external service error.");
+    } catch (Exception e) {
+        
+        errors.put("reagentIds", "Failed to connect to Reagent service for ID verification.");
+    }
+}
 
     /**
      * Validates if all strings in a list are valid MongoDB ObjectIds.
@@ -466,7 +553,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         // if (!StringUtils.hasText(authenticatedUserId)) {
         //     errors.put("user", USER_REQUIRED_ERROR);
         // }
-        String authenticatedUserId = "null";
+        String authenticatedUserId = null;
 
         if (!StringUtils.hasText(mode)) {
             errors.put("status", STATUS_REQUIRED_ERROR);
