@@ -49,14 +49,15 @@ public class UserController {
     /**
      * Create new user
      * Required: Authentication + USER_CREATE privilege
+     * Password is auto-generated and sent via email
      */
     @PostMapping
     @PreAuthorize("hasAuthority('USER_CREATE')")
     @Operation(
         summary = "Create new user",
-        description = "Create a new user with full validation. Requires USER_CREATE privilege.",
+        description = "Create a new user with full validation. Password is auto-generated and sent via email. Requires USER_CREATE privilege.",
         requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
-            description = "User creation details",
+            description = "User creation details (password will be auto-generated)",
             required = true,
             content = @Content(
                 mediaType = "application/json",
@@ -67,7 +68,6 @@ public class UserController {
                         {
                           "fullName": "Nguyen Van A",
                           "email": "nguyenvana@example.com",
-                          "password": "Password123!",
                           "identifyNumber": "123456789",
                           "phoneNumber": "0987654321",
                           "gender": "MALE",
