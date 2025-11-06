@@ -5,6 +5,8 @@ import lombok.Builder;
 import java.util.Date;
 import java.util.List;
 
+import com.labmanagement.testorder.model.TestOrder;
+
 @Data
 @Builder
 public class TestOrderOutputDTO {
@@ -28,7 +30,7 @@ public class TestOrderOutputDTO {
 
     private String status;
     private List<String> testTypes;
-    private List<String> comment;
+    private List<TestOrder.CommentEntry> comments;
     private List<String> testResultIds;
     
    

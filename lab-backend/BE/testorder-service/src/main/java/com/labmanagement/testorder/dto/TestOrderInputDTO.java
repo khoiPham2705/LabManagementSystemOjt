@@ -28,15 +28,9 @@ public class TestOrderInputDTO {
 
     @NotNull(message = "List of test types is required")
     @Size(min = 1, message = "At least one test type must be specified")
-    @Schema(description = "List of test types requested", example = "[\"Blood Count\", \"Urine Analysis\"]")
+    @Schema(description = "List of test types requested", example = "[\"MCV\", \"MCH\"]")
     private List<String> testTypes;
 
-    
-   
-    
-
-    @Schema(description = "List of comments related to the test order", example = "[\"Urgent sample.\", \"Patient fasting.\"]")
-    private List<String> comment; 
     
     @Schema(description = "Date the test was run/processed", example = "2025-10-17T10:30:00.000+00:00")
     private Date runAt; 

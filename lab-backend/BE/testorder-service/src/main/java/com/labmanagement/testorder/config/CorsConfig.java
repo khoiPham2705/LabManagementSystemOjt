@@ -22,14 +22,14 @@ public class CorsConfig {
             public void addCorsMappings(@NonNull CorsRegistry registry) {
                 
          
-                registry.addMapping("/api/test-orders/**") 
+                registry.addMapping("/test-orders/**") 
                         .allowedOrigins(clientUrl) 
                         .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
                         .allowCredentials(true);
                 
 
-                registry.addMapping("/internal/test-results/**") 
+                registry.addMapping("/test-results/**") 
                         .allowedOrigins(clientUrl) 
                         .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")

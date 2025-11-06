@@ -3,7 +3,6 @@ package com.labmanagement.testorder.controller;
 import com.labmanagement.testorder.model.TestCatalogue;
 import com.labmanagement.testorder.dto.TestCatalogueDTO;
 import com.labmanagement.testorder.service.TestCatalogueService;
-import com.labmanagement.testorder.service.AuditService; 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -21,12 +20,10 @@ import java.util.Map;
 public class TestCatalogueController {
 
     private final TestCatalogueService catalogueService;
-    private final AuditService auditService; 
 
     
-    public TestCatalogueController(TestCatalogueService catalogueService, AuditService auditService) {
+    public TestCatalogueController(TestCatalogueService catalogueService) {
         this.catalogueService = catalogueService;
-        this.auditService = auditService;
     }
 
     

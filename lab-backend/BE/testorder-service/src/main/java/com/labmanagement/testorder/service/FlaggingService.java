@@ -24,46 +24,39 @@ public class FlaggingService {
         this.auditService = auditService;
     }
 
-    // =========================================================================
-    // MILESTONE 5: LOGIC SỬ DỤNG QUY TẮC (Áp dụng tự động)
-    // =========================================================================
-
-    /**
-     * Áp dụng các quy tắc gắn cờ (flagging) lên kết quả xét nghiệm (SRS 3.5.2.5).
-     * Hàm này được gọi bởi TestResultService.
-     */
+   
     public void applyRules(TestResult result) {
         
-        // 1. Tìm quy tắc (rule) cho loại xét nghiệm (testType) này
+
         Optional<FlaggingRule> ruleOpt = ruleRepository.findByTestTypeAndActiveTrue(result.getTestType());
         
         if (ruleOpt.isEmpty()) {
-            // Nếu không có quy tắc, sử dụng cờ (flag) gốc từ HL7 (nếu có)
             if (result.getFlag() == null && result.getInterpretation() != null) {
-                 result.setFlag(result.getInterpretation()); // Dùng cờ "N", "H", "L" từ HL7
+                 result.setFlag(result.getInterpretation()); 
             }
-            return; // Không có quy tắc nào để áp dụng
+            return; 
         }
         
         FlaggingRule rule = ruleOpt.get();
-        String calculatedFlag = rule.getNormalFlag(); // Mặc định là Normal (N)
+        String calculatedFlag = rule.getNormalFlag(); 
+
+        String standardRange = String.format("%.1f - %.1f", rule.getLowThreshold(), rule.getHighThreshold());
+        result.setReferenceRange(standardRange);
 
         try {
-            // 2. Chuyển đổi giá trị (value) sang số để so sánh
+
             double resultValue = Double.parseDouble(result.getValue());
-            
-            // 3. So sánh với các ngưỡng (Thresholds)
+
             if (resultValue < rule.getLowThreshold()) {
-                calculatedFlag = rule.getLowFlag(); // "L" (Low)
+                calculatedFlag = rule.getLowFlag(); 
             } else if (resultValue > rule.getHighThreshold()) {
-                calculatedFlag = rule.getHighFlag(); // "H" (High)
+                calculatedFlag = rule.getHighFlag(); 
             }
 
-            // 4. Cập nhật cờ (flag) trên TestResult Entity
-            // (Đảm bảo TestResult.java có trường 'flag')
+
             result.setFlag(calculatedFlag); 
             
-            // 5. Ghi log (Audit) nếu kết quả bị gắn cờ bất thường (SRS 3.5.2.5)
+
             if (calculatedFlag != null && !calculatedFlag.equals(rule.getNormalFlag())) {
                 auditService.recordAccess(
                     "flagging-service", 
@@ -80,8 +73,7 @@ public class FlaggingService {
             }
             
         } catch (NumberFormatException e) {
-            // Xử lý nếu giá trị kết quả không phải là số (ví dụ: "Positive", "Negative")
-            // Sử dụng cờ (flag) gốc từ HL7/Interpretation
+
             result.setFlag(result.getInterpretation());
             
             auditService.recordAccess(
@@ -96,31 +88,20 @@ public class FlaggingService {
         }
     }
 
-    // =========================================================================
-    // LOGIC QUẢN LÝ QUY TẮC (CRUD API)
-    // =========================================================================
-
-    /**
-     * Lấy tất cả các quy tắc (Rules) đang có trong hệ thống.
-     * (Được gọi bởi FlaggingRuleController)
-     */
+   
     public List<FlaggingRule> getAllRules() {
         return ruleRepository.findAll();
     }
 
-    /**
-     * Tạo một quy tắc gắn cờ (Flagging Rule) mới.
-     * (Được gọi bởi FlaggingRuleController)
-     */
+  
     public FlaggingRule createRule(FlaggingRuleDTO dto, String userId) {
-        // Kiểm tra xem quy tắc cho testType này đã tồn tại chưa
-        // (Chúng ta cho phép nhiều quy tắc, nhưng chỉ 1 quy tắc "active")
+
         if (dto.isActive() && ruleRepository.findByTestTypeAndActiveTrue(dto.getTestType()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, 
                 "An active rule for Test Type '" + dto.getTestType() + "' already exists.");
         }
         
-        // Map DTO sang Entity
+
         FlaggingRule rule = new FlaggingRule();
         rule.setTestType(dto.getTestType());
         rule.setLowThreshold(dto.getLowThreshold());
@@ -138,10 +119,7 @@ public class FlaggingService {
         return savedRule;
     }
 
-    /**
-     * Xóa một quy tắc gắn cờ (Flagging Rule).
-     * (Được gọi bởi FlaggingRuleController)
-     */
+    
     public void deleteRule(String id, String userId) {
         FlaggingRule rule = ruleRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rule not found with ID: " + id));
