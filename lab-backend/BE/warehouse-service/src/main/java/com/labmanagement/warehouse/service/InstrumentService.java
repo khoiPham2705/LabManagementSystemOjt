@@ -51,7 +51,7 @@ public class InstrumentService implements InstrumentInterface{
     private ConfigService configService;
 
     // Define the constant messages
-    private static final List<String> VALID_MODES = List.of("Ready", "Inactive", "Maintenance");
+    // private static final List<String> VALID_MODES = List.of("Ready", "Inactive", "Maintenance");
     private static final String NAME_REQUIRED_ERROR = "Name is required";
     private static final String REAGENT_REQUIRED_ERROR = "Reagent ID list is required and cannot be empty";
     private static final String CONFIG_REQUIRED_ERROR = "Configuration ID list is required and cannot be empty";
@@ -67,16 +67,16 @@ public class InstrumentService implements InstrumentInterface{
      * Validates if a given mode string is one of the allowed operational statuses.
      * Assumes status is optional and defaults to "Ready", so only validates if present.
      */
-    private void validateMode(String mode, Map<String,String> errors) {
-        if (!StringUtils.hasText(mode)) {
-            return; // Status is optional, will default to "Ready"
-        }
-        String trimmedMode = mode.trim();
-        if (!VALID_MODES.contains(trimmedMode)) {
-            // Using 'status' as the key for the DTO/JSON field
-            errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
-        }
-    }
+    // private void validateMode(String mode, Map<String,String> errors) {
+    //     if (!StringUtils.hasText(mode)) {
+    //         return; // Status is optional, will default to "Ready"
+    //     }
+    //     String trimmedMode = mode.trim();
+    //     if (!VALID_MODES.contains(trimmedMode)) {
+    //         // Using 'status' as the key for the DTO/JSON field
+    //         errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+    //     }
+    // }
 
 //     private UserOutputDTO fetchUserDetails(String userId) {
 //     if (StringUtils.hasText(userId)) {
@@ -221,7 +221,7 @@ if(!errors.containsKey("configurationIds")){
     // Create a new instrument
     public InstrumentOutputDTO createInstrument(InstrumentInputDTO input) {
         Map<String, String> errors = new HashMap<>();
-        validateMode(input.getStatus(), errors);
+        // validateMode(input.getStatus(), errors);
         validateInstrumentCreation(input, errors);
 
         // String userId = getAuthenticatedUser();
@@ -414,13 +414,13 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         }
     }
         // Status validation and update
-    if (StringUtils.hasText(status)) {
-        if (!VALID_MODES.contains(status)) {
-            errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
-        } else {
-            instrument.setStatus(status);
-        }
-    }
+    // if (StringUtils.hasText(status)) {
+    //     if (!VALID_MODES.contains(status)) {
+    //         errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+    //     } else {
+    //         instrument.setStatus(status);
+    //     }
+    // }
 
         // Reagent IDs validation and update
     if (cleanedReagentIds != null) {
@@ -470,9 +470,10 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
 
         if (!StringUtils.hasText(mode)) {
             errors.put("status", STATUS_REQUIRED_ERROR);
-        } else {
-            validateMode(newMode, errors);
-        }
+         }
+        //   else {
+        //     validateMode(newMode, errors);
+        // }
 
         if (!StringUtils.hasText(reason)) {
             errors.put("reason", REASON_REQUIRED_ERROR);

@@ -14,8 +14,7 @@ public class InstrumentUpdateInputDTO {
 
     @Schema(
         description = "Operational status of the instrument",
-        example = "Ready",
-        allowableValues = {"Ready", "Maintenance", "Inactive"}
+        example = "Ready"
     )
     private String status;
 
