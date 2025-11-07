@@ -41,6 +41,7 @@ public class SecurityConfig {
         "/api/auth/create-user",
         "/api/auth/forgot-password",
         "/api/auth/verify-otp",
+        "/api/auth/resend-otp",
         "/api/roles/**",
         "/swagger-ui/**",
         "/swagger-ui.html",

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.stream.Collectors;
 
@@ -321,6 +322,88 @@ public class AuthService {
         log.info("User {} verified successfully and activated", email);
         
         return ApiResponse.success(200, "Email verified successfully");
+    }
+    
+    /**
+     * Resend OTP with cooldown period check (minimum 30 seconds between sends)
+     * Works for both REGISTER and FORGOT_PASSWORD OTP types
+     */
+    @Transactional
+    public ApiResponse<String> resendOTP(String email, String otpType) {
+        if (email == null || email.isBlank()) {
+            throw new BusinessException(400, "Email is required");
+        }
+        
+        if (otpType == null || otpType.isBlank()) {
+            throw new BusinessException(400, "OTP type is required");
+        }
+        
+        OtpType type;
+        try {
+            type = OtpType.valueOf(otpType);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(400, "Invalid OTP type. Valid types: REGISTER, FORGOT_PASSWORD");
+        }
+        
+        // Find user by email
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // For REGISTER type, user must not be active yet
+        if (type == OtpType.REGISTER && Boolean.TRUE.equals(user.getIsActive())) {
+            throw new BusinessException(400, "Email is already verified. Please login instead.");
+        }
+        
+        // Find the latest OTP for this email and type
+        Optional<Otp> latestOtpOpt = otpRepository
+            .findByEmailAndOtpTypeOrderByCreatedAtDesc(email, type)
+            .stream()
+            .findFirst();
+        
+        // Check cooldown period (30 seconds)
+        if (latestOtpOpt.isPresent()) {
+            Otp latestOtp = latestOtpOpt.get();
+            LocalDateTime now = LocalDateTime.now();
+            Duration timeSinceLastOtp = Duration.between(latestOtp.getCreatedAt(), now);
+            
+            if (timeSinceLastOtp.getSeconds() < 30) {
+                long remainingSeconds = 30 - timeSinceLastOtp.getSeconds();
+                throw new BusinessException(
+                    429, 
+                    String.format("Please wait %d seconds before requesting a new OTP", remainingSeconds)
+                );
+            }
+        }
+        
+        String otpCode = generateOTP();
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime otpExpiry = now.plusMinutes(OTP_EXPIRY_MINUTES);
+        
+        Otp otp = new Otp();
+        otp.setUserId(user.getId());
+        otp.setEmail(user.getEmail());
+        otp.setCode(otpCode);
+        otp.setOtpType(type);
+        otp.setExpiresAt(otpExpiry);
+        otp.setIsUsed(false);
+        
+        otpRepository.save(otp);
+        
+        log.info("New OTP generated for email: {}. Type: {}. Expires at: {}", 
+                email, otpType, otpExpiry);
+        
+        try {
+            emailService.sendOTP(user.getEmail(), otpCode, otpType);
+            log.info("Resend OTP email sent successfully to: {}", user.getEmail());
+        } catch (Exception e) {
+            log.error("Failed to send OTP email to: {}. Error: {}", user.getEmail(), e.getMessage());
+            throw new BusinessException(500, "Failed to send OTP email. Please try again later.");
+        }
+        
+        return ApiResponse.success(
+            200,
+            "OTP has been resent to your email address",
+            null);
     }
     
     /**
