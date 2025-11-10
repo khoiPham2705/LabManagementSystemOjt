@@ -156,6 +156,8 @@ services:
       SPRING_APPLICATION_NAME: test-order-service
       SERVER_PORT: 5003
       SERVICES_PATIENT-SERVICE_URL: http://patient-service
+    volumes:
+      - ./exports:/opt/app/exports
     depends_on:
       - eureka-server
       - kafka

@@ -3,10 +3,14 @@ package com.labmanagement.testorder.controller;
 import com.labmanagement.testorder.service.TestOrderService;
 import com.labmanagement.testorder.dto.CommentCreateDTO;
 import com.labmanagement.testorder.dto.CommentUpdateDTO;
+import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.dto.TestResultReviewDTO;
+import com.labmanagement.testorder.model.TestOrder;
+import com.labmanagement.testorder.dto.HL7ReviewDTO;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -30,11 +34,21 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.net.MalformedURLException;
+import java.io.IOException;
 
 import java.util.Date;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -73,7 +87,6 @@ public class TestOrderController {
                     "message", e.getReason()));
 
         } catch (RuntimeException e) {
-
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                     "status", 500,
                     "message", "Failed to create test order: " + e.getMessage()));
@@ -111,8 +124,7 @@ public class TestOrderController {
 
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(Map.of("error", "Failed to fetch orders: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
         }
     }
 
@@ -159,9 +171,7 @@ public class TestOrderController {
                     "status", e.getStatusCode().value(),
                     "message", e.getReason()));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of(
-                    "status", 500,
-                    "message", "Internal error: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
         }
     }
 
@@ -189,10 +199,7 @@ public class TestOrderController {
                     "status", e.getStatusCode().value(),
                     "message", e.getReason()));
         } catch (Exception e) {
-
-            return ResponseEntity.internalServerError().body(Map.of(
-                    "status", 500,
-                    "message", "Internal error: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
         }
     }
 
@@ -203,49 +210,60 @@ public class TestOrderController {
             @ApiResponse(responseCode = "404", description = "Test order or result not found."),
             @ApiResponse(responseCode = "409", description = "Order not in 'Completed' status.")
     })
-    @PatchMapping("/{id}/review")
-    public ResponseEntity<?> reviewTestOrder(@PathVariable String id, @Valid @RequestBody TestResultReviewDTO dto) {
+    @PatchMapping("/{id}/review-hl7")
+    public ResponseEntity<?> reviewTestOrderWithHl7(@PathVariable String id, @Valid @RequestBody HL7ReviewDTO dto) {
         try {
             String userId = "anonymous"; 
 
-            TestOrderOutputDTO updatedDTO = testOrderService.reviewResults(id, dto, userId);
+            TestOrderOutputDTO updatedDTO = testOrderService.reviewOrderWithHl7(id, dto.getRawPayload(), userId, "Reviewed");
 
             return ResponseEntity.ok(Map.of(
                     "status", 200,
-                    "message", "Order reviewed and finalized successfully.",
+                    "message", "Order reviewed and corrected successfully.",
                     "data", updatedDTO));
 
         } catch (ResponseStatusException e) {
-            return handleServiceValidationErrors(e);
+            return handleServiceValidationErrors(e); 
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
         }
     }
 
-     @Operation(summary = "AI Review and finalize a completed test order", description = "Updates order status from COMPLETED to REVIEWED, allowing minor result adjustments.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Order status updated to AI Reviewed."),
-            @ApiResponse(responseCode = "404", description = "Test order not found."),
-            @ApiResponse(responseCode = "409", description = "Order not in 'Completed' status.")
-    })
-    @PatchMapping("/{id}/ai-review")
-    public ResponseEntity<?> aiReviewTestOrder(@PathVariable String id) {
-        try {
+     
 
 
-            TestOrderOutputDTO updatedDTO = testOrderService.aiReviewResults(id);
 
-            return ResponseEntity.ok(Map.of(
-                    "status", 200,
-                    "message", "Order reviewed and finalized successfully.",
-                    "data", updatedDTO));
+    @Operation(summary = "Start asynchronous Excel export job (SRS 3.5.4.1)", tags = "Reporting")
+    @PostMapping("/export-excel")
+    public ResponseEntity<?> startExcelExport() {
+        String userId = "anonymous";
+        
+      
+        testOrderService.startExcelExportJob(userId); 
 
-        } catch (ResponseStatusException e) {
-            return handleServiceValidationErrors(e);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
-        }
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
+            "status", 202,
+            "message", "Excel export job started. (File is generating on server)"
+        ));
     }
+
+
+    @Operation(summary = "Start asynchronous PDF print job (SRS 3.5.4.2)", tags = "Reporting")
+    @PostMapping("/{id}/print-pdf")
+    public ResponseEntity<?> startPdfPrint(@PathVariable String id) {
+        String userId = "anonymous";
+        
+     
+        testOrderService.startPdfPrintJob(id, userId);
+
+    
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
+            "status", 202,
+            "message", "PDF generation job started. (File is generating on server)"
+        ));
+    }
+
+
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> handleServiceValidationErrors(ResponseStatusException ex) {
@@ -326,8 +344,8 @@ public class TestOrderController {
                 "status", 400,
                 "message", "Invalid request body format or missing required fields."));
     }
-
-    @Operation(summary = "Add a new comment or reply to a test order")
+    
+    @Operation(summary = "Add a new comment or reply to a test order", tags = "Comment Management")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Comment created successfully"),
             @ApiResponse(responseCode = "404", description = "Test order or Parent Comment not found")
@@ -399,6 +417,42 @@ public class TestOrderController {
             return handleServiceValidationErrors(e); 
         }
     }
+
+    @Operation(summary = "Download a generated report file", tags = "Reporting")
+    @GetMapping("/exports/{filename:.+}")
+    public ResponseEntity<Resource> downloadFile(@PathVariable String filename, HttpServletRequest request) {
+        try {
+     
+            Path fileStorageLocation = Paths.get("exports").toAbsolutePath().normalize();
+            Path filePath = fileStorageLocation.resolve(filename).normalize();
+            Resource resource = new UrlResource(filePath.toUri());
+
+            if (!resource.exists()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found: " + filename);
+            }
+
+        
+            String contentType = "application/octet-stream"; 
+            try {
+                contentType = request.getServletContext().getMimeType(resource.getFile().getAbsolutePath());
+            } catch (IOException ex) {
+                System.err.println("Could not determine file type.");
+            }
+
+       
+            HttpHeaders headers = new HttpHeaders();
+            headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + resource.getFilename() + "\"");
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .headers(headers)
+                    .body(resource);
+
+        } catch (MalformedURLException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found: " + filename, ex);
+        }
+    }
+
     
     
     

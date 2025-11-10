@@ -79,6 +79,7 @@ public class TestCatalogueService {
         TestCatalogue catalogue = new TestCatalogue();
         catalogue.setTestCode(newTestCode); // Gán mã mới
         catalogue.setFullName(dto.getFullName());
+        catalogue.setAbbreviation(dto.getAbbreviation());
         catalogue.setDescription(dto.getDescription());
         catalogue.setUnitOfMeasure(dto.getUnitOfMeasure());
         catalogue.setActive(dto.isActive());
