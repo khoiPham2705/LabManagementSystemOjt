@@ -9,12 +9,17 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.bson.types.ObjectId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -43,6 +48,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class UserService {
+    
+    private static final Logger AUDIT_LOG = LoggerFactory.getLogger("AUDIT");
     
     // Validation Constants
     private static final String NAME_PATTERN = "^[a-zA-Z\\s]+$";
@@ -96,13 +103,56 @@ public class UserService {
     private final EmailService emailService;
     
     /**
+     * Helper method to log audit events
+     */
+    private void logAuditEvent(String action, String targetId, String targetType, 
+                               String description, String ipAddress, String userAgent) {
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            String actorId = auth != null ? auth.getName() : "SYSTEM";
+            
+            // Get actor info
+            UserDTO actor = null;
+            try {
+                actor = getUserById(actorId);
+            } catch (Exception e) {
+                // Ignore if actor not found
+            }
+            String actorName = actor != null ? actor.getFullName() : actorId;
+            
+            // Get actor role name from UserDTO (not from authorities - those are privileges!)
+            String actorRole = "UNKNOWN";
+            if (actor != null && actor.getRole() != null) {
+                // Use role name (e.g., "Administrator", "Laboratory Manager")
+                actorRole = actor.getRole().getName();
+            }
+            
+            MDC.put("actorId", actorId);
+            MDC.put("actorName", actorName);
+            MDC.put("actorRole", actorRole);
+            MDC.put("action", action);
+            MDC.put("targetId", targetId);
+            MDC.put("targetType", targetType);
+            MDC.put("description", description);
+            MDC.put("ipAddress", ipAddress != null ? ipAddress : "Unknown");
+            MDC.put("userAgent", userAgent != null ? userAgent : "Unknown");
+            
+            AUDIT_LOG.info("{} - {}", action, description);
+        } finally {
+            MDC.clear();
+        }
+    }
+    
+    /**
      * Create new user with comprehensive validation
      * Generates a random password and sends email notification
      */
-    public UserDTO createUser(CreateUserRequest request) {
+<<<<<<< lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
+    public UserDTO createUser(CreateUserRequest request, String ipAddress, String userAgent) {
         // Generate random password that meets PASSWORD_PATTERN requirements
         String temporaryPassword = generateRandomPassword();
         
+>>>>>>> lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
         Map<String, String> errors = validateUserFields(
             request.getFullName(),
             request.getEmail(),
@@ -130,6 +180,15 @@ public class UserService {
         User user = buildUser(request, gender, dateOfBirth);
         User savedUser = saveUser(user);
         
+<<<<<<< lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
+        UserDTO result = mapToDTO(savedUser);
+        
+        // Log audit event
+        logAuditEvent("CREATE_USER", result.getId(), "USER", 
+                     "Created new user: " + result.getEmail(), ipAddress, userAgent);
+        
+        return result;
+=======
         // Send account creation notification email with credentials
         try {
             emailService.sendAccountCreationNotification(
@@ -146,6 +205,7 @@ public class UserService {
         }
         
         return mapToDTO(savedUser);
+>>>>>>> lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
     }
     
     /**
@@ -213,6 +273,19 @@ public class UserService {
     }
     
     /**
+     * Get user by ID with audit logging
+     */
+    public UserDTO getUserById(String id, String ipAddress, String userAgent) {
+        UserDTO result = getUserById(id);
+        
+        // Log audit event
+        logAuditEvent("VIEW_USER_DETAIL", id, "USER", 
+                     "Viewed user: " + result.getEmail(), ipAddress, userAgent);
+        
+        return result;
+    }
+    
+    /**
      * Update user with comprehensive validation
      */
     public UserDTO updateUser(String userId, UpdateUserRequest request) {
@@ -258,6 +331,19 @@ public class UserService {
     }
     
     /**
+     * Update user with audit logging
+     */
+    public UserDTO updateUser(String userId, UpdateUserRequest request, String ipAddress, String userAgent) {
+        UserDTO result = updateUser(userId, request);
+        
+        // Log audit event
+        logAuditEvent("UPDATE_USER", userId, "USER", 
+                     "Updated user: " + result.getEmail(), ipAddress, userAgent);
+        
+        return result;
+    }
+    
+    /**
      * Soft delete user
      * Marks user as deleted and tracks who deleted it
      * 
@@ -285,6 +371,21 @@ public class UserService {
         user.setDeletedAt(LocalDateTime.now());
         
         userRepository.save(user);
+    }
+    
+    /**
+     * Delete user with audit logging
+     */
+    public void deleteUser(String userId, String deletedBy, String ipAddress, String userAgent) {
+        // Get user info before deletion
+        UserDTO targetUser = getUserById(userId);
+        
+        // Delete user
+        deleteUser(userId, deletedBy);
+        
+        // Log audit event
+        logAuditEvent("DELETE_USER", userId, "USER", 
+                     "Deleted user: " + targetUser.getEmail(), ipAddress, userAgent);
     }
     
     /**

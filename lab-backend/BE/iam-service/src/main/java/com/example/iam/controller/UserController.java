@@ -47,6 +47,24 @@ public class UserController {
     private final UserService userService;
     
     /**
+     * Helper method to get real client IP address
+     * Checks X-Forwarded-For header first (for proxied requests), then falls back to remote address
+     */
+    private String getClientIpAddress(jakarta.servlet.http.HttpServletRequest request) {
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        if (xForwardedFor != null && !xForwardedFor.isEmpty()) {
+            // X-Forwarded-For can contain multiple IPs (client, proxy1, proxy2...)
+            // First IP is the original client IP
+            return xForwardedFor.split(",")[0].trim();
+        }
+        String xRealIp = request.getHeader("X-Real-IP");
+        if (xRealIp != null && !xRealIp.isEmpty()) {
+            return xRealIp;
+        }
+        return request.getRemoteAddr();
+    }
+    
+    /**
      * Create new user
      * Required: Authentication + USER_CREATE privilege
      * Password is auto-generated and sent via email
@@ -141,8 +159,14 @@ public class UserController {
         )
     })
     public ResponseEntity<ApiResponse<UserDTO>> createUser(
-            @RequestBody CreateUserRequest request) {
-        UserDTO createdUser = userService.createUser(request);
+            @RequestBody CreateUserRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        
+        String ipAddress = getClientIpAddress(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+        
+        UserDTO createdUser = userService.createUser(request, ipAddress, userAgent);
+        
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(201, "User created successfully", createdUser));
     }
@@ -221,8 +245,15 @@ public class UserController {
             )
         )
     })
-    public ResponseEntity<ApiResponse<UserDTO>> getUserById(@PathVariable String id) {
-        UserDTO user = userService.getUserById(id);
+    public ResponseEntity<ApiResponse<UserDTO>> getUserById(
+            @PathVariable String id,
+            jakarta.servlet.http.HttpServletRequest request) {
+        
+        String ipAddress = getClientIpAddress(request);
+        String userAgent = request.getHeader("User-Agent");
+        
+        UserDTO user = userService.getUserById(id, ipAddress, userAgent);
+        
         return ResponseEntity.ok(ApiResponse.success(200, "User retrieved successfully", user));
     }
     
@@ -401,8 +432,14 @@ public class UserController {
     })
     public ResponseEntity<ApiResponse<UserDTO>> updateUser(
             @PathVariable String id,
-            @RequestBody UpdateUserRequest request) {
-        UserDTO updatedUser = userService.updateUser(id, request);
+            @RequestBody UpdateUserRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        
+        String ipAddress = getClientIpAddress(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+        
+        UserDTO updatedUser = userService.updateUser(id, request, ipAddress, userAgent);
+        
         return ResponseEntity.ok(ApiResponse.success(200, "User updated successfully", updatedUser));
     }
     
@@ -657,12 +694,20 @@ public class UserController {
             )
         )
     })
-    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable String id) {
+    public ResponseEntity<ApiResponse<Void>> deleteUser(
+            @PathVariable String id,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        
         // Get current authenticated user ID
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String currentUserId = authentication.getName();
-        System.out.println("Current User ID performing delete: " + currentUserId);
-        userService.deleteUser(id, currentUserId);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String actorId = auth.getName();
+        
+        String ipAddress = getClientIpAddress(httpRequest);
+        String userAgent = httpRequest.getHeader("User-Agent");
+        
+        // Delete user with audit logging
+        userService.deleteUser(id, actorId, ipAddress, userAgent);
+        
         return ResponseEntity.ok(ApiResponse.success(200, "User deleted successfully", null));
     }
 }
