@@ -229,7 +229,17 @@ public class TestOrderController {
         }
     }
 
-     
+    @Operation(summary = "Check for active test orders by Medical Record code",
+               description = "Used by PatientService to prevent deletion of linked records.")
+    @GetMapping("/status/check-active")
+    public ResponseEntity<Map<String, Boolean>> checkActiveOrders(
+            @RequestParam String mrCode) {
+        
+        boolean hasActive = testOrderService.hasActiveTestOrders(mrCode);
+        
+
+        return ResponseEntity.ok(Map.of("hasActiveOrders", hasActive));
+    }
 
 
 

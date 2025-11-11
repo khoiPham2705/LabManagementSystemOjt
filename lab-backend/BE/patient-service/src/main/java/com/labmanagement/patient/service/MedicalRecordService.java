@@ -293,6 +293,14 @@ public class MedicalRecordService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Medical record is already deleted.");
         }
 
+        String mrCode = record.getMedicalRecordCode();
+        
+    
+        if (testOrderServiceClient.hasActiveTestOrders(mrCode)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, 
+                "Cannot delete: Medical record is linked to ongoing or pending test orders.");
+        }
+
         record.setIsDeleted(true);
         record.setDeletedAt(new Date());
         record.setDeletedBy(userId);

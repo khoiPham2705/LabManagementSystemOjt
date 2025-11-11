@@ -20,4 +20,6 @@ public interface TestOrderRepository extends MongoRepository<TestOrder, String> 
     boolean existsByOrderCodeAndIsDeletedFalse(String orderCode);
 
     List<TestOrder> findTop10ByIsDeletedFalseOrderByCreatedAtDesc();
+
+    boolean existsByMedicalRecordCodeAndStatusInAndIsDeletedFalse(String medicalRecordCode, List<String> statuses);
 }

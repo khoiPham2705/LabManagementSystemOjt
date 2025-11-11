@@ -631,6 +631,14 @@ public class TestOrderService {
         }
     }
 
+    public boolean hasActiveTestOrders(String medicalRecordCode){
+        if(medicalRecordCode == null || medicalRecordCode.isBlank()){
+            return false;
+        }
+        return testOrderRepository.existsByMedicalRecordCodeAndStatusInAndIsDeletedFalse(
+            medicalRecordCode, List.of("Pending", "Processing"));
+
+    }
 
     public void startExcelExportJob(String userId) {
         
