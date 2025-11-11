@@ -46,7 +46,7 @@ public class ReagentSupplyOutputDTO {
 
     // --- Supply/Vendor Details ---
     @Schema(description = "Purchase Order (PO) number.", example = "PO-2025-5001")
-    private String purchaseOrderNumber;
+    private PurchaseOrderOuputDTO purchaseOrderNumber;
 
     
     @Schema(description = "Code of the vendor who supplied the reagent.", example = "VE-0001")
@@ -61,8 +61,8 @@ public class ReagentSupplyOutputDTO {
     @Schema(description = "Quantity of reagent units received.", example = "10")
     private Double quantityReceived;
     
-    @Schema(description = "The unit of measure (e.g., Box, Bottle).", example = "Box")
-    private String unitOfMeasure; 
+    @Schema(description = "The unit of measure.", example = "mL")
+    private UnitOutputDTO unitOfMeasure; 
 
     // --- Receipt/Audit Details ---
     @Schema(description = "Date and time the receipt was logged.")
@@ -88,6 +88,12 @@ public class ReagentSupplyOutputDTO {
 
     @Schema(description = "ID of manufacturer", example = "771234abcd1234abcd5678ef")
     private String manufacturerId;
+
+     @Schema(description = "ID of unit", example = "771234abcd1234abcd5678ef")
+    private String unitOfMeasureId;
+
+     @Schema(description = "ID of PO", example = "771234abcd1234abcd5678ef")
+    private String purchaseOrderNumberId;
 
     @Schema(description = "User who created the instrument", example = "admin")
     private String createdBy;

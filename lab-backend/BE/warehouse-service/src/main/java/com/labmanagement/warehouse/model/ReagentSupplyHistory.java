@@ -35,13 +35,14 @@ public class ReagentSupplyHistory {
     private String reagentCode; 
 
     // --- Supply/Vendor Details ---
-    private String purchaseOrderNumber;
+    private String purchaseOrderNumberId;
     private String vendorId; 
     private String vendorCode; 
     private String vendorName; 
     private String contact; 
     private Double quantityReceived;
-    private String unitOfMeasure; 
+    private String unit;
+    private String unitOfMeasureId; 
 
     // --- Receipt/Audit Details ---
     @CreatedDate

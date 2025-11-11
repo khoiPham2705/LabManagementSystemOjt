@@ -116,6 +116,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                path.startsWith("/api/auth/create-user") ||
                path.startsWith("/api/auth/forgot-password") ||
                path.startsWith("/api/auth/verify-otp") ||
+               path.startsWith("/api/auth/resend-otp") ||
                path.startsWith("/swagger-ui") ||
                path.startsWith("/v3/api-docs") ||
                path.startsWith("/api-docs");

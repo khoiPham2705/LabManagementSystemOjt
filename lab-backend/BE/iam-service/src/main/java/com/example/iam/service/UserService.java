@@ -100,6 +100,7 @@ public class UserService {
     private final PrivilegeRepository privilegeRepository;
     private final PasswordEncoder passwordEncoder;
     private final MongoTemplate mongoTemplate;
+    private final EmailService emailService;
     
     /**
      * Helper method to log audit events
@@ -144,12 +145,18 @@ public class UserService {
     
     /**
      * Create new user with comprehensive validation
+     * Generates a random password and sends email notification
      */
+<<<<<<< lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
     public UserDTO createUser(CreateUserRequest request, String ipAddress, String userAgent) {
+        // Generate random password that meets PASSWORD_PATTERN requirements
+        String temporaryPassword = generateRandomPassword();
+        
+>>>>>>> lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
         Map<String, String> errors = validateUserFields(
             request.getFullName(),
             request.getEmail(),
-            request.getPassword(),
+            temporaryPassword, // Use generated password for validation
             request.getIdentifyNumber(),
             request.getPhoneNumber(),
             request.getGender(),
@@ -167,9 +174,13 @@ public class UserService {
         User.Gender gender = User.Gender.valueOf(request.getGender().trim().toUpperCase());
         LocalDate dateOfBirth = LocalDate.parse(request.getDateOfBirth().trim());
         
+        // Set the generated password in the request for user creation
+        request.setPassword(temporaryPassword);
+        
         User user = buildUser(request, gender, dateOfBirth);
         User savedUser = saveUser(user);
         
+<<<<<<< lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
         UserDTO result = mapToDTO(savedUser);
         
         // Log audit event
@@ -177,6 +188,67 @@ public class UserService {
                      "Created new user: " + result.getEmail(), ipAddress, userAgent);
         
         return result;
+=======
+        // Send account creation notification email with credentials
+        try {
+            emailService.sendAccountCreationNotification(
+                savedUser.getEmail(),
+                savedUser.getFullName(),
+                savedUser.getEmail(),
+                temporaryPassword
+            );
+            log.info("Account creation notification sent to: {}", savedUser.getEmail());
+        } catch (Exception e) {
+            log.error("Failed to send account creation notification to: {}. Error: {}", 
+                savedUser.getEmail(), e.getMessage());
+            // Continue even if email fails - user is already created
+        }
+        
+        return mapToDTO(savedUser);
+>>>>>>> lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
+    }
+    
+    /**
+     * Generate a random password that meets PASSWORD_PATTERN requirements:
+     * - At least 8 characters
+     * - Contains at least one lowercase letter
+     * - Contains at least one uppercase letter
+     * - Contains at least one digit
+     * - Contains at least one special character
+     * 
+     * @return A randomly generated password
+     */
+    private String generateRandomPassword() {
+        String lowercase = "abcdefghijklmnopqrstuvwxyz";
+        String uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        String digits = "0123456789";
+        String specialChars = "!@#$%^&*()_-+={}[]|\\:;\"'<>,.?/~`";
+        
+        java.security.SecureRandom random = new java.security.SecureRandom();
+        StringBuilder password = new StringBuilder(12);
+        
+        // Ensure at least one character from each required category
+        password.append(lowercase.charAt(random.nextInt(lowercase.length())));
+        password.append(uppercase.charAt(random.nextInt(uppercase.length())));
+        password.append(digits.charAt(random.nextInt(digits.length())));
+        password.append(specialChars.charAt(random.nextInt(specialChars.length())));
+        
+        // Fill the rest with random characters from all categories
+        String allChars = lowercase + uppercase + digits + specialChars;
+        for (int i = 4; i < 12; i++) {
+            password.append(allChars.charAt(random.nextInt(allChars.length())));
+        }
+        
+        // Shuffle the password to avoid predictable patterns
+        char[] passwordArray = password.toString().toCharArray();
+        for (int i = passwordArray.length - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            char temp = passwordArray[i];
+            passwordArray[i] = passwordArray[j];
+            passwordArray[j] = temp;
+        }
+        
+        return new String(passwordArray);
     }
     
     /**

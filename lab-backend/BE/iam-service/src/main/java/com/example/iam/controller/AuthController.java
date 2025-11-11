@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.iam.dto.request.ChangePasswordRequest;
 import com.example.iam.dto.request.LoginRequest;
 import com.example.iam.dto.request.RegisterRequest;
+import com.example.iam.dto.request.ResendOtpRequest;
 import com.example.iam.dto.request.VerifyOtpRequest;
 import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.LoginResponse;
@@ -211,6 +212,108 @@ public class AuthController {
     })
     public ResponseEntity<ApiResponse<Void>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
         ApiResponse<Void> response = authService.verifyOTP(request.getEmail(), request.getOtpCode());
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Resend OTP for registration or forgot password
+     */
+    @PostMapping("/resend-otp")
+    @Operation(
+        summary = "Resend OTP code",
+        description = "Resend OTP code for registration or forgot password. Minimum 30 seconds cooldown between resend requests."
+    )
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+        description = "Email and OTP type for resending",
+        required = true,
+        content = @Content(
+            mediaType = "application/json",
+            examples = {
+                @ExampleObject(
+                    name = "Resend Registration OTP",
+                    value = """
+                        {
+                            "email": "nguyenvana@example.com",
+                            "otpType": "REGISTER"
+                        }
+                    """
+                ),
+                @ExampleObject(
+                    name = "Resend Forgot Password OTP",
+                    value = """
+                        {
+                            "email": "nguyenvana@example.com",
+                            "otpType": "FORGOT_PASSWORD"
+                        }
+                    """
+                )
+            }
+        )
+    )
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "OTP resent successfully",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 200,
+                            "message": "OTP has been resent to your email address"
+                        }
+                    """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Invalid request or email already verified",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 400,
+                            "message": "Email is already verified. Please login instead."
+                        }
+                    """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "User not found",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 404,
+                            "message": "User not found with email: nguyenvana@example.com"
+                        }
+                    """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "429",
+            description = "Too many requests - cooldown period not met",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                            "status": 429,
+                            "message": "Please wait 25 seconds before requesting a new OTP"
+                        }
+                    """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<String>> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
+        ApiResponse<String> response = authService.resendOTP(request.getEmail(), request.getOtpType());
         return ResponseEntity.ok(response);
     }
     

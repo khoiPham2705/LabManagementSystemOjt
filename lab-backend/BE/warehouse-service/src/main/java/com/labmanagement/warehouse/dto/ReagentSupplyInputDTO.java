@@ -23,14 +23,14 @@ public class ReagentSupplyInputDTO {
     @Schema(description = "ID of the master reagent record in the Instrument Service.", example = "651234abcd1234abcd5678ef")
     private String reagentId;
 
-    @Schema(description = "Purchase Order (PO) number.", example = "PO-2025-5001")
-    private String purchaseOrderNumber;
+    @Schema(description = "Purchase Order (PO) number provide by manufacturer.", example = "651234abcd1234abcd5678f0")
+    private String purchaseOrderNumberId;
       
     @Schema(description = "Quantity of reagent units received.", example = "10")
     private String quantityReceived;
     
-    @Schema(description = "The unit of measure (microliter).", example = "microliter")
-    private String unitOfMeasure; 
+    @Schema(description = "The unit of measure.", example = "651234abcd1234abcd5678f0")
+    private String unitOfMeasureId; 
 
     @Schema(description = "Initial physical storage location.", example = "Refrigerator A")
     private String initialStorageLocation;
