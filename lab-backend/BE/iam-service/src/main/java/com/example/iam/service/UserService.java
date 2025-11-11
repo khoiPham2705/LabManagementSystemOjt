@@ -147,20 +147,17 @@ public class UserService {
      * Create new user with comprehensive validation
      * Generates a random password and sends email notification
      */
-<<<<<<< lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
     public UserDTO createUser(CreateUserRequest request, String ipAddress, String userAgent) {
-        // Generate random password that meets PASSWORD_PATTERN requirements
         String temporaryPassword = generateRandomPassword();
         
->>>>>>> lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
         Map<String, String> errors = validateUserFields(
             request.getFullName(),
             request.getEmail(),
-            temporaryPassword, // Use generated password for validation
+            temporaryPassword, 
             request.getIdentifyNumber(),
             request.getPhoneNumber(),
             request.getGender(),
-            request.getDateOfBirth(), // Pass String directly
+            request.getDateOfBirth(), 
             request.getAddress(),
             null // No exclusion for create
         );
@@ -174,21 +171,9 @@ public class UserService {
         User.Gender gender = User.Gender.valueOf(request.getGender().trim().toUpperCase());
         LocalDate dateOfBirth = LocalDate.parse(request.getDateOfBirth().trim());
         
-        // Set the generated password in the request for user creation
-        request.setPassword(temporaryPassword);
-        
-        User user = buildUser(request, gender, dateOfBirth);
+        User user = buildUser(request, gender, dateOfBirth, temporaryPassword);
         User savedUser = saveUser(user);
         
-<<<<<<< lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
-        UserDTO result = mapToDTO(savedUser);
-        
-        // Log audit event
-        logAuditEvent("CREATE_USER", result.getId(), "USER", 
-                     "Created new user: " + result.getEmail(), ipAddress, userAgent);
-        
-        return result;
-=======
         // Send account creation notification email with credentials
         try {
             emailService.sendAccountCreationNotification(
@@ -204,8 +189,13 @@ public class UserService {
             // Continue even if email fails - user is already created
         }
         
-        return mapToDTO(savedUser);
->>>>>>> lab-backend/BE/iam-service/src/main/java/com/example/iam/service/UserService.java
+        UserDTO result = mapToDTO(savedUser);
+        
+        // Log audit event
+        logAuditEvent("CREATE_USER", result.getId(), "USER", 
+                     "Created new user: " + result.getEmail(), ipAddress, userAgent);
+        
+        return result;
     }
     
     /**
@@ -752,11 +742,11 @@ public class UserService {
     
     // ========== Helper Methods ==========
     
-    private User buildUser(CreateUserRequest request, User.Gender gender, LocalDate dateOfBirth) {
+    private User buildUser(CreateUserRequest request, User.Gender gender, LocalDate dateOfBirth, String password) {
         User user = new User();
         user.setFullName(request.getFullName().trim());
         user.setEmail(request.getEmail().trim().toLowerCase());
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordHash(passwordEncoder.encode(password));
         user.setIdentifyNumber(request.getIdentifyNumber().trim());
         user.setPhoneNumber(request.getPhoneNumber().trim());
         user.setGender(gender);
