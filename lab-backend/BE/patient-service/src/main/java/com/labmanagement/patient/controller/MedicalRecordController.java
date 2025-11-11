@@ -3,6 +3,7 @@ package com.labmanagement.patient.controller;
 import com.labmanagement.patient.dto.MedicalRecordDetailDTO;
 import com.labmanagement.patient.dto.MedicalRecordInputDTO;
 import com.labmanagement.patient.dto.MedicalRecordOutputDTO;
+import com.labmanagement.patient.dto.MedicalRecordSimpleDTO;
 import com.labmanagement.patient.dto.MedicalRecordUpdateDTO;
 import com.labmanagement.patient.model.MedicalRecord;
 import com.labmanagement.patient.service.MedicalRecordService;
@@ -107,6 +108,15 @@ public class MedicalRecordController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Internal error: " + e.getMessage()));
         }
+    }
+
+    @Operation(summary = "Get all medical records for a specific patient")
+    @GetMapping("/by-patient")
+    public ResponseEntity<List<MedicalRecordSimpleDTO>> getMedicalRecordsByPatient(
+            @RequestParam String patientCode) {
+        
+        List<MedicalRecordSimpleDTO> records = recordService.getRecordByPatientCode(patientCode);
+        return ResponseEntity.ok(records);
     }
 
     // UPDATE

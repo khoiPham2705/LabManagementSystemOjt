@@ -6,6 +6,8 @@ import com.labmanagement.patient.dto.MedicalRecordOutputDTO;
 import com.labmanagement.patient.dto.MedicalRecordUpdateDTO;
 import com.labmanagement.patient.dto.PatientSummaryDTO;
 import com.labmanagement.patient.dto.TestResultDetailDTO;
+import com.labmanagement.patient.dto.MedicalRecordSimpleDTO;
+
 import com.labmanagement.patient.model.MedicalRecord;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.repository.MedicalRecordRepository;
@@ -21,6 +23,7 @@ import org.springframework.http.HttpStatus;
 
 import java.time.ZoneId;
 import java.time.LocalDate;
+
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -150,6 +153,22 @@ public class MedicalRecordService {
 
         Pageable pageable = PageRequest.of(page - 1, limit);
         return new PageImpl<>(dtoList, pageable, records.size());
+    }
+
+    // Get medicalrecord by patient code
+    public List<MedicalRecordSimpleDTO> getRecordByPatientCode(String patientCode){
+        if (patientCode == null || patientCode.isBlank()) {
+            return Collections.emptyList();
+        }
+        
+        List<MedicalRecord> records = recordRepository.findByPatientCodeAndIsDeletedFalse(patientCode);
+
+        return records.stream()
+            .map(record -> new MedicalRecordSimpleDTO(
+                record.getMedicalRecordCode(),
+                record.getCreatedAt()
+            ))
+            .collect(Collectors.toList());
     }
 
     // Get by ID
