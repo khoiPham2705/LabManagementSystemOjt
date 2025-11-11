@@ -4,9 +4,9 @@ package com.labmanagement.warehouse.service;
 import com.labmanagement.warehouse.client.InstrumentClient;
 import com.labmanagement.warehouse.dto.*;
 import com.labmanagement.warehouse.util.ReagentSupplyValidationException;
-import com.labmanagement.warehouse.interfaces.ReagentSupplyInterface;
-import com.labmanagement.warehouse.model.ReagentSupplyHistory;
-import com.labmanagement.warehouse.repository.ReagentSupplyRepository;
+import com.labmanagement.warehouse.interfaces.*;
+import com.labmanagement.warehouse.model.*;
+import com.labmanagement.warehouse.repository.*;
 import com.labmanagement.warehouse.util.NoMatchingReagentSupplyException;
 
 import org.springframework.stereotype.Service;
@@ -36,18 +36,23 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     @Autowired
     private InstrumentClient instrumentClient;
 
+    @Autowired
+    private UnitRepository unitRepository;
+
+    @Autowired
+    private PurchaseOrderRepository purchaseOrderRepository;
+
     // @Autowired
     // private IamClient iamClient;
 
     private static final Pattern REAGENT_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
-    private static final Pattern PO_NUMBER_PATTERN = Pattern.compile("^PO-\\d{4}-\\d{4}$");
-    private static final List<String> VALID_UNITS = List.of("µL", "ml");
+    // private static final List<String> VALID_UNITS = List.of("µL", "ml");
         private static final Pattern USER_ID_PATTERN = Pattern.compile("^[0-9a-fA-F]{24}$");
 
     private static final String REAGENT_REQUIRED_ERROR = "Reagent's Id is required.";
-    private static final String PO_REQUIRED_ERROR = "PO's number is required.";
+    private static final String PO_REQUIRED_ERROR = "PO's number id is required.";
     private static final String Quantity_REQUIRED_ERROR = "Quantity is required.";
-    private static final String UOM_REQUIRED_ERROR = "Unit is required.";
+    private static final String UOM_REQUIRED_ERROR = "Unit id is required.";
     private static final String STORAGELOCATION_REQUIRED_ERROR = "Storage's location is required.";
     private static final String USERID_REQUIRED_ERROR = "User's id is required.";
     private static final String INVALID_REAGENT_ID = "Instrument Reagent ID must be a valid 24-character hex ID.";
@@ -55,7 +60,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
     private static final String INVALID_PO_NUMBER = "Purchase Order number must be in the format 'PO-YYYY-####', e.g., PO-2025-0001.";
     private static final String INVALID_QUANTITY = "Quantity must be a positive decimal number greater than 0.";
     private static final String QUANTITY_INVALID_FORMAT = "Quantity must be a number";
-    private static final String INVALID_UNIT_OF_MEASURE = "Unit of measure must be one of: " + String.join(", ", VALID_UNITS) + ".";
+    // private static final String INVALID_UNIT_OF_MEASURE = "Unit of measure must be one of: " + String.join(", ", VALID_UNITS) + ".";
     private static final String PO_DUPLICATE_ERROR = "PO's number is already exist.";
     private static final String USER_REQUIRED_ERROR = "Authenticated user ID is required";
     private static final String DEFAULT_SORT_BY = "createdAt";
@@ -72,16 +77,57 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 //     return null;
 // }
 
+       private PurchaseOrderOuputDTO toPODTO(PurchaseOrder po){
+        return PurchaseOrderOuputDTO.builder()
+        .id(po.getId())
+        .purchaseOrder(po.getPurchaseOrder())
+        .build();
+
+    }
+
+   private PurchaseOrderOuputDTO getActivePODTO(String poId){
+        return purchaseOrderRepository.findById(poId)
+        .map(this::toPODTO)
+        .orElse(null);
+   }
+
+          private UnitOutputDTO toUnitDTO(Unit unit){
+        return UnitOutputDTO.builder()
+        .id(unit.getId())
+        .unit(unit.getUnit())
+        .build();
+
+    }
+
+   private UnitOutputDTO getActiveUnitDTO(String unitId){
+        return unitRepository.findById(unitId)
+        .map(this::toUnitDTO)
+        .orElse(null);
+   }
+
+
     private void validateReagentSupplyInput(ReagentSupplyInputDTO dto, Map<String, String> errors) {
         
         if (!StringUtils.hasText(dto.getReagentId())) { errors.put("reagentId", REAGENT_REQUIRED_ERROR); }
-        if (!StringUtils.hasText(dto.getPurchaseOrderNumber())) { errors.put("purchaseOrderNumber", PO_REQUIRED_ERROR); }
+        if (!StringUtils.hasText(dto.getPurchaseOrderNumberId())) { errors.put("purchaseOrderNumber", PO_REQUIRED_ERROR); }
+         else {
+    Optional<PurchaseOrder> po  = purchaseOrderRepository.findById(dto.getPurchaseOrderNumberId());
+    if (po.isEmpty()) {
+        errors.put("purchaseOrderId", "PO id not found in db");
+    }
+}
         
-        if (!StringUtils.hasText(dto.getUnitOfMeasure().toLowerCase())) { 
-            errors.put("unitOfMeasure", UOM_REQUIRED_ERROR); 
-        } else if (!VALID_UNITS.contains(dto.getUnitOfMeasure().toLowerCase())) {
-            errors.put("unitOfMeasure", INVALID_UNIT_OF_MEASURE);
-        }
+        if (!StringUtils.hasText(dto.getUnitOfMeasureId())) { 
+            errors.put("unitOfMeasureId", UOM_REQUIRED_ERROR); 
+        }          else {
+    Optional<Unit> unit  = unitRepository.findById(dto.getUnitOfMeasureId());
+    if (unit.isEmpty()) {
+        errors.put("UnitId", "Unit id not found in db");
+    }
+}
+        // else if (!VALID_UNITS.contains(dto.getUnitOfMeasure().toLowerCase())) {
+        //     errors.put("unitOfMeasure", INVALID_UNIT_OF_MEASURE);
+        // }
 
         if (!StringUtils.hasText(dto.getInitialStorageLocation())) { errors.put("initialStorageLocation", STORAGELOCATION_REQUIRED_ERROR); }
         // if (!StringUtils.hasText(dto.getReceivedByUserId())) { errors.put("receivedByUserId", USERID_REQUIRED_ERROR); }
@@ -107,14 +153,16 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
         //     errors.put("receivedByUserId", INVALID_USER_ID );
         // }
 
-        if (StringUtils.hasText(dto.getPurchaseOrderNumber()) && !PO_NUMBER_PATTERN.matcher(dto.getPurchaseOrderNumber()).matches()) {
-            errors.put("purchaseOrderNumber", INVALID_PO_NUMBER);
+        String po = dto.getPurchaseOrderNumberId().trim();
+    if (StringUtils.hasText(po)) {
+        Optional<ReagentSupplyHistory> duplicatePO = reagentSupplyRepository
+            .findByPurchaseOrderNumberId(po);
+
+        if (!duplicatePO.isEmpty()) {
+            errors.put("purchaseOrderId", "PO is already exist");
         }
-        String po = dto.getPurchaseOrderNumber().trim();
-        Optional<ReagentSupplyHistory> duplicate = reagentSupplyRepository.findByPurchaseOrderNumber(po);
-        if(duplicate.isPresent()){
-                errors.put("purchase order", PO_DUPLICATE_ERROR);
-        }
+    }
+
 
     ReagentResponseDTO reagentData = null;
     try {
@@ -188,13 +236,17 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
          Double parsedQuantity;
          parsedQuantity = Double.parseDouble(dto.getQuantityReceived());
 
+Optional<Unit> unitOptional = unitRepository.findById(dto.getUnitOfMeasureId());
+        Unit unit = unitOptional.orElseThrow(() -> new RuntimeException("Unit not found: " + dto.getUnitOfMeasureId()));
+
          String userId = null;
         // Map input DTO to entity
         ReagentSupplyHistory entity = new ReagentSupplyHistory();
         entity.setReagentId(dto.getReagentId());
-        entity.setPurchaseOrderNumber(dto.getPurchaseOrderNumber());
+        entity.setPurchaseOrderNumberId(dto.getPurchaseOrderNumberId());
         entity.setQuantityReceived(parsedQuantity);
-        entity.setUnitOfMeasure(dto.getUnitOfMeasure());
+        entity.setUnitOfMeasureId(dto.getUnitOfMeasureId());
+        entity.setUnit(unit.getUnit());
         entity.setInitialStorageLocation(dto.getInitialStorageLocation());
         entity.setReceivedByUserId(userId);
         entity.setReceiptDate(new Date()); // current timestamp
@@ -276,6 +328,14 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
      */
     private ReagentSupplyOutputDTO mapToOutputDTO(ReagentSupplyHistory entity) {
         String userId = null;
+        PurchaseOrderOuputDTO poDTO = null;
+        UnitOutputDTO unitDTO = null;
+       if(StringUtils.hasText(entity.getPurchaseOrderNumberId())){
+          poDTO = getActivePODTO(entity.getPurchaseOrderNumberId());
+        }
+        if(StringUtils.hasText(entity.getUnitOfMeasureId())){
+          unitDTO = getActiveUnitDTO(entity.getUnitOfMeasureId());
+        }
         return ReagentSupplyOutputDTO.builder()
                 .id(entity.getId())
                 .reagentId(entity.getReagentId())
@@ -285,12 +345,14 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
                 .manufacturer(entity.getManufacturer())
                 .lotNumber(entity.getLotNumber())
                 .expirationDate(entity.getExpirationDate())
-                .purchaseOrderNumber(entity.getPurchaseOrderNumber())
+                .purchaseOrderNumberId(entity.getPurchaseOrderNumberId())
+                .purchaseOrderNumber(poDTO)
                 .vendorCode(entity.getVendorCode())
                 .vendorName(entity.getVendorName())
                 .contact(entity.getContact())
                 .quantityReceived(entity.getQuantityReceived())
-                .unitOfMeasure(entity.getUnitOfMeasure())
+                .unitOfMeasureId(entity.getUnitOfMeasureId())
+                .unitOfMeasure(unitDTO)
                 .receiptDate(entity.getReceiptDate())
                 .receivedByUserId(userId) 
                 //   fetchUserDetails(entity.getReceivedByUserId())

@@ -14,12 +14,15 @@ import java.util.Optional;
 
 public interface ReagentSupplyRepository extends MongoRepository<ReagentSupplyHistory, String> {
 
-    Optional<ReagentSupplyHistory> findByPurchaseOrderNumber(String po);
-
-    @Query("{$or: [ {'name': {$regex: ?0, $options: 'i'}}, {'vendorName': {$regex: ?0, $options: 'i'}}, {'unitOfMeasure': {$regex: ?0, $options: 'i'}} ]}")
+    @Query("{$or: [ {'name': {$regex: ?0, $options: 'i'}}, {'vendorName': {$regex: ?0, $options: 'i'}}, {'unit': {$regex: ?0, $options: 'i'}} ]}")
     Page<ReagentSupplyHistory> findBySearchTerm(
         String searchTerm, 
         Pageable pageable
     );
 
+    Optional<ReagentSupplyHistory> findFirstByLotNumberOrderByReceiptDateDesc(String lotNumber);
+
+    Optional<ReagentSupplyHistory> findByUnitOfMeasureId(String unit);
+
+    Optional<ReagentSupplyHistory> findByPurchaseOrderNumberId(String po);
 }
