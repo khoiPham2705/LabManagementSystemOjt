@@ -1,19 +1,19 @@
-// package com.labmanagement.instrument.config;
+package com.labmanagement.instrument.config;
 
-// import feign.RequestInterceptor;
-// import feign.RequestTemplate;
-// import org.springframework.security.core.context.SecurityContextHolder;
-// import org.springframework.stereotype.Component;
+import feign.RequestInterceptor;
+import feign.RequestTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
 
-// @Component
-// public class FeignClientInterceptor implements RequestInterceptor {
+@Component
+public class FeignClientInterceptor implements RequestInterceptor {
 
-//     @Override
-//     public void apply(RequestTemplate template) {
-//         var auth = SecurityContextHolder.getContext().getAuthentication();
-//         if (auth != null && auth.getCredentials() != null) {
-//             String token = auth.getCredentials().toString();
-//             template.header("Authorization", "Bearer " + token);
-//         }
-//     }
-// }
+    @Override
+    public void apply(RequestTemplate template) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getCredentials() != null) {
+            String token = auth.getCredentials().toString();
+            template.header("Authorization", "Bearer " + token);
+        }
+    }
+}
