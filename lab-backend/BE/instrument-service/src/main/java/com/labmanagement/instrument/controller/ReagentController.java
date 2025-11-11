@@ -6,14 +6,14 @@ import com.labmanagement.instrument.dto.ReagentUpdateInputDTO;
 import com.labmanagement.instrument.interfaces.ReagentInterface;
 import com.labmanagement.instrument.util.ReagentValidationException; 
 import io.swagger.v3.oas.annotations.Operation;
-// import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
-// import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-// import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -29,13 +29,13 @@ import java.util.Map;
 @RestController
 @RequestMapping("/reagents")
 @Tag(name = "Reagents", description = "CRUD operations for laboratory reagents")
-// @SecurityScheme(
-//     name = "bearerAuth",
-//     type = SecuritySchemeType.HTTP,
-//     scheme = "bearer",
-//     bearerFormat = "JWT"
-// )
-// @SecurityRequirement(name = "bearerAuth")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class ReagentController {
 
     @Autowired

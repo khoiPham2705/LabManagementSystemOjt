@@ -1,6 +1,6 @@
 package com.labmanagement.warehouse.service;
 
-// import com.labmanagement.warehouse.client.IamClient;
+import com.labmanagement.warehouse.client.IamClient;
 import com.labmanagement.warehouse.dto.ConfigInputDTO;
 import com.labmanagement.warehouse.dto.ConfigOutputDTO;
 import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
@@ -11,8 +11,8 @@ import com.labmanagement.warehouse.repository.ConfigRepository;
 import com.labmanagement.warehouse.util.ErrorHandler;
 import com.labmanagement.warehouse.util.InstrumentValidationException;
 
-// import org.springframework.security.core.context.SecurityContextHolder;
-// import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.data.domain.Page;
@@ -44,34 +44,34 @@ private static final String DEFAULT_SORT_DIRECTION = "desc";
 @Autowired
 private ConfigRepository configRepository;
 
-// @Autowired
-// private IamClient iamClient;
+@Autowired
+private IamClient iamClient;
 
 
 
-//         private UserOutputDTO fetchUserDetails(String userId) {
-//     if (StringUtils.hasText(userId)) {
-//         try {
-//             return iamClient.getUserById(userId); 
-//         } catch (RuntimeException e) {
-//             System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
-//         }
-//     }
-//     return null;
-// }
-//     private String getAuthenticatedUser() {
-//         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-//         if (auth != null && auth.isAuthenticated()) {
-//             return auth.getPrincipal().toString();
-//         }
-//         return null;
-//     }
+        private UserOutputDTO fetchUserDetails(String userId) {
+    if (StringUtils.hasText(userId)) {
+        try {
+            return iamClient.getUserById(userId); 
+        } catch (RuntimeException e) {
+            System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
+        }
+    }
+    return null;
+}
+    private String getAuthenticatedUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            return auth.getPrincipal().toString();
+        }
+        return null;
+    }
 
         private ConfigOutputDTO mapToDTO(Config config) {
-    // UserOutputDTO createdByDetails = fetchUserDetails(config.getCreatedBy());
-    // UserOutputDTO updatedByDetails = fetchUserDetails(config.getUpdatedBy());
-    String createdByDetails = null;
-    String updatedByDetails = null;
+    UserOutputDTO createdByDetails = fetchUserDetails(config.getCreatedBy());
+    UserOutputDTO updatedByDetails = fetchUserDetails(config.getUpdatedBy());
+    // String createdByDetails = null;
+    // String updatedByDetails = null;
         return ConfigOutputDTO.builder()
                 .id(config.getId())
                 .configCode(config.getConfigCode())
@@ -121,10 +121,10 @@ errors.put("name", NAME_REQUIRED_ERROR);
         validateConfigCreation(input, errors);
 
 
-        // String userId = getAuthenticatedUser();
-        // if (!StringUtils.hasText(userId)) {
-        //     throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
-        // }
+        String userId = getAuthenticatedUser();
+        if (!StringUtils.hasText(userId)) {
+            throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+        }
 
         String description = input.getDescription().trim();
         String value = input.getValue().trim();
@@ -133,7 +133,6 @@ errors.put("name", NAME_REQUIRED_ERROR);
         throw new ConfigValidationException("Validation failed", errors);
       }
 
-String userId = null;
         Config newConfig = Config.builder()
         .name(input.getName())
         .description(description)
@@ -218,10 +217,10 @@ String userId = null;
         Map<String,String> errors = new HashMap<>();
 
         String originalName = existing.getName();
-        // String userId = getAuthenticatedUser(); 
-        // if (!StringUtils.hasText(userId)) {
-        //     throw new ConfigValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
-        // }
+        String userId = getAuthenticatedUser(); 
+        if (!StringUtils.hasText(userId)) {
+            throw new ConfigValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
+        }
 
         String newName = input.getName();
         String newDescription = input.getDescription();
@@ -260,7 +259,7 @@ if(duplicate.isPresent()){
  if(!errors.isEmpty()){
     throw new ConfigValidationException("Validation failed", errors);
  }
-        // existing.setUpdatedBy(userId);
+        existing.setUpdatedBy(userId);
         Config updated = configRepository.save(existing);
         return mapToDTO(updated);
     }
