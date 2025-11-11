@@ -1,0 +1,51 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: monitoring-service
+  cloud:
+    compatibility-verifier:
+      enabled: false
+
+# Elasticsearch configuration
+elasticsearch:
+  host: elasticsearch
+  port: 9200
+
+# Eureka Client Configuration
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://eureka-server:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    hostname: monitoring-service
+
+logging:
+  level:
+    com.example.monitoring: INFO
+    co.elastic.clients: DEBUG
+    com.netflix.discovery: INFO
+
+# Springdoc OpenAPI Configuration
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    try-it-out-enabled: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+  show-actuator: false
+
+# Management endpoints  
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
