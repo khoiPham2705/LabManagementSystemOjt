@@ -20,14 +20,7 @@ public class CorsConfig {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(@NonNull CorsRegistry registry) {
-                
-
-                registry.addMapping("/patients/**")
-                        .allowedOrigins(clientUrl) 
-                        .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                        .allowedHeaders("*")
-                        .allowCredentials(true);
-                registry.addMapping("/medical-records/**") 
+                registry.addMapping("/**") 
                         .allowedOrigins(clientUrl) 
                         .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")

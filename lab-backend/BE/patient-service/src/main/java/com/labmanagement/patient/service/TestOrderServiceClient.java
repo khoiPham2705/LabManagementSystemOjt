@@ -1,5 +1,6 @@
 package com.labmanagement.patient.service;
 
+import com.labmanagement.patient.dto.ActiveOrderCheckDTO;
 import com.labmanagement.patient.dto.TestResultDetailDTO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -64,6 +65,32 @@ public class TestOrderServiceClient {
         } catch (Exception e) {
             System.err.println("Error during getTestResultsByIds: " + e.getMessage());
             return Collections.emptyList();
+        }
+    }
+
+    public boolean hasActiveTestOrders(String medicalRecordCode) {
+        if (medicalRecordCode == null || medicalRecordCode.isBlank()) {
+            return false;
+        }
+
+        try {
+            ActiveOrderCheckDTO response = this.webClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                        .path("/test-orders/status/check-active")
+                        .queryParam("mrCode", medicalRecordCode)
+                        .build())
+                    .retrieve()
+                    .bodyToMono(ActiveOrderCheckDTO.class)
+                    .block(); 
+
+            return (response != null) && response.isHasActiveOrders();
+
+        } catch (WebClientResponseException ex) {
+            System.err.println("Error checking active test orders: " + ex.getMessage());
+            return false;
+        } catch (Exception e) {
+            System.err.println("Error during hasActiveTestOrders: " + e.getMessage());
+            return false;
         }
     }
 }

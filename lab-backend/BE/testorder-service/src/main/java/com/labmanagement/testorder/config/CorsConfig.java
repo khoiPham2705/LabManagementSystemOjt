@@ -19,17 +19,8 @@ public class CorsConfig {
     public WebMvcConfigurer corsConfigurer() {
         return new WebMvcConfigurer() {
             @Override
-            public void addCorsMappings(@NonNull CorsRegistry registry) {
-                
-         
-                registry.addMapping("/test-orders/**") 
-                        .allowedOrigins(clientUrl) 
-                        .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                        .allowedHeaders("*")
-                        .allowCredentials(true);
-                
-
-                registry.addMapping("/test-results/**") 
+            public void addCorsMappings(@NonNull CorsRegistry registry) {    
+                registry.addMapping("/**") 
                         .allowedOrigins(clientUrl) 
                         .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")

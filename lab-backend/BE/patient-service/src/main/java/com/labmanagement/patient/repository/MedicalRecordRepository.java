@@ -11,4 +11,5 @@ public interface MedicalRecordRepository extends MongoRepository<MedicalRecord, 
     List<MedicalRecord> findByPatientCodeAndIsDeletedFalse(String patientCode);
     Optional<MedicalRecord> findByIdAndIsDeletedFalse(String id);
     Optional<MedicalRecord> findByMedicalRecordCodeAndIsDeletedFalse(String medicalRecordCode);
+    
 }

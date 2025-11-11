@@ -1,5 +1,6 @@
 package com.labmanagement.testorder.service;
 
+import com.labmanagement.testorder.model.RawResultQueue;
 import com.labmanagement.testorder.model.TestOrder;
 import com.labmanagement.testorder.model.TestOrder.CommentEntry;
 import com.labmanagement.testorder.repository.TestOrderRepository;
@@ -8,13 +9,14 @@ import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
+import com.labmanagement.testorder.dto.TestResultInputDTO;
 import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.model.TestResult;
 import com.labmanagement.testorder.dto.CommentCreateDTO; 
 import com.labmanagement.testorder.dto.CommentUpdateDTO;
-
+import com.labmanagement.testorder.service.Hl7ParserService;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -24,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.Objects;
+
 
 import java.util.HashMap;
 import java.util.Map;
@@ -43,6 +46,9 @@ public class TestOrderService {
     private final PatientServiceClient patientServiceClient;
     private final TestResultRepository testResultRepository;
     private final AuditService auditService;
+    private final ReportService reportService;
+    private final TestResultService testResultService;
+    private final Hl7ParserService hl7ParserService;
 
     private static final String AI_REVIEW_USER = "SYSTEM_AI_ENGINE";
     private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled", "Reviewed", "AI Reviewed");
@@ -50,11 +56,17 @@ public class TestOrderService {
     public TestOrderService(TestOrderRepository testOrderRepository,
             PatientServiceClient patientServiceClient,
             TestResultRepository testResultRepository,
-            AuditService auditService) {
+            AuditService auditService,
+            ReportService reportService,
+            TestResultService testResultService,
+            Hl7ParserService hl7ParserService) {
         this.testOrderRepository = testOrderRepository;
         this.patientServiceClient = patientServiceClient;
         this.testResultRepository = testResultRepository;
         this.auditService = auditService;
+        this.reportService = reportService;
+        this.testResultService = testResultService;
+        this.hl7ParserService = hl7ParserService;
     }
 
     private void validateTestOrderInput(TestOrderInputDTO dto, Map<String, String> errors,
@@ -440,157 +452,86 @@ public class TestOrderService {
                 "Soft deleted Test Order: " + order.getOrderCode());
     }
 
-    public TestOrderOutputDTO reviewResults(String orderId, TestResultReviewDTO dto, String userId) {
-
+    public TestOrderOutputDTO reviewOrderWithHl7(String orderId, String rawPayload, String userId, String newStatus) {
+        
+ 
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
-        if (order.getIsDeleted() || !order.getStatus().equals("Completed")) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Order must be in 'Completed' status to be reviewed.");
+        if (!List.of("Completed", "Reviewed", "AI Reviewed").contains(order.getStatus())) {
+             throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Order must be in 'Completed', 'Reviewed', or 'AI Reviewed' status to be corrected.");
         }
 
-        List<String> orderAuditLog = new ArrayList<>(); 
 
-        if (dto.getAdjustments() != null) {
-            for (TestResultAdjustmentDTO adjustment : dto.getAdjustments()) {
+        String codeFromHl7;
+        try {
+             codeFromHl7 = hl7ParserService.extractOrderCode(rawPayload);
+        } catch (Exception e) {
+             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not extract Order Code from new HL7.", e);
+        }
 
-                TestResult result = testResultRepository.findById(adjustment.getResultId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                                "Test Result ID " + adjustment.getResultId() + " not found."));
+        if (!codeFromHl7.equals(order.getOrderCode())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, 
+                String.format("HL7 mismatch. Order is %s, but HL7 payload is for %s.", order.getOrderCode(), codeFromHl7));
+        }
 
-               
-                boolean hasValueChange = adjustment.getNewValue() != null;
-                boolean hasInterpretationChange = adjustment.getNewInterpretation() != null;
 
-         
-                if (hasValueChange || hasInterpretationChange) {
+        RawResultQueue tempQueueMessage = new RawResultQueue();
+        tempQueueMessage.setRawPayload(rawPayload);
+        tempQueueMessage.setOrderCode(order.getOrderCode()); 
+        
+        List<TestResultInputDTO> newResultDTOs;
+        try {
+            newResultDTOs = hl7ParserService.parseRawHl7Message(tempQueueMessage);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Failed to parse new HL7 payload: " + e.getMessage(), e);
+        }
 
-                    List<String> resultChangedFields = new ArrayList<>();
-                    String oldValue = result.getValue();
-                    String oldInterpretation = result.getInterpretation();
 
-         
-                    if (hasValueChange) {
-                        result.setValue(adjustment.getNewValue());
-                        resultChangedFields.add("value");
-                    }
-                    if (hasInterpretationChange) {
-                        result.setInterpretation(adjustment.getNewInterpretation());
-                        resultChangedFields.add("interpretation");
-                    }
+        List<String> oldResultIds = order.getTestResultIds() != null ? new ArrayList<>(order.getTestResultIds()) : new ArrayList<>();
 
+
+        if (!oldResultIds.isEmpty()) {
+            testResultRepository.deleteAllById(oldResultIds); 
+        }
+
+
+        List<String> newResultIds = new ArrayList<>();
+        for (TestResultInputDTO dto : newResultDTOs) {
+            dto.setOrderCode(order.getOrderCode()); 
             
-                    orderAuditLog.add(
-                            String.format("Result %s (ID:%s) changed: Value (%s -> %s) | Interpretation (%s -> %s).",
-                                    result.getTestType(),
-                                    result.getResultCode(),
 
-                                  
-                                    hasValueChange ? oldValue : "N/C",
-                                    result.getValue(),
-
-                                   
-                                    hasInterpretationChange ? oldInterpretation : "N/C",
-                                    result.getInterpretation()));
-
-                 
-                    result.setUpdatedBy(userId);
-                    result.setUpdatedAt(new Date());
-
-                    TestResult.UpdateHistory history = new TestResult.UpdateHistory();
-                    history.setUpdatedBy(userId);
-                    history.setChangedFields(resultChangedFields); 
-                    if (result.getUpdateHistory() == null)
-                        result.setUpdateHistory(new ArrayList<>());
-                    result.getUpdateHistory().add(history);
-
-                    testResultRepository.save(result); 
-                }
-            }
+            TestResult savedResult = testResultService.saveNewResult(dto, userId);
+            newResultIds.add(savedResult.getId());
         }
 
-        order.setStatus(dto.getReviewStatus());
+
+        order.setTestResultIds(newResultIds); 
+        order.setStatus(newStatus); 
         order.setUpdatedBy(userId);
         order.setUpdatedAt(new Date());
-        testOrderRepository.save(order);
 
-        auditService.recordAccess("test-order", userId, "review",
-                "Order " + order.getOrderCode() + " status updated to " + dto.getReviewStatus() +
-                        ". Adjustments count: " + orderAuditLog.size());
+        TestOrder.UpdateHistory history = new TestOrder.UpdateHistory();
+        history.setUpdatedBy(userId);
+        history.setUpdatedAt(order.getUpdatedAt());
+        history.setChangedFields(List.of("status", "testResultIds_corrected"));
+        if (order.getUpdateHistory() == null) order.setUpdateHistory(new ArrayList<>());
+        order.getUpdateHistory().add(history);
+        
+        TestOrder savedOrder = testOrderRepository.save(order);
+
+ 
+        auditService.recordAccess("test-order-review", userId, "review_with_hl7",
+                String.format("Order %s corrected with new HL7. Deleted %d old results, added %d new results.",
+                        order.getOrderCode(), oldResultIds.size(), newResultIds.size()));
+        
 
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
-        return mapToOutputDTO(order, livePatient);
+        return mapToOutputDTO(savedOrder, livePatient);
     }
 
-    public TestOrderOutputDTO aiReviewResults(String orderId) {
-        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
-
-        if (order.getIsDeleted() || !order.getStatus().equals("Completed")) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order must be in 'Completed' status to initiate AI review.");
-        }
-
-        List<String> orderAuditLog = new ArrayList<>();
-
-        List<TestResult> resultsToReview = testResultRepository.findAllById(order.getTestResultIds());
-
-        for (TestResult result : resultsToReview) {
-            
-
-            try {
-                double value = Double.parseDouble(result.getValue());
-                String newValue = String.format("%.1f", value); 
-         
-                if (!result.getValue().equals(newValue)) {
-                    String oldValue = result.getValue();
-                    String oldInterpretation = result.getInterpretation();
-                    List<String> resultChangedFields = new ArrayList<>();
-
-               
-                    result.setValue(newValue);
-                    result.setInterpretation(oldInterpretation + " (AI Normalized)");
-                    result.setUpdatedBy(AI_REVIEW_USER);
-                    result.setUpdatedAt(new Date());
-                    
-                    resultChangedFields.add("value");
-                    resultChangedFields.add("interpretation");
-
-             
-                    TestResult.UpdateHistory history = new TestResult.UpdateHistory();
-                    history.setUpdatedBy(AI_REVIEW_USER);
-                    history.setChangedFields(resultChangedFields);
-                    if (result.getUpdateHistory() == null) result.setUpdateHistory(new ArrayList<>());
-                    result.getUpdateHistory().add(history);
-
-                    testResultRepository.save(result);
-
-                
-                    orderAuditLog.add(String.format("AI adjusted Result %s: Value (%s -> %s).",
-                                    result.getResultCode(), oldValue, newValue));
-                }
-            } catch (NumberFormatException e) {
-               
-            }
-        }
-        
-        String newStatus = "AI Reviewed";
-        order.setStatus(newStatus);
-        order.setUpdatedBy(AI_REVIEW_USER);
-        order.setUpdatedAt(new Date());
-        testOrderRepository.save(order);
-
-
-        String auditDetail = "AI Engine reviewed order " + order.getOrderCode() + 
-                             ". Status set to " + newStatus + 
-                             ". Adjustments made: " + orderAuditLog.size();
-        
-        auditService.recordAccess("test-order", AI_REVIEW_USER, "ai_review", auditDetail);
-
-        PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
-        return mapToOutputDTO(order, livePatient);
-        
-    }
+    
 
     public TestOrderOutputDTO addComment(String orderId, CommentCreateDTO dto, String userId) {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
@@ -602,26 +543,29 @@ public class TestOrderService {
         
         CommentEntry newComment;
 
-      
+
         if (dto.getParentId() != null && !dto.getParentId().isBlank()) {
             String parentId = dto.getParentId();
-            boolean parentExists = order.getComments().stream()
-                 .anyMatch(c -> c.getCommentId() != null && c.getCommentId().equals(parentId));
             
+
+            boolean parentExists = order.getComments().stream()
+                    .filter(Objects::nonNull) 
+                    .anyMatch(c -> c.getCommentId() != null && c.getCommentId().equals(parentId));
+
             if (!parentExists) {
                  throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parent comment not found in this order.");
             }
             
             newComment = new CommentEntry(dto.getMessage(), userId, parentId);
         } 
+
         else {
             newComment = new CommentEntry(dto.getMessage(), userId);
         }
 
         order.getComments().add(newComment);
         testOrderRepository.save(order);
-
-   
+        
         auditService.recordAccess("test-order-comment", userId, "add_comment",
                 String.format("Added comment %s to Order %s. (Parent: %s)",
                         newComment.getCommentId(), order.getOrderCode(), newComment.getParentId()));
@@ -634,21 +578,17 @@ public class TestOrderService {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
-     
+
         CommentEntry commentToModify = order.getComments().stream()
-                .filter(c -> c.getCommentId().equals(commentId))
+                .filter(Objects::nonNull)
+                .filter(c -> c.getCommentId() != null && c.getCommentId().equals(commentId))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found with ID: " + commentId));
 
-        //todo: check if the user is the owner of the comment
         String newMessage = dto.getMessage();
-
-       
         commentToModify.setMessage(newMessage);
-        
         testOrderRepository.save(order);
-
-       
+        
         auditService.recordAccess("test-order-comment", userId, "modify_comment",
                 String.format("Modified comment %s on Order %s. New message: '%s'",
                         commentId, order.getOrderCode(), newMessage));
@@ -656,26 +596,27 @@ public class TestOrderService {
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
     }
-
-  
+ 
     public void deleteComment(String orderId, String commentId, String userId) {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
-     
+
         CommentEntry commentToDelete = order.getComments().stream()
-                .filter(c -> c.getCommentId().equals(commentId))
+                .filter(Objects::nonNull)
+                .filter(c -> c.getCommentId() != null && c.getCommentId().equals(commentId))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found with ID: " + commentId));
         
-       
         List<CommentEntry> commentsToRemove = new ArrayList<>();
         commentsToRemove.add(commentToDelete);
 
     
         if (commentToDelete.getParentId() == null) {
+
             order.getComments().stream()
-                .filter(c -> commentId.equals(c.getParentId())) 
+                .filter(Objects::nonNull)
+                .filter(c -> c.getParentId() != null && commentId.equals(c.getParentId())) 
                 .forEach(commentsToRemove::add);
         }
 
@@ -683,12 +624,66 @@ public class TestOrderService {
 
         if (removed) {
             testOrderRepository.save(order);
-
-          
+            
             auditService.recordAccess("test-order-comment", userId, "delete_comment",
                     String.format("Deleted comment %s (Message: '%s') and %d replies from Order %s.",
                             commentId, commentToDelete.getMessage(), commentsToRemove.size() - 1, order.getOrderCode()));
         }
+    }
+
+    public boolean hasActiveTestOrders(String medicalRecordCode){
+        if(medicalRecordCode == null || medicalRecordCode.isBlank()){
+            return false;
+        }
+        return testOrderRepository.existsByMedicalRecordCodeAndStatusInAndIsDeletedFalse(
+            medicalRecordCode, List.of("Pending", "Processing"));
+
+    }
+
+    
+
+    public void startExcelExportJob(String userId) {
+        
+    
+        List<String> orderIdsToExport = new ArrayList<>();
+        
+      
+        List<TestOrder> orders = testOrderRepository.findTop10ByIsDeletedFalseOrderByCreatedAtDesc();
+        orders.forEach(order -> orderIdsToExport.add(order.getId()));
+
+        if (orderIdsToExport.isEmpty()) {
+            // TODO: Logic lấy theo tháng hiện tại
+        }
+
+
+        reportService.generateExcelReport(orderIdsToExport, userId);
+
+        auditService.recordAccess("test-order-report", userId, "export_excel_request",
+            "User requested Excel export for " + orderIdsToExport.size() + " orders.");
+    }
+
+
+   
+    public void startPdfPrintJob(String orderId, String userId) {
+
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+
+        if (!List.of("Completed", "Reviewed", "AI Reviewed").contains(order.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, 
+                "Order must be Completed, Reviewed, or AI Reviewed to be printed.");
+        }
+        
+
+        PatientSummaryDTO patient = patientServiceClient.getPatientByCode(order.getPatientCode())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Associated patient data not found."));
+
+ 
+        reportService.generatePdfReport(order, patient);
+
+        auditService.recordAccess("test-order-report", userId, "print_pdf_request",
+                "User requested PDF print for Order: " + order.getOrderCode());
     }
     
 }

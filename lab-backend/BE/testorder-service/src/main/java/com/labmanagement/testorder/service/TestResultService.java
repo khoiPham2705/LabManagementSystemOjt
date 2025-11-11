@@ -9,13 +9,10 @@ import com.labmanagement.testorder.repository.RawResultQueueRepository;
 import com.labmanagement.testorder.dto.TestResultInputDTO;
 import com.labmanagement.testorder.dto.TestResultOutputDTO;
 import com.labmanagement.testorder.dto.RawResultInputDTO;
-import com.labmanagement.testorder.dto.PatientSummaryDTO;
-import com.labmanagement.testorder.dto.TestResultReviewDTO;
-import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
 import com.labmanagement.testorder.dto.ReagentUsageDTO;
-import com.labmanagement.testorder.dto.TestOrderOutputDTO;
-import com.labmanagement.testorder.service.PatientServiceClient;
-import com.labmanagement.testorder.service.FlaggingService;
+
+
+
 
 // Kafka/Event Imports
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -26,22 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-// HAPI HL7 Imports
-import ca.uhn.hl7v2.DefaultHapiContext;
-import ca.uhn.hl7v2.HapiContext;
-import ca.uhn.hl7v2.model.Message;
-import ca.uhn.hl7v2.model.v251.message.ORU_R01;
-import ca.uhn.hl7v2.model.v251.group.ORU_R01_PATIENT_RESULT;
-import ca.uhn.hl7v2.model.v251.group.ORU_R01_OBSERVATION; 
-import ca.uhn.hl7v2.model.v251.group.ORU_R01_ORDER_OBSERVATION;
-import ca.uhn.hl7v2.model.v251.segment.NTE;
-import ca.uhn.hl7v2.model.v251.segment.OBR;
-import ca.uhn.hl7v2.model.v251.segment.OBX;
-import ca.uhn.hl7v2.parser.PipeParser;
-import ca.uhn.hl7v2.model.v251.datatype.CE; 
-import ca.uhn.hl7v2.model.Varies; 
-import ca.uhn.hl7v2.model.v251.datatype.FT; 
-import ca.uhn.hl7v2.model.v251.datatype.IS;
+
 
 
 
@@ -72,10 +54,10 @@ public class TestResultService {
     private final PatientServiceClient patientServiceClient;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final FlaggingService flaggingService; 
+    private final Hl7ParserService hl7ParserService;
     
-    // HAPI Parser
-    private final HapiContext context = new DefaultHapiContext();
-    private final PipeParser parser = context.getPipeParser();
+
+
     private final ObjectMapper objectMapper = new ObjectMapper();
     
     // Constants
@@ -89,7 +71,8 @@ public class TestResultService {
                              AuditService auditService,
                              PatientServiceClient patientServiceClient,
                              KafkaTemplate<String, String> kafkaTemplate,
-                             FlaggingService flaggingService) {
+                             FlaggingService flaggingService,
+                             Hl7ParserService hl7ParserService) {
         this.testResultRepository = testResultRepository;
         this.testOrderRepository = testOrderRepository;
         this.rawResultQueueRepository = rawResultQueueRepository;
@@ -97,6 +80,7 @@ public class TestResultService {
         this.patientServiceClient = patientServiceClient;
         this.kafkaTemplate = kafkaTemplate;
         this.flaggingService = flaggingService;
+        this.hl7ParserService = hl7ParserService;
     }
 
    
@@ -105,9 +89,14 @@ public class TestResultService {
         
         String orderCode;
         try {
-            orderCode = extractOrderCode(dto.getRawPayload());
+           orderCode = hl7ParserService.extractOrderCode(dto.getRawPayload());
         } catch (Exception e) {
              throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Failed to parse Order Code (OBR-2) from HL7: " + e.getMessage(), e);
+        }
+
+        if (!testOrderRepository.existsByOrderCodeAndIsDeletedFalse(orderCode)) {
+             throw new ResponseStatusException(HttpStatus.NOT_FOUND, 
+                 "Order " + orderCode + " (from HL7) not found. Cannot queue result.");
         }
         
     
@@ -121,7 +110,7 @@ public class TestResultService {
    
         try {
          
-            List<TestResultInputDTO> dtos = parseRawHl7Message(rawMessage);
+            List<TestResultInputDTO> dtos = hl7ParserService.parseRawHl7Message(rawMessage);
             
            
             for (TestResultInputDTO resultDto : dtos) {
@@ -154,7 +143,7 @@ public class TestResultService {
 
         for (RawResultQueue rawMessage : messagesToProcess) {
             try {
-                List<TestResultInputDTO> dtos = parseRawHl7Message(rawMessage);
+                List<TestResultInputDTO> dtos = hl7ParserService.parseRawHl7Message(rawMessage);
                 
   
                 for (TestResultInputDTO dto : dtos) {
@@ -190,40 +179,10 @@ public class TestResultService {
                             dto.getTestType(), dto.getOrderCode()));
         }
 
-        // 3. Map DTO to Entity
-        TestResult result = new TestResult();
-        result.setResultCode(generateNextResultCode());
-        result.setOrderCode(dto.getOrderCode());
-        result.setTestType(dto.getTestType());
-        result.setValue(dto.getValue());
-        result.setReferenceRange(dto.getReferenceRange());
-        result.setInterpretation(dto.getInterpretation());
-        result.setInstrumentUsed(dto.getInstrumentUsed());
-        
-        flaggingService.applyRules(result); 
-   
-        if (dto.getReagentsUsed() != null) {
-            List<TestResult.ReagentUsage> reagentEntities = dto.getReagentsUsed().stream()
-                .map(reagentDto -> {
-                    TestResult.ReagentUsage entity = new TestResult.ReagentUsage();
-                    entity.setReagentName(reagentDto.getReagentName());
-                    entity.setReagentLot(reagentDto.getReagentLot());
-                    entity.setQuantityUsed(reagentDto.getQuantityUsed());
-                    entity.setUnitOfMeasure(reagentDto.getUnitOfMeasure());
-                    return entity;
-                })
-                .collect(Collectors.toList());
-            result.setReagentsUsed(reagentEntities);
-        }
+  
+        TestResult savedResult = saveNewResult(dto, userId);
 
-        result.setRawPayload(dto.getRawPayload());
-        result.setProcessedAt(new Date());
-        result.setCreatedBy(userId);
-        result.setCreatedAt(new Date());
-        
-        TestResult savedResult = testResultRepository.save(result);
-
-
+ 
         if (order.getTestResultIds() == null) {
             order.setTestResultIds(new ArrayList<>());
         }
@@ -233,15 +192,11 @@ public class TestResultService {
             order.setStatus("Processing");
         }
         testOrderRepository.save(order);
-
-  
+ 
         checkOrderCompletion(order);
-
-  
+ 
         publishMedicalRecordUpdateEvent(order.getMedicalRecordCode(), savedResult.getId());
         
-        
-
         return mapToOutputDTO(savedResult);
     }
     
@@ -362,121 +317,46 @@ public class TestResultService {
 
    
     
-    private List<TestResultInputDTO> parseRawHl7Message(RawResultQueue rawMessage) throws Exception {
-        
-        List<TestResultInputDTO> results = new ArrayList<>();
-        String hl7String = rawMessage.getRawPayload();
-        String orderCode = rawMessage.getOrderCode(); 
-        
-        Message message = parser.parse(hl7String);
-        
-        if (!(message instanceof ORU_R01)) {
-            throw new Exception("Invalid HL7 message type. Expected ORU_R01.");
-        }
-        ORU_R01 oruMessage = (ORU_R01) message;
-
-        for (ORU_R01_PATIENT_RESULT patientResult : oruMessage.getPATIENT_RESULTAll()) {
-            for (ORU_R01_ORDER_OBSERVATION orderObservation : patientResult.getORDER_OBSERVATIONAll()) {
-                
-                for (ORU_R01_OBSERVATION obsGroup : orderObservation.getOBSERVATIONAll()) {
-                    
-                    TestResultInputDTO dto = new TestResultInputDTO();
-                    OBX obx = obsGroup.getOBX(); 
-                    
-              
-                    String testName = obx.getObx3_ObservationIdentifier().getText().getValue();
-                    String value = obx.getObx5_ObservationValue(0).getData().toString();
-                    String range = obx.getObx7_ReferencesRange().getValue();
-                    String flag = (obx.getObx8_AbnormalFlags() != null && obx.getObx8_AbnormalFlags().length > 0) 
-                                    ? obx.getObx8_AbnormalFlags(0).getValue() : null; 
-                    
-                    dto.setOrderCode(orderCode);
-                    dto.setTestType(testName);
-                    dto.setValue(value);
-                    dto.setReferenceRange(range);
-                    dto.setInterpretation(flag); 
-                    dto.setRawPayload(hl7String); 
-                    
-                
-                    List<ReagentUsageDTO> parsedReagents = new ArrayList<>();
-                    List<NTE> nteSegments = obsGroup.getNTEAll(); 
-
-                    for (NTE nte : nteSegments) {
-                        
-                       
-                        String fullComment = Arrays.stream(nte.getNte3_Comment())
-                                                 .map(FT::getValue) 
-                                                 .filter(Objects::nonNull)
-                                                 .collect(Collectors.joining("|")); 
-
-                   
-                        
-                        if (fullComment.startsWith("REAGENT_NAME:")) {
-                            ReagentUsageDTO reagentDto = parseReagentFromNTE(fullComment);
-                            if (reagentDto != null) {
-                                parsedReagents.add(reagentDto);
-                            }
-                        }
-                    }
-                    
-                    dto.setReagentsUsed(parsedReagents);
-                    results.add(dto);
-                }
-            }
-        }
-        
-        if (results.isEmpty()) {
-            throw new Exception("HL7 message processed, but no OBX (Result) segments were found.");
-        }
-        
-        return results;
-    }
     
     
-    private ReagentUsageDTO parseReagentFromNTE(String nteComment) {
-        try {
-            Map<String, String> parts = new HashMap<>();
-            for (String part : nteComment.split("\\|")) {
-                String[] kv = part.split(":", 2); 
-                if (kv.length == 2) {
-                    parts.put(kv[0], kv[1]);
-                }
-            }
-            
-            String name = parts.get("REAGENT_NAME");
-            String lot = parts.get("LOT");
-            Double qty = Double.parseDouble(parts.get("QTY"));
-            String unit = parts.get("UNIT");
+    
+    
 
-            if (name != null && lot != null && qty != null && unit != null) {
-                return new ReagentUsageDTO(name, lot, qty, unit);
-            }
-        } catch (Exception e) {
-            System.err.println("Failed to parse Reagent NTE string: " + nteComment);
-        }
-        return null;
-    }
 
-    private String extractOrderCode(String hl7String) throws Exception {
-        Message message = parser.parse(hl7String);
+    public TestResult saveNewResult(TestResultInputDTO dto, String userId) {
+        TestResult result = new TestResult();
+        result.setResultCode(generateNextResultCode());
+        result.setOrderCode(dto.getOrderCode());
+        result.setTestType(dto.getTestType());
+        result.setValue(dto.getValue());
+        result.setReferenceRange(dto.getReferenceRange());
+        result.setInterpretation(dto.getInterpretation());
+        result.setInstrumentUsed(dto.getInstrumentUsed());
         
-        if (!(message instanceof ORU_R01)) {
-            throw new Exception("Invalid HL7 message type. Expected ORU_R01.");
+        // Áp dụng quy tắc gắn cờ và tham chiếu
+        flaggingService.applyRules(result); 
+    
+        if (dto.getReagentsUsed() != null) {
+            List<TestResult.ReagentUsage> reagentEntities = dto.getReagentsUsed().stream()
+                .map(reagentDto -> {
+                    TestResult.ReagentUsage entity = new TestResult.ReagentUsage();
+                    entity.setReagentName(reagentDto.getReagentName());
+                    entity.setReagentLot(reagentDto.getReagentLot());
+                    entity.setQuantityUsed(reagentDto.getQuantityUsed());
+                    entity.setUnitOfMeasure(reagentDto.getUnitOfMeasure());
+                    return entity;
+                })
+                .collect(Collectors.toList());
+            result.setReagentsUsed(reagentEntities);
         }
-        ORU_R01 oruMessage = (ORU_R01) message;
 
+        result.setRawPayload(dto.getRawPayload());
+        result.setProcessedAt(new Date());
+        result.setCreatedBy(userId);
+        result.setCreatedAt(new Date());
+        
+        // Chỉ lưu, không cập nhật TestOrder
+        return testResultRepository.save(result);
+    }
    
-        OBR obr = oruMessage.getPATIENT_RESULT().getORDER_OBSERVATION().getOBR();
-        String orderCode = obr.getObr2_PlacerOrderNumber().getEi1_EntityIdentifier().getValue();
-
-        if (orderCode == null || orderCode.isBlank()) {
-            orderCode = obr.getObr3_FillerOrderNumber().getEi1_EntityIdentifier().getValue();
-        }
-        
-        if (orderCode == null || orderCode.isBlank()) {
-            throw new Exception("HL7 message is missing Order Code (OBR-2 or OBR-3).");
-        }
-        
-        return orderCode;
-    }
 }
