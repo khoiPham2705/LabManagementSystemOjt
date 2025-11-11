@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { SearchInput } from "@components/search";
+import { SearchInput } from "@components/custom";
 import RoleItem from "@components/roles/role-item";
 import RoleDetails from "@components/roles/role-details";
 

@@ -27,18 +27,20 @@ export default function NavigationOptions({ options: items }: { options: T_NavIt
   }
 
   return (
-    <div className="content flex coll *:flex-1 *:gap-4">
+    <div className="content flex coll *:flex-1">
       {items.map(({ path, icon, name, exact }) => {
-        const clss = ["btn-primary btn-ghost text-md font-medium"];
+        const clss = ["btn-primary btn-ghost text-md font-bold"];
 
         const cur = isCurrent(path, exact);
         if (cur) clss.push("btn-active");
 
         return (
-          <Button className={clss.join(" ")} onClick={nav(path)} key={path}>
-            <div className="text">{name}</div>
-            <Icon name={icon} />
-          </Button>
+          <>
+            <Button className={clss.join(" ")} onClick={nav(path)} key={path}>
+              <div className="text">{name}</div>
+              <Icon name={icon} />
+            </Button>
+          </>
         );
       })}
     </div>

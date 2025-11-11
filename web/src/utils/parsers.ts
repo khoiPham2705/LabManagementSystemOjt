@@ -129,6 +129,10 @@ export function getResError(error: any) {
       if ("error" in data) {
         return data.error as any;
       }
+
+      if ("errors" in data) {
+        return data.errors as any;
+      }
     }
   }
 

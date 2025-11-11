@@ -1,4 +1,4 @@
-import { compareAsc, format } from "date-fns";
+import { compareAsc, format, isValid } from "@utils/date";
 
 const EMAIL_REGEX =
   /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
@@ -38,6 +38,10 @@ export function validateDateAfter(comp?: string | Date) {
 
   return (date: string | Date) => {
     date = getDateFrom(date);
+
+    if (!isValid(date)) {
+      return `Input date is empty or invalid`;
+    }
 
     const i = compareAsc(date, comp);
 

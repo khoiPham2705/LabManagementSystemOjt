@@ -23,18 +23,20 @@ export default function SearchInput(props: T_SearchInputProps) {
     const value = e.target.value;
     setLocal(value);
 
-    if (onValue) {
-      onValue(value);
-    }
+    if (onValue) onValue(value);
   }
 
-  function handleSubmit() {
+  const clear = () => {
+    setLocal("");
+    if (onValue) onValue("");
+  };
+
+  function handleSubmit(override?: string) {
+    const v = override ?? local;
+
     if (!onSubmit) return;
-
-    onSubmit(local);
+    onSubmit(v);
   }
-
-  const clear = () => setLocal("");
 
   const CLSS = [
     "flex aictr overflow-visible rounded-box h-13 border-2 border-base-content/10",
@@ -62,10 +64,6 @@ export default function SearchInput(props: T_SearchInputProps) {
           <Icon name="close" />
         </button>
       </div>
-
-      <button className="btn btn-sm btn-secondary mx-2" onClick={handleSubmit}>
-        Search
-      </button>
     </div>
   );
 }

@@ -1,0 +1,54 @@
+import type { StatusableService } from "@services/utils";
+
+type T_Reagent = Record<string, unknown>;
+
+export type T_LastModeChange = {
+  previous: string | null;
+  newMode: string;
+  reason: string;
+  user: string | null;
+  time: string;
+};
+
+export type T_InstrumentConfig = {
+  id: string;
+  configCode: string;
+  name: string;
+  description: string;
+  value: string;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string | null;
+  updatedBy: string | null;
+};
+
+export type T_Instrument = {
+  id: string;
+  instrumentCode: string;
+  name: string;
+  status: string;
+  reagentIds: string[];
+  configurationIds: string[];
+  reagents: T_Reagent[];
+  configurations: T_InstrumentConfig[];
+  lastModeChange: T_LastModeChange;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string | null;
+  updatedBy: string | null;
+};
+
+export type T_ConfigProps = {
+  name: string;
+  description: string;
+  value: string;
+};
+
+export interface I_WarehouseProvider extends StatusableService {
+  getAllInstruments(): Promise<T_Instrument[]>;
+
+  getAllConfigs(): Promise<T_InstrumentConfig[]>;
+  createConfig(props: T_ConfigProps): Promise<T_InstrumentConfig>;
+  editConfig(id: string, props: Partial<T_ConfigProps>): Promise<T_InstrumentConfig>;
+  deleteConfig(id: string): Promise<{ message: string }>;
+}

@@ -5,7 +5,7 @@ import { copyToClipboard } from "@utils/clipboards";
 import { useRouteError } from "@utils/routes";
 
 export default function RouteErrorPanel() {
-  const { error, reload, timestamp } = useRouteError();
+  const { error, loadData: reload, timestamp } = useRouteError();
 
   let message = "An unknown error has occured!";
 

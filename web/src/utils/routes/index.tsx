@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
 } from "react";
+
 import { useLocation, useParams } from "react-router";
 
 import LoadingPanel from "@layouts/single/loading-panel";
@@ -14,6 +15,14 @@ import RouteErrorPanel from "@layouts/single/route-error-panel";
 import type { T_Context, T_Data, T_ElementProps, T_Loader } from "./type";
 
 const RELOAD_PREFIX = "-RELOAD";
+
+function normalizeTime(time: string) {
+  if (time.endsWith(RELOAD_PREFIX)) {
+    return time.split(RELOAD_PREFIX)[0];
+  }
+
+  return time;
+}
 
 const stamp = (reloading?: boolean) =>
   new Date().toISOString() + (reloading ? RELOAD_PREFIX : "");
@@ -101,7 +110,9 @@ export function CustomRouteElement(props: T_ElementProps) {
   }, []);
 
   return (
-    <CustomRouteContext.Provider value={{ data, reload, timestamp }}>
+    <CustomRouteContext.Provider
+      value={{ data, loadData: reload, timestamp: normalizeTime(timestamp) }}
+    >
       {(() => {
         if (!render) {
           return;

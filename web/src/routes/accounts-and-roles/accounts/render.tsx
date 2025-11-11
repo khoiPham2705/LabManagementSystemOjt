@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 
-import { SearchInput } from "@components/search";
+import { SearchInput } from "@components/custom";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
@@ -11,45 +11,46 @@ import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel/context";
 import { useRouteData } from "@utils/routes";
 import { parsePhoneNum } from "@utils/parsers";
 
-import { calculateAge, format } from "./utils";
+import { calculateAge, format } from "@utils/date";
 
 import CreateUserForm from "@layouts/slide-panels/create-user-form";
+import { useQuery } from "@hooks/use-query";
+import { filterByQueryDeep } from "@utils/filters";
 
 export default function AccountsRender() {
   const navigate = useNavigate();
   const slideProps = useSlideProps();
 
   const data = useRouteData<T_Page<T_UserDetails>>();
-
-  // useEffect(() => {
-  //   const a = alert.show({ message: "Your data has been loaded!", type: "success" });
-  //   return () => a.remove();
-  // }, []);
-
-  const filtered = data.data.content; /*.filter((item) => {
-    const str = JSON.stringify(item).toLowerCase();
-    return str.includes(query.toLowerCase());
-  }); */
+  const { debouncedQuery, setQuery, delaying, query } = useQuery(300);
 
   function reload() {
     if (data.state === "reloading") return;
-    data.reload(true);
+    data.loadData(true);
     // toaster.success("Data synced with server!", 4000);
   }
 
+  const searching = delaying && query.length > 0;
+  const showLoading = data.state === "reloading" || searching;
+
+  const filtered = filterByQueryDeep(
+    data.data.content ?? [],
+    searching ? debouncedQuery : query
+  );
+
   return (
     <div className="content-wrapper">
-      <div className="p-4 mt-4 flex aictr gap-16 spbtw">
+      <div className="p-4 my-2 flex aictr gap-16 spbtw">
         <div className="flex gap-4 flex-1">
           <div className="flex-1">
-            <SearchInput className="max-w-160" onSubmit={reload} />
+            <SearchInput className="max-w-160" onValue={setQuery} />
           </div>
         </div>
 
         <div>
           <div
             className="p-2 flex aictr gap-4 text-sm"
-            style={{ opacity: data.state === "reloading" ? 1 : 0 }}
+            style={{ opacity: showLoading ? 1 : 0 }}
           >
             <span className="loading loading-sm"></span>
             Loading data from server
@@ -57,12 +58,7 @@ export default function AccountsRender() {
         </div>
 
         <div className="flex gap-2 *:py-3">
-          <Button
-            loading={data.state === "reloading"}
-            className="btn-secondary"
-            icon="refresh"
-            onClick={reload}
-          >
+          <Button loading={showLoading} icon="refresh" onClick={reload}>
             Refresh
           </Button>
           <Button className="btn-primary" icon="add" onClick={slideProps.open}>
@@ -100,13 +96,19 @@ export default function AccountsRender() {
                 const num = parsePhoneNum(item.phoneNumber);
 
                 return (
-                  <div className="*:flex *:gap-2 *:aictr *:my-1">
+                  <div className="info-line-block">
                     <div>
-                      <Icon name="phone" fill />
+                      <span>
+                        <Icon name="phone" fill />
+                        Phone
+                      </span>
                       (+{num.code}) {num.number}
                     </div>
                     <div>
-                      <Icon name="email" fill />
+                      <span>
+                        <Icon name="email" fill />
+                        Email
+                      </span>
 
                       {item.email}
                     </div>
@@ -117,21 +119,21 @@ export default function AccountsRender() {
             },
             {
               header: "Date of birth",
+              width: "w-40",
               render: (item) => (
                 <div className="flex gap-4">
                   <div>
-                    {format(item.dateOfBirth)}
+                    {format(item.dateOfBirth, "MM/dd/yyyy")}
                     <div className="opacity-60">
                       Age: {calculateAge(item.dateOfBirth)}
                     </div>
                   </div>
                 </div>
               ),
-              width: "w-40",
             },
           ]}
           rowProps={(item) => ({
-            className: "py-2.5 aictr hover-wrapper select-text! gap-4 px-4",
+            className: "py-4 aictr hover-wrapper select-text! gap-4 px-4",
             onDoubleClick: () => navigate(`/accounts/${item.id}`),
           })}
           headerClassName="bg-base-300/60 backdrop-blur-xl gap-4 py-4 px-4"
