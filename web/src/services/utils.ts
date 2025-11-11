@@ -47,15 +47,14 @@ export class StatusableService
         return res;
       },
       (err) => {
-        if (!(err instanceof AxiosError)) {
-          return;
+        if (err instanceof AxiosError) {
+          let code = err.status ?? 500;
+
+          if (code >= 500) {
+            this.setStatus("OFFLINE");
+          }
         }
 
-        // if (err.code !== "ERR_NETWORK") {
-        //   return;
-        // }
-
-        this.setStatus("OFFLINE");
         return Promise.reject(err);
       }
     );

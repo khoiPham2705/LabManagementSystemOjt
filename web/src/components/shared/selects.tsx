@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "@components/icons/google";
 
-type T_Option = { name?: string; sub?: string; value: string };
+export type T_Option = { name?: string; sub?: string; value: string };
 
-type T_SelectOptions = {
+export type T_SelectOptions = {
   options?: T_Option[];
   disableSearch?: boolean;
   width?: string;
@@ -33,6 +33,9 @@ export function Select(props: T_SelectOptions) {
   const [__value, __setValue] = props.state ?? useState(value ?? DEF_SEL_VAL);
   const [query, setQuery] = useState("");
 
+  const ref = useRef<HTMLDivElement>(null);
+  const [openUp, setOpenUp] = useState(false);
+
   useEffect(() => {
     if (!onValue) return;
     onValue(__value);
@@ -58,13 +61,33 @@ export function Select(props: T_SelectOptions) {
     return () => __setValue(value);
   }
 
+  function handleOpen() {
+    const el = ref.current;
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    console.log(spaceAbove, spaceBelow);
+
+    // If not enough room below → open up
+    setOpenUp(spaceBelow < 300 && spaceAbove > spaceBelow);
+  }
+
+  const direction = openUp ? "dropdown-top" : "dropdown-bottom";
+
   const cur = options.find((o) => o.value === __value);
 
   return (
     <div className={["w-auto", className].join(" ")}>
       <label className="ml-1">{label}</label>
 
-      <div className="dropdown dropdown-bottom dropdown-end w-full">
+      <div
+        className={`dropdown ${direction} dropdown-end w-full`}
+        onClick={handleOpen}
+        ref={ref}
+      >
         <div
           tabIndex={0}
           className={

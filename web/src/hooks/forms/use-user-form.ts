@@ -1,12 +1,13 @@
-import { format } from "date-fns";
+import { format } from "@utils/date";
 
 import type { T_CreateUserProps, T_EditUserProps } from "@services/data/iam/type";
+
+import useForm from "@hooks/use-form";
 
 import { validateNotEmpty } from "@utils/validators";
 import { removeSpaces } from "@utils/string";
 
-import type { I_FormSubmitCallback } from "./use-form";
-import { useForm } from ".";
+import type { I_FormSubmitCallback } from "../use-form";
 
 const defaultValues: T_CreateUserProps = {
   fullName: "",
@@ -48,8 +49,6 @@ export function useCreateUserForm(props: I_FormSubmitCallback<T_CreateUserProps>
 export function useEditUserForm(
   props: I_FormSubmitCallback<T_EditUserProps> & { values: T_EditUserProps }
 ) {
-  console.log(props.values);
-
   const form = useForm({
     defaultValues: props.values,
     validators: {

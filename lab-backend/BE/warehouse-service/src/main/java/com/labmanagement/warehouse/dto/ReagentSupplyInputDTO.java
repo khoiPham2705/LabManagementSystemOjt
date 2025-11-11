@@ -35,7 +35,7 @@ public class ReagentSupplyInputDTO {
     @Schema(description = "Initial physical storage location.", example = "Refrigerator A")
     private String initialStorageLocation;
     
-    // @Schema(description = "ID of the user who received and logged the shipment.")
-    // private String receivedByUserId; 
+    @Schema(description = "ID of the user who received and logged the shipment.")
+    private String receivedByUserId; 
 
 }

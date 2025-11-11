@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-
 import SlidePanelHeader from "@components/slide-panels/sp-header";
 
+import { AsyncSelect } from "@components/custom/async-select";
 import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
 import { Input } from "@components/shared/inputs";
@@ -9,7 +8,6 @@ import { Icon } from "@components/icons/google";
 import { useToaster } from "@components/toaster";
 
 import { useAppData } from "@services/data/context";
-import type { T_RoleBasic } from "@services/data/iam/type";
 
 import { useCreateUserForm } from "@hooks/forms";
 
@@ -23,8 +21,6 @@ export default function CreateUserForm() {
   const panel = useSlidePanel();
   const data = useRouteData();
 
-  const [roles, setRoles] = useState<T_RoleBasic[]>([]);
-
   const form = useCreateUserForm({
     async handleSubmit(value) {
       try {
@@ -34,7 +30,7 @@ export default function CreateUserForm() {
         panel.close();
 
         // Reloading panel (w/ reload tag)
-        data.reload(true);
+        data.loadData(true);
       } catch (error: any) {
         const msgErr = getResError(error);
 
@@ -48,13 +44,7 @@ export default function CreateUserForm() {
     },
   });
 
-  useEffect(() => {
-    auth.getAllRoles().then((roles) => {
-      setRoles(roles);
-    });
-
-    return () => {};
-  }, []);
+  const roleFetcher = () => auth.getAllRoles();
 
   async function submitPressed() {
     // console.log("Submitting info . . .");
@@ -122,10 +112,11 @@ export default function CreateUserForm() {
           icon="email"
         />
 
-        <Select
-          {...form.register("role")}
+        <AsyncSelect
           label="User Role"
-          options={roles.map((r) => ({ value: r.id, name: r.name }))}
+          mapItem={(r) => ({ value: r.id, name: r.name })}
+          fetcher={roleFetcher}
+          {...form.register("role")}
         />
 
         <Input

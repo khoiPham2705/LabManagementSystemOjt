@@ -22,7 +22,7 @@ export function TabMenu(props: T_TabsProps) {
   return (
     <div
       role="tablist"
-      className="bg-base-200 rounded-full gap-1 p-2 overflow-x-auto whitespace-nowrap shadow-md *:not-last:mr-2"
+      className="bg-base-200 rounded-full gap-1 p-1 overflow-x-auto whitespace-nowrap shadow-md *:not-last:mr-2"
     >
       {tabs.map((tab, i) => {
         return (
@@ -47,7 +47,7 @@ export function Tab({
   ...rest
 }: React.ComponentProps<"span"> & { active?: boolean }) {
   const clss = [
-    "tab rounded-full! inline-flex aictr jcctr h-12 px-8 hover:bg-base-content/5 transition-all",
+    "tab rounded-full! inline-flex aictr jcctr h-10 px-8 hover:bg-base-content/5 transition-all",
     className,
   ];
 

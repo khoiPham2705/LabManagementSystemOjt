@@ -7,14 +7,16 @@ import SidebarLogos from "@components/panels/side/sidebar-logo";
 
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
+
 import { useAppData } from "@services/data/context";
-import type { T_UserDetails } from "@services/data/iam/type";
+
+import type { T_UserBasic } from "@services/data/iam/type";
 
 const items = [
   {
     icon: "experiment",
-    name: "Laboratory",
-    path: "/laboratory",
+    name: "Test Orders",
+    path: "/test_orders",
     roles: ["ADMIN", "LAB_MANAGER"],
   },
   {
@@ -24,7 +26,7 @@ const items = [
     roles: ["CUSTOM_ROLE"],
   },
   {
-    icon: "people",
+    icon: "patient_list",
     name: "Patients",
     path: "/patients",
     roles: ["ADMIN", "LAB_MANAGER"],
@@ -51,7 +53,7 @@ const items = [
     icon: "monitor_heart",
     name: "System Monitor",
     path: "/monitor",
-    roles: ["ADMIN"],
+    roles: [],
   },
 ];
 
@@ -94,7 +96,7 @@ export default function SidePanel() {
   );
 }
 
-function filterTabs(user: T_UserDetails | null, roles: string[]) {
+function filterTabs(user: T_UserBasic | null, roles: string[]) {
   if (!user) {
     return false;
   }

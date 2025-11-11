@@ -11,7 +11,6 @@ import lombok.Data;
 public class CreateUserRequest {
     private String fullName;
     private String email;
-    private String password;
     private String identifyNumber;
     private String phoneNumber;
     private String gender;  // String instead of enum

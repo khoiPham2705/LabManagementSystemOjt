@@ -27,6 +27,6 @@ export type T_Data<T, E = any> = {
 
 export type T_Context = {
   data: T_Data<any> | null;
-  reload(reloading?: boolean): string; // ISO Timestamp (-RELOAD);
+  loadData(reloading?: boolean): string; // ISO Timestamp (-RELOAD);
   timestamp: string; // ISO Timestamp (-RELOAD);
 };

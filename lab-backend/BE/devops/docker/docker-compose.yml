@@ -46,23 +46,23 @@ services:
       - eureka-server
     networks:
       - lab-net
-    # 3. IAM Service (Port 8082) - NEW SERVICE
+  # 3. IAM Service (Port 5000) - With Audit Logging
   iam-service:
     build:
       context: ../../iam-service
       dockerfile: Dockerfile
       args:
-        JAR_FILE: iam-service-0.0.1-SNAPSHOT.jar # Verify JAR name
+        JAR_FILE: iam-service-0.0.1-SNAPSHOT.jar
     container_name: iam-service
     restart: on-failure
     ports:
-      # Host port 5000 maps to Container port 5000
       - "5000:5000"
     environment:
-      # --- Cloud MongoDB URI ---
       SPRING_DATA_MONGODB_URI: mongodb+srv://ThucTap:admin1@cluster0.opnxhdw.mongodb.net/Laboratory-Management?retryWrites=true&w=majority
-      # Register with Eureka
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    volumes:
+      # Mount logs directory để Logstash có thể đọc audit logs
+      - ../../iam-service/logs:/app/logs
     depends_on:
       - eureka-server
     networks:
@@ -134,8 +134,8 @@ services:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     depends_on:
       - eureka-server
-      - kafka 
-      
+      - kafka
+
     networks:
       - lab-net
 
@@ -156,6 +156,8 @@ services:
       SPRING_APPLICATION_NAME: test-order-service
       SERVER_PORT: 5003
       SERVICES_PATIENT-SERVICE_URL: http://patient-service
+    volumes:
+      - ./exports:/opt/app/exports
     depends_on:
       - eureka-server
       - kafka
@@ -169,8 +171,7 @@ services:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
     networks:
-      - lab-net 
-
+      - lab-net
 
   kafka:
     image: confluentinc/cp-kafka:7.0.1
@@ -185,5 +186,74 @@ services:
       # Đây là địa chỉ Kafka quảng bá cho các service khác TRONG Docker
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - lab-net
+
+  # ============================================
+  # ELK STACK - For Audit Logging
+  # ============================================
+
+  # Elasticsearch - Store audit logs
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: elasticsearch
+    restart: on-failure
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    networks:
+      - lab-net
+    healthcheck:
+      test:
+        ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Logstash - Read audit logs and send to Elasticsearch
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.11.0
+    container_name: logstash
+    restart: on-failure
+    ports:
+      - "5044:5044"
+    volumes:
+      # Mount logstash config
+      - ./logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      # Mount IAM logs directory (đọc từ host)
+      - ../../iam-service/logs:/logs/iam-service:ro
+    depends_on:
+      - elasticsearch
+    networks:
+      - lab-net
+    environment:
+      - "LS_JAVA_OPTS=-Xms256m -Xmx256m"
+
+  # Monitoring Service - REST API để frontend lấy logs
+  monitoring-service:
+    build:
+      context: ../../monitoring-service
+      dockerfile: Dockerfile
+      args:
+        JAR_FILE: monitoring-0.0.1-SNAPSHOT.jar
+    container_name: monitoring-service
+    restart: on-failure
+    ports:
+      - "8086:8086"
+    environment:
+      # Elasticsearch connection
+      ELASTICSEARCH_HOST: elasticsearch
+      ELASTICSEARCH_PORT: 9200
+      # Register with Eureka
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_APPLICATION_NAME: monitoring-service
+      SERVER_PORT: 8086
+    depends_on:
+      - eureka-server
+      - elasticsearch
     networks:
       - lab-net

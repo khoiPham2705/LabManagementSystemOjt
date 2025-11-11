@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { format } from "date-fns";
+import { format } from "@utils/date";
 
 import SlidePanelHeader from "@components/slide-panels/sp-header";
 
+import { AsyncSelect } from "@components/custom/async-select";
 import { useToaster } from "@components/toaster";
 import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
@@ -10,7 +10,7 @@ import { Input } from "@components/shared/inputs";
 import { Icon } from "@components/icons/google";
 
 import { useAppData } from "@services/data/context";
-import type { T_RoleBasic, T_UserDetails } from "@services/data/iam/type";
+import type { T_UserDetails } from "@services/data/iam/type";
 
 import { useEditUserForm } from "@hooks/forms";
 
@@ -22,11 +22,10 @@ export default function EditUserForm(props: { info: T_UserDetails }) {
   const { info } = props;
 
   const { auth } = useAppData();
+
   const toaster = useToaster();
   const panel = useSlidePanel();
   const data = useRouteData();
-
-  const [roles, setRoles] = useState<T_RoleBasic[]>([]);
 
   const form = useEditUserForm({
     values: {
@@ -49,7 +48,7 @@ export default function EditUserForm(props: { info: T_UserDetails }) {
         panel.close();
 
         // Reloading panel (w/ reload tag)
-        data.reload(true);
+        data.loadData(true);
       } catch (error: any) {
         const msgErr = getResError(error);
 
@@ -63,13 +62,7 @@ export default function EditUserForm(props: { info: T_UserDetails }) {
     },
   });
 
-  useEffect(() => {
-    auth.getAllRoles().then((roles) => {
-      setRoles(roles);
-    });
-
-    return () => {};
-  }, []);
+  const roleFetcher = () => auth.getAllRoles();
 
   async function submitPressed() {
     // console.log("Submitting info . . .");
@@ -137,10 +130,11 @@ export default function EditUserForm(props: { info: T_UserDetails }) {
           icon="email"
         />
 
-        <Select
-          {...form.register("roleId")}
+        <AsyncSelect
           label="User Role"
-          options={roles.map((r) => ({ value: r.id, name: r.name }))}
+          mapItem={(r) => ({ value: r.id, name: r.name })}
+          fetcher={roleFetcher}
+          {...form.register("roleId")}
         />
 
         <div className="mt-8" style={{ gridColumn: "1 / -1" }}>

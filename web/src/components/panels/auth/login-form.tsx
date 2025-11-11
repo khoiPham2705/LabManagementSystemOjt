@@ -5,7 +5,7 @@ import { Icon } from "@components/icons/google";
 
 import { useAppData } from "@services/data/context";
 
-import { validateEmail, validatePassword } from "@utils/validators";
+import { validateEmail } from "@utils/validators";
 import { AxiosError } from "axios";
 
 const fieldValue = {
@@ -23,6 +23,7 @@ export default function LoginFormPanel() {
       email: {
         icon: "email",
         label: "Email",
+        placeholder: "Ex: admin@gmail.com",
         validators: [validateEmail],
       },
 
@@ -30,6 +31,7 @@ export default function LoginFormPanel() {
         label: "Password",
         icon: "password",
         type: "password",
+        placeholder: "Ex: P@ssw0rd!",
       },
     },
     async onSubmitAsync({ state: value }) {

@@ -31,8 +31,8 @@ public class ConfigOutputDTO {
     private Date updatedAt;
 
     @Schema(description = "User who created configuration", example = "admin")
-    private String createdBy;
+    private UserOutputDTO createdBy;
 
     @Schema(description = "User who updated configuration", example = "manager")
-    private String updatedBy;
+    private UserOutputDTO updatedBy;
 }

@@ -9,7 +9,7 @@ export default function TopNavigationBar() {
   const { info, currentTab, setCurrentTab } = useHeader();
 
   return (
-    <div className="px-4 py-2 gap-5 flex aictr spbtw">
+    <div className="px-4 h-19 gap-5 flex aictr spbtw">
       <div className="flex gap-5 aictr">
         <NavigateNextPrev />
 

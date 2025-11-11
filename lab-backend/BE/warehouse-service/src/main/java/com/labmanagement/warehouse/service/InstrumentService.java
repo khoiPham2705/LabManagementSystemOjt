@@ -1,6 +1,6 @@
 package com.labmanagement.warehouse.service;
 
-// import com.labmanagement.warehouse.client.IamClient;
+import com.labmanagement.warehouse.client.IamClient;
 import com.labmanagement.warehouse.client.InstrumentClient;
 import com.labmanagement.warehouse.dto.ConfigOutputDTO;
 import com.labmanagement.warehouse.dto.InstrumentInputDTO;
@@ -24,8 +24,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.util.StringUtils;
-// import org.springframework.security.core.context.SecurityContextHolder;
-// import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.Authentication;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -41,8 +41,8 @@ public class InstrumentService implements InstrumentInterface{
     @Autowired
     private InstrumentRepository instrumentRepository;
 
-    // @Autowired
-    // private IamClient iamClient;
+    @Autowired
+    private IamClient iamClient;
 
     @Autowired
     private InstrumentClient instrumentClient; 
@@ -52,7 +52,7 @@ public class InstrumentService implements InstrumentInterface{
     private ConfigService configService;
 
     // Define the constant messages
-    private static final List<String> VALID_MODES = List.of("Ready", "Inactive", "Maintenance");
+    // private static final List<String> VALID_MODES = List.of("Ready", "Inactive", "Maintenance");
     private static final String NAME_REQUIRED_ERROR = "Name is required";
     private static final String REAGENT_REQUIRED_ERROR = "Reagent ID list is required and cannot be empty";
     private static final String CONFIG_REQUIRED_ERROR = "Configuration ID list is required and cannot be empty";
@@ -68,38 +68,38 @@ public class InstrumentService implements InstrumentInterface{
      * Validates if a given mode string is one of the allowed operational statuses.
      * Assumes status is optional and defaults to "Ready", so only validates if present.
      */
-    private void validateMode(String mode, Map<String,String> errors) {
-        if (!StringUtils.hasText(mode)) {
-            return; // Status is optional, will default to "Ready"
-        }
-        String trimmedMode = mode.trim();
-        if (!VALID_MODES.contains(trimmedMode)) {
-            // Using 'status' as the key for the DTO/JSON field
-            errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+    // private void validateMode(String mode, Map<String,String> errors) {
+    //     if (!StringUtils.hasText(mode)) {
+    //         return; // Status is optional, will default to "Ready"
+    //     }
+    //     String trimmedMode = mode.trim();
+    //     if (!VALID_MODES.contains(trimmedMode)) {
+    //         // Using 'status' as the key for the DTO/JSON field
+    //         errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+    //     }
+    // }
+
+    private UserOutputDTO fetchUserDetails(String userId) {
+    if (StringUtils.hasText(userId)) {
+        try {
+            return iamClient.getUserById(userId); 
+        } catch (RuntimeException e) {
+            System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
         }
     }
+    return null;
+}
 
-//     private UserOutputDTO fetchUserDetails(String userId) {
-//     if (StringUtils.hasText(userId)) {
-//         try {
-//             return iamClient.getUserById(userId); 
-//         } catch (RuntimeException e) {
-//             System.err.println("Could not fetch user details for ID: " + userId + ". Error: " + e.getMessage());
-//         }
-//     }
-//     return null;
-// }
-
-//     /**
-//      * Retrieves the authenticated user's principal (username/ID).
-//      */
-//     private String getAuthenticatedUser() {
-//         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-//         if (auth != null && auth.isAuthenticated()) {
-//             return auth.getPrincipal().toString();
-//         }
-//         return null;
-//     }
+    /**
+     * Retrieves the authenticated user's principal (username/ID).
+     */
+    private String getAuthenticatedUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            return auth.getPrincipal().toString();
+        }
+        return null;
+    }
 
 
     /**
@@ -134,10 +134,8 @@ public class InstrumentService implements InstrumentInterface{
      */
     private InstrumentOutputDTO toDTO(Instrument instrument) {
         if (instrument == null) return null;
-    // UserOutputDTO createdByDetails = fetchUserDetails(instrument.getCreatedBy());
-    // UserOutputDTO updatedByDetails = fetchUserDetails(instrument.getUpdatedBy());
-    String createdByDetails = null;
-    String updatedByDetails = null;
+    UserOutputDTO createdByDetails = fetchUserDetails(instrument.getCreatedBy());
+    UserOutputDTO updatedByDetails = fetchUserDetails(instrument.getUpdatedBy());
         InstrumentOutputDTO.ModeChangeDTO modeChangeDTO = null;
         if (instrument.getLastModeChange() != null) {
             var mc = instrument.getLastModeChange();
@@ -308,19 +306,18 @@ private void validateReagentIdsExist(List<String> reagentIds, Map<String, String
     // Create a new instrument
     public InstrumentOutputDTO createInstrument(InstrumentInputDTO input) {
         Map<String, String> errors = new HashMap<>();
-        validateMode(input.getStatus(), errors);
+        // validateMode(input.getStatus(), errors);
         validateInstrumentCreation(input, errors);
 
-        // String userId = getAuthenticatedUser();
-        // if (!StringUtils.hasText(userId)) {
-        //     // Use 'createdBy' as the field name for the error key
-        //     throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
-        // }
+        String userId = getAuthenticatedUser();
+        if (!StringUtils.hasText(userId)) {
+            // Use 'createdBy' as the field name for the error key
+            throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
+        }
 String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
         if (!errors.isEmpty()) {
             throw new InstrumentValidationException("Validation failed", errors);
         }
-String userId = "null";
         Instrument instrument = Instrument.builder()
                 .instrumentCode(generateInstrumentCode())
                 .name(input.getName())
@@ -458,13 +455,13 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         Instrument instrument = optionalInstrument.get();
 
         String originalName = instrument.getName();
-        // String userId = getAuthenticatedUser(); 
+        String userId = getAuthenticatedUser(); 
         
-        // // Enforce user authentication for update
-        // if (!StringUtils.hasText(userId)) {
-        //     // Use 'updatedBy' as the field name for the error key
-        //     throw new InstrumentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
-        // }
+        // Enforce user authentication for update
+        if (!StringUtils.hasText(userId)) {
+            // Use 'updatedBy' as the field name for the error key
+            throw new InstrumentValidationException("Validation failed", Map.of("updatedBy", USER_REQUIRED_ERROR));
+        }
 
     String name = StringUtils.hasText(data.getName()) ? data.getName().trim() : null;
     String status = StringUtils.hasText(data.getStatus()) ? data.getStatus().trim() : null;
@@ -501,13 +498,13 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         }
     }
         // Status validation and update
-    if (StringUtils.hasText(status)) {
-        if (!VALID_MODES.contains(status)) {
-            errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
-        } else {
-            instrument.setStatus(status);
-        }
-    }
+    // if (StringUtils.hasText(status)) {
+    //     if (!VALID_MODES.contains(status)) {
+    //         errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
+    //     } else {
+    //         instrument.setStatus(status);
+    //     }
+    // }
 
         // Reagent IDs validation and update
     if (cleanedReagentIds != null) {
@@ -535,7 +532,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         }
 
         // Set auditing fields
-        // instrument.setUpdatedBy(userId);
+        instrument.setUpdatedBy(userId);
         instrument.setUpdatedAt(new Date());
 
         instrumentRepository.save(instrument);
@@ -548,18 +545,18 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         ErrorHandler.validateObjectId(id);
         Map<String, String> errors = new HashMap<>();
         String newMode = (mode != null) ? mode.trim() : "";
-        // String authenticatedUserId = getAuthenticatedUser();
+        String authenticatedUserId = getAuthenticatedUser();
 
-        // if (!StringUtils.hasText(authenticatedUserId)) {
-        //     errors.put("user", USER_REQUIRED_ERROR);
-        // }
-        String authenticatedUserId = null;
+        if (!StringUtils.hasText(authenticatedUserId)) {
+            errors.put("user", USER_REQUIRED_ERROR);
+        }
 
         if (!StringUtils.hasText(mode)) {
             errors.put("status", STATUS_REQUIRED_ERROR);
-        } else {
-            validateMode(newMode, errors);
-        }
+         }
+        //   else {
+        //     validateMode(newMode, errors);
+        // }
 
         if (!StringUtils.hasText(reason)) {
             errors.put("reason", REASON_REQUIRED_ERROR);

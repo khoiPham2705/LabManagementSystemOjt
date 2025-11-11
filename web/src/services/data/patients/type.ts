@@ -11,7 +11,38 @@ export type T_PatientDetails = {
   updatedAt: string;
 };
 
+export type T_PatientProps = {
+  fullName: string;
+  dateOfBirth: string;
+  gender: string;
+  email: string;
+  phone: string;
+  address: string;
+};
+
+export type T_MedicalRecord = {
+  medicalRecordCode: string;
+  patientCode: string;
+  fullName: string;
+  visitDate: string;
+  testResultIds: string[];
+  diagnosis: string;
+  clinicalNotes: string;
+  deleted: boolean;
+
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type T_GenericRes = { message: string; status: number };
+
 export interface I_PatientService {
   getPatient(id: string): Promise<T_PatientDetails>;
   getAllPatients(): Promise<T_PatientDetails[]>;
+
+  getMedicalRecords(): Promise<T_MedicalRecord[]>;
+  getMedicalRecordsFromPatient(code: string): Promise<T_MedicalRecord[]>;
+
+  createPatient(props: T_PatientProps): Promise<T_GenericRes>;
 }

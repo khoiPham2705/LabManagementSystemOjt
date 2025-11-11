@@ -1,14 +1,14 @@
+import { Icon } from "@components/icons/google";
 import { DynamicTextLogo } from "@components/shared/logos";
 
 export default function SidebarLogos() {
   return (
-    <>
-      <div className="py-5 px-2 flex aictr spbtw">
-        <div>
-          <DynamicTextLogo width={160} />
-          <div className="text-sm text-base-content/60">Laboratory Management System</div>
-        </div>
+    <div className="py-5 px-2">
+      <div className="flex gap-2">
+        <Icon name="biotech" size={40} className="-ml-2" />
+        <DynamicTextLogo width={90} />
       </div>
-    </>
+      <div className="text-sm text-base-content/60">Laboratory Management System</div>
+    </div>
   );
 }

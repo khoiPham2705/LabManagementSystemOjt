@@ -95,6 +95,8 @@ function ChildrenWrapper(props: React.PropsWithChildren<{ defaultWidth?: string 
     close,
   } = useSlidePanel();
 
+  const closePanel = () => close(310);
+
   return (
     <div
       className={CLSS.wrapper}
@@ -103,19 +105,22 @@ function ChildrenWrapper(props: React.PropsWithChildren<{ defaultWidth?: string 
         transition: "background-color 0.3s",
         pointerEvents: rendering ? "auto" : "none",
       }}
+      onClick={closePanel}
     >
       <div
         className={CLSS.panel}
         style={{
           width: full ? "calc(100% - 64px)" : props.defaultWidth ?? "60%",
           transform: active ? "" : "translateX(100%)",
-          transition: "all 0.4s ease",
+          opacity: active ? 1 : 0,
+          transition: "transform 0.3s ease, opacity 0.1s 0.1s",
         }}
+        onClick={(e) => e.stopPropagation()}
       >
         {!rendering || (
           <>
             <div className="flex coll p-5 gap-4 *:w-14 *:h-14 *:btn-soft bg-base-300">
-              <Button icon="close" className="btn-error" onClick={() => close(450)} />
+              <Button icon="close" className="btn-error" onClick={closePanel} />
               <Button className="btn-primary" onClick={toggleFullscreen}>
                 {
                   <Icon

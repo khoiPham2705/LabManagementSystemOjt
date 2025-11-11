@@ -6,6 +6,8 @@ import lombok.*;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.boot.autoconfigure.security.SecurityProperties.User;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -55,10 +57,10 @@ public class InstrumentOutputDTO {
     private Date updatedAt;
 
     @Schema(description = "User who created the instrument", example = "admin")
-    private String createdBy;
+    private UserOutputDTO createdBy;
 
     @Schema(description = "User who updated the instrument", example = "manager")
-    private String updatedBy;
+    private UserOutputDTO updatedBy;
 
     // -----------------------------
     // Inner DTO for ModeChange

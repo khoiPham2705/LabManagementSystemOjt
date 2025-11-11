@@ -9,12 +9,17 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.bson.types.ObjectId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -43,6 +48,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class UserService {
+    
+    private static final Logger AUDIT_LOG = LoggerFactory.getLogger("AUDIT");
     
     // Validation Constants
     private static final String NAME_PATTERN = "^[a-zA-Z\\s]+$";
@@ -93,19 +100,64 @@ public class UserService {
     private final PrivilegeRepository privilegeRepository;
     private final PasswordEncoder passwordEncoder;
     private final MongoTemplate mongoTemplate;
+    private final EmailService emailService;
+    
+    /**
+     * Helper method to log audit events
+     */
+    private void logAuditEvent(String action, String targetId, String targetType, 
+                               String description, String ipAddress, String userAgent) {
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            String actorId = auth != null ? auth.getName() : "SYSTEM";
+            
+            // Get actor info
+            UserDTO actor = null;
+            try {
+                actor = getUserById(actorId);
+            } catch (Exception e) {
+                // Ignore if actor not found
+            }
+            String actorName = actor != null ? actor.getFullName() : actorId;
+            
+            // Get actor role name from UserDTO (not from authorities - those are privileges!)
+            String actorRole = "UNKNOWN";
+            if (actor != null && actor.getRole() != null) {
+                // Use role name (e.g., "Administrator", "Laboratory Manager")
+                actorRole = actor.getRole().getName();
+            }
+            
+            MDC.put("actorId", actorId);
+            MDC.put("actorName", actorName);
+            MDC.put("actorRole", actorRole);
+            MDC.put("action", action);
+            MDC.put("targetId", targetId);
+            MDC.put("targetType", targetType);
+            MDC.put("description", description);
+            MDC.put("ipAddress", ipAddress != null ? ipAddress : "Unknown");
+            MDC.put("userAgent", userAgent != null ? userAgent : "Unknown");
+            
+            AUDIT_LOG.info("{} - {}", action, description);
+        } finally {
+            MDC.clear();
+        }
+    }
     
     /**
      * Create new user with comprehensive validation
+     * Generates a random password and sends email notification
      */
-    public UserDTO createUser(CreateUserRequest request) {
+    public UserDTO createUser(CreateUserRequest request, String ipAddress, String userAgent) {
+        String temporaryPassword = generateRandomPassword();
+        
         Map<String, String> errors = validateUserFields(
             request.getFullName(),
             request.getEmail(),
-            request.getPassword(),
+            temporaryPassword, 
             request.getIdentifyNumber(),
             request.getPhoneNumber(),
             request.getGender(),
-            request.getDateOfBirth(), // Pass String directly
+            request.getDateOfBirth(), 
             request.getAddress(),
             null // No exclusion for create
         );
@@ -119,10 +171,74 @@ public class UserService {
         User.Gender gender = User.Gender.valueOf(request.getGender().trim().toUpperCase());
         LocalDate dateOfBirth = LocalDate.parse(request.getDateOfBirth().trim());
         
-        User user = buildUser(request, gender, dateOfBirth);
+        User user = buildUser(request, gender, dateOfBirth, temporaryPassword);
         User savedUser = saveUser(user);
         
-        return mapToDTO(savedUser);
+        // Send account creation notification email with credentials
+        try {
+            emailService.sendAccountCreationNotification(
+                savedUser.getEmail(),
+                savedUser.getFullName(),
+                savedUser.getEmail(),
+                temporaryPassword
+            );
+            log.info("Account creation notification sent to: {}", savedUser.getEmail());
+        } catch (Exception e) {
+            log.error("Failed to send account creation notification to: {}. Error: {}", 
+                savedUser.getEmail(), e.getMessage());
+            // Continue even if email fails - user is already created
+        }
+        
+        UserDTO result = mapToDTO(savedUser);
+        
+        // Log audit event
+        logAuditEvent("CREATE_USER", result.getId(), "USER", 
+                     "Created new user: " + result.getEmail(), ipAddress, userAgent);
+        
+        return result;
+    }
+    
+    /**
+     * Generate a random password that meets PASSWORD_PATTERN requirements:
+     * - At least 8 characters
+     * - Contains at least one lowercase letter
+     * - Contains at least one uppercase letter
+     * - Contains at least one digit
+     * - Contains at least one special character
+     * 
+     * @return A randomly generated password
+     */
+    private String generateRandomPassword() {
+        String lowercase = "abcdefghijklmnopqrstuvwxyz";
+        String uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        String digits = "0123456789";
+        String specialChars = "!@#$%^&*()_-+={}[]|\\:;\"'<>,.?/~`";
+        
+        java.security.SecureRandom random = new java.security.SecureRandom();
+        StringBuilder password = new StringBuilder(12);
+        
+        // Ensure at least one character from each required category
+        password.append(lowercase.charAt(random.nextInt(lowercase.length())));
+        password.append(uppercase.charAt(random.nextInt(uppercase.length())));
+        password.append(digits.charAt(random.nextInt(digits.length())));
+        password.append(specialChars.charAt(random.nextInt(specialChars.length())));
+        
+        // Fill the rest with random characters from all categories
+        String allChars = lowercase + uppercase + digits + specialChars;
+        for (int i = 4; i < 12; i++) {
+            password.append(allChars.charAt(random.nextInt(allChars.length())));
+        }
+        
+        // Shuffle the password to avoid predictable patterns
+        char[] passwordArray = password.toString().toCharArray();
+        for (int i = passwordArray.length - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            char temp = passwordArray[i];
+            passwordArray[i] = passwordArray[j];
+            passwordArray[j] = temp;
+        }
+        
+        return new String(passwordArray);
     }
     
     /**
@@ -144,6 +260,19 @@ public class UserService {
         }
         
         return mapToDTO(user);
+    }
+    
+    /**
+     * Get user by ID with audit logging
+     */
+    public UserDTO getUserById(String id, String ipAddress, String userAgent) {
+        UserDTO result = getUserById(id);
+        
+        // Log audit event
+        logAuditEvent("VIEW_USER_DETAIL", id, "USER", 
+                     "Viewed user: " + result.getEmail(), ipAddress, userAgent);
+        
+        return result;
     }
     
     /**
@@ -192,6 +321,19 @@ public class UserService {
     }
     
     /**
+     * Update user with audit logging
+     */
+    public UserDTO updateUser(String userId, UpdateUserRequest request, String ipAddress, String userAgent) {
+        UserDTO result = updateUser(userId, request);
+        
+        // Log audit event
+        logAuditEvent("UPDATE_USER", userId, "USER", 
+                     "Updated user: " + result.getEmail(), ipAddress, userAgent);
+        
+        return result;
+    }
+    
+    /**
      * Soft delete user
      * Marks user as deleted and tracks who deleted it
      * 
@@ -219,6 +361,21 @@ public class UserService {
         user.setDeletedAt(LocalDateTime.now());
         
         userRepository.save(user);
+    }
+    
+    /**
+     * Delete user with audit logging
+     */
+    public void deleteUser(String userId, String deletedBy, String ipAddress, String userAgent) {
+        // Get user info before deletion
+        UserDTO targetUser = getUserById(userId);
+        
+        // Delete user
+        deleteUser(userId, deletedBy);
+        
+        // Log audit event
+        logAuditEvent("DELETE_USER", userId, "USER", 
+                     "Deleted user: " + targetUser.getEmail(), ipAddress, userAgent);
     }
     
     /**
@@ -585,11 +742,11 @@ public class UserService {
     
     // ========== Helper Methods ==========
     
-    private User buildUser(CreateUserRequest request, User.Gender gender, LocalDate dateOfBirth) {
+    private User buildUser(CreateUserRequest request, User.Gender gender, LocalDate dateOfBirth, String password) {
         User user = new User();
         user.setFullName(request.getFullName().trim());
         user.setEmail(request.getEmail().trim().toLowerCase());
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordHash(passwordEncoder.encode(password));
         user.setIdentifyNumber(request.getIdentifyNumber().trim());
         user.setPhoneNumber(request.getPhoneNumber().trim());
         user.setGender(gender);

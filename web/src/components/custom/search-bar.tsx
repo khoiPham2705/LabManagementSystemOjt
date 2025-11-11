@@ -1,7 +1,6 @@
-import { useSearchParams } from "react-router";
+import { useState } from "react";
 
 import { Icon } from "@components/icons/google";
-import { useEffect, useState } from "react";
 
 type T_SearchInputProps = {
   onValue?: (v: string) => void;
@@ -13,25 +12,7 @@ type T_SearchInputProps = {
 export default function SearchInput(props: T_SearchInputProps) {
   const { placeholder = "Search", className, onValue, onSubmit } = props;
 
-  const [params, setSearchParams] = useSearchParams();
-  const query = params.get("query") ?? "";
-
   const [local, setLocal] = useState("");
-
-  useEffect(() => {
-    const opt = { replace: true };
-
-    if (!local) {
-      setSearchParams({}, opt);
-      return;
-    }
-
-    setSearchParams({ query: local }, opt);
-  }, [local]);
-
-  useEffect(() => {
-    setLocal(query);
-  }, []);
 
   function handleKey(e: React.KeyboardEvent) {
     if (e.key !== "Enter") return;
@@ -40,20 +21,22 @@ export default function SearchInput(props: T_SearchInputProps) {
 
   function handleInput(e: any) {
     const value = e.target.value;
-
     setLocal(value);
 
-    if (onValue) {
-      onValue(value);
-    }
+    if (onValue) onValue(value);
   }
 
-  function handleSubmit() {
+  const clear = () => {
+    setLocal("");
+    if (onValue) onValue("");
+  };
+
+  function handleSubmit(override?: string) {
+    const v = override ?? local;
+
     if (!onSubmit) return;
-    onSubmit(query);
+    onSubmit(v);
   }
-
-  const clear = () => setLocal("");
 
   const CLSS = [
     "flex aictr overflow-visible rounded-box h-13 border-2 border-base-content/10",
@@ -81,10 +64,6 @@ export default function SearchInput(props: T_SearchInputProps) {
           <Icon name="close" />
         </button>
       </div>
-
-      <button className="btn btn-sm btn-secondary mx-2" onClick={handleSubmit}>
-        Search
-      </button>
     </div>
   );
 }

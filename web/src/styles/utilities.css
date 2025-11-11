@@ -70,6 +70,10 @@
 
 /* ? Testing utilites */
 
+@utility submit-button {
+  @apply btn-primary btn-soft py-4 w-full;
+}
+
 @utility sliding-bg {
   background-color: #131313;
 
@@ -190,4 +194,16 @@
 
   background-image: linear-gradient(60deg, var(--c1), var(--c2)),
     linear-gradient(0deg, var(--p), var(--p));
+}
+
+@utility info-line-block {
+  @apply pr-4;
+
+  > * {
+    @apply flex aictr;
+
+    > * {
+      @apply inline-flex aictr gap-2 flex-1 text-base-content/65;
+    }
+  }
 }
