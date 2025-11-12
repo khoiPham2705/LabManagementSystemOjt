@@ -1,19 +1,19 @@
 import { useLocation, type To } from "react-router";
 
+import useNav from "@hooks/use-nav";
+
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
 
-import useNav from "@hooks/use-nav";
+import type { T_RoutePath } from "@layouts/app/main/side-panel";
 
-type T_NavItem = {
-  icon: string;
-  name: string;
-  path: string;
-
-  exact?: boolean;
-};
-
-export default function NavigationOptions({ options: items }: { options: T_NavItem[] }) {
+export default function NavigationOptions({
+  options: items,
+  level = 0,
+}: {
+  options?: T_RoutePath[];
+  level?: number;
+}) {
   const navigate = useNav();
   const location = useLocation();
 
@@ -26,9 +26,11 @@ export default function NavigationOptions({ options: items }: { options: T_NavIt
     return exact ? e : s;
   }
 
+  if (!items) return <></>;
+
   return (
-    <div className="content flex coll *:flex-1">
-      {items.map(({ path, icon, name, exact }) => {
+    <div className="content flex coll">
+      {items.map(({ path, icon, name, exact, subroutes }) => {
         const clss = ["btn-primary btn-ghost text-md font-bold"];
 
         const cur = isCurrent(path, exact);
@@ -36,10 +38,23 @@ export default function NavigationOptions({ options: items }: { options: T_NavIt
 
         return (
           <>
-            <Button className={clss.join(" ")} onClick={nav(path)} key={path}>
-              <div className="text">{name}</div>
+            <Button
+              className={clss.join(" ")}
+              onClick={nav(path)}
+              key={path}
+              style={{
+                marginLeft: level * 8,
+                filter: `brightness(${1 - level * 0.08})`,
+              }}
+            >
+              <div className="text">
+                {level ? "└ " : ""}
+                {name}
+              </div>
               <Icon name={icon} />
             </Button>
+
+            <NavigationOptions options={subroutes} level={level + 1} />
           </>
         );
       })}

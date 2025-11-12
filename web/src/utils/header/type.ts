@@ -6,7 +6,7 @@ export type T_HeaderData = {
 };
 
 export interface I_HeaderMethod {
-  setInfo(props: Partial<T_HeaderData>): void;
+  setInfo(props: Partial<T_HeaderData>, partial?: boolean): void;
   resetHeader(): void;
 
   currentTab: string;

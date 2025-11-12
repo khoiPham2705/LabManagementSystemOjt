@@ -8,6 +8,7 @@ import type { T_UserDetails } from "@services/data/iam/type";
 
 import { SlidePanelWrapper, useSlideProps } from "@utils/slide-panel";
 import { useRouteData } from "@utils/routes";
+import { format } from "@utils/date";
 
 export default function AccountInfoDetails() {
   const slideProps = useSlideProps();
@@ -59,7 +60,7 @@ export default function AccountInfoDetails() {
             {
               icon: "login",
               name: "Last login at",
-              value: info.lastLoginAt ?? "-",
+              value: format(info.lastLoginAt),
             },
           ]}
         />

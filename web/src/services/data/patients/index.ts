@@ -42,4 +42,9 @@ export default class PatientsService
     const data = await this.requester.get<T_PatientDetails[]>("/patients");
     return data.data;
   }
+
+  async editPatient(id: string, props: T_PatientProps): Promise<T_GenericRes> {
+    const data = await this.requester.post<T_GenericRes>("/patients/" + id, props);
+    return data.data;
+  }
 }

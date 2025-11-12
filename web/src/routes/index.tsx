@@ -8,16 +8,23 @@ import MonitorRouteItem from "./monitor";
 import ReagentsRouteItem from "./reagents";
 import PatientsRouteItem from "./patients";
 import InstrumentsRouteItem from "./instruments";
+import MedicalRecordRouteItem from "./medical-records";
 
 export default function ApplicationRoutes() {
   return (
     <Routes>
       <Route element={<AccountsAndRolesRouteItem />} path="/accounts_and_roles" />
       <Route element={<AccountDetailsRouteItem />} path="/accounts/*" />
+
       <Route element={<PatientsRouteItem />} path="/patients/*" />
+      <Route element={<MedicalRecordRouteItem />} path="/medical-records/*" />
+
       <Route element={<ReagentsRouteItem />} path="/reagents/*" />
+
       <Route element={<InstrumentsRouteItem />} path="/instruments/*" />
+
       <Route element={<MonitorRouteItem />} path="/monitor/*" />
+
       <Route element={<BuidlingInProgressPanel />} path="*" />
     </Routes>
   );

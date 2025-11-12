@@ -11,7 +11,7 @@ export type T_ToasterProps = {
 
 type T_OpenProps = Partial<T_ToasterProps>;
 
-type T_ToasterContext = {
+export type T_ToasterContext = {
   close(): void;
   open(props: T_OpenProps & { duration?: number }): void;
 
@@ -21,7 +21,7 @@ type T_ToasterContext = {
   warn(content?: T_Content, duration?: number): void;
 };
 
-const ToasterContext = createContext<T_ToasterContext | null>(null);
+export const ToasterContext = createContext<T_ToasterContext | null>(null);
 
 type Timeout = any;
 

@@ -97,7 +97,7 @@
   border-radius: var(--r);
 }
 
-@utility hover-wrapper {
+.hover-wrapper {
   .show-on-hover {
     @apply opacity-0;
   }
