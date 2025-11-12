@@ -30,13 +30,13 @@ import java.util.Map;
 @RequestMapping("/instruments")
 @Tag(name = "Instruments", description = "CRUD operations for laboratory instruments")
 @RequiredArgsConstructor
-// @SecurityScheme(
-//     name = "bearerAuth", // The name used in @SecurityRequirement later
-//     type = SecuritySchemeType.HTTP,
-//     scheme = "bearer",
-//     bearerFormat = "JWT"
-// )
-// @SecurityRequirement(name = "bearerAuth")
+@SecurityScheme(
+    name = "bearerAuth", // The name used in @SecurityRequirement later
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class InstrumentController {
 
 
