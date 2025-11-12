@@ -193,7 +193,7 @@ public class TestResultService {
         }
         testOrderRepository.save(order);
  
-        checkOrderCompletion(order);
+        checkOrderCompletion(order, userId, savedResult.getCreatedAt());
  
         publishMedicalRecordUpdateEvent(order.getMedicalRecordCode(), savedResult.getId());
         
@@ -282,19 +282,20 @@ public class TestResultService {
 
     
 
-    private void checkOrderCompletion(TestOrder order) {
-        int requiredCount = order.getTestTypes().size();
-        int savedResultCount = order.getTestResultIds() != null ? order.getTestResultIds().size() : 0;
+    private void checkOrderCompletion(TestOrder order, String lastResultUserId, Date lastResultDate) {
+    int requiredCount = order.getTestTypes().size();
+    int savedResultCount = order.getTestResultIds() != null ? order.getTestResultIds().size() : 0;
 
-        if (savedResultCount >= requiredCount && order.getStatus().equals("Processing")) {
-            order.setStatus("Completed");
-            order.setCompletedAt(new Date()); 
-            testOrderRepository.save(order);
-            
-            auditService.recordAccess("test-order", "SYSTEM", "complete",
-                    "All results received for Order: " + order.getOrderCode());
-        }
+    if (savedResultCount >= requiredCount && order.getStatus().equals("Processing")) {
+        order.setStatus("Completed");
+        order.setRunAt(lastResultDate);     
+        
+        testOrderRepository.save(order);
+        
+        auditService.recordAccess("test-order", "SYSTEM", "complete",
+                "All results received for Order: " + order.getOrderCode());
     }
+}
 
     private void publishMedicalRecordUpdateEvent(String medicalRecordCode, String newResultId) {
         if (medicalRecordCode == null || medicalRecordCode.isBlank()) {
@@ -332,8 +333,10 @@ public class TestResultService {
         result.setReferenceRange(dto.getReferenceRange());
         result.setInterpretation(dto.getInterpretation());
         result.setInstrumentUsed(dto.getInstrumentUsed());
+
+        result.setUnitOfMeasure(dto.getUnitOfMeasure());
         
-        // Áp dụng quy tắc gắn cờ và tham chiếu
+     
         flaggingService.applyRules(result); 
     
         if (dto.getReagentsUsed() != null) {
@@ -355,7 +358,7 @@ public class TestResultService {
         result.setCreatedBy(userId);
         result.setCreatedAt(new Date());
         
-        // Chỉ lưu, không cập nhật TestOrder
+
         return testResultRepository.save(result);
     }
    

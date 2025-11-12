@@ -42,7 +42,4 @@ public class PatientInputDTO {
     @Schema(description = "Residential address of the patient", example = "123 Nguyen Trai, District 5, HCMC")
     private String address;
 
-    @PastOrPresent
-    @Schema(description = "Date of last test (YYYY-MM-DD)", example = "2024-09-15")
-    private LocalDate lastTestDate;
 }

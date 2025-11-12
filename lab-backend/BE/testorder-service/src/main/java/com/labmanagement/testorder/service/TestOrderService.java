@@ -180,7 +180,6 @@ public class TestOrderService {
         order.setAge((int) age);
         order.setGender(patient.getGender());
         order.setTestTypes(dto.getTestTypes());
-        order.setRunAt(dto.getRunAt());
         order.setRunBy(dto.getRunBy());
         order.setCreatedBy(userId);
         order.setCreatedAt(new Date());
