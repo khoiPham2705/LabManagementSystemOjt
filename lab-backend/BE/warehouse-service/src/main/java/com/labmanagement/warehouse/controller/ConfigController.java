@@ -1,43 +1,45 @@
 package com.labmanagement.warehouse.controller;
 
-import com.labmanagement.warehouse.dto.ConfigInputDTO;
-import com.labmanagement.warehouse.dto.ConfigOutputDTO;
-import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
-import com.labmanagement.warehouse.service.ConfigService;
-import com.labmanagement.warehouse.util.ConfigValidationException;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
+import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
+import com.labmanagement.warehouse.dto.ConfigInputDTO;
+import com.labmanagement.warehouse.dto.ConfigOutputDTO;
+import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
+import com.labmanagement.warehouse.service.ConfigService;
+import com.labmanagement.warehouse.util.ConfigValidationException;
 
-import java.util.List;
-import java.util.Map;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 
 @RestController
 @RequestMapping("/configs")
 @Tag(name = "Configs", description = "CRUD operations for system configuration settings")
-@SecurityScheme(
-    name = "bearerAuth",
-    type = SecuritySchemeType.HTTP,
-    scheme = "bearer",
-    bearerFormat = "JWT"
-)
 @SecurityRequirement(name = "bearerAuth")
 public class ConfigController {
 
@@ -96,6 +98,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "409", description = "Duplicate field")
     })
     @PostMapping
+    @PreAuthorize("hasAuthority('CREATE_CONFIG')")
     public ResponseEntity<?> createConfig(@RequestBody ConfigInputDTO input) {
         try {
             ConfigOutputDTO output = configService.createConfig(input);
@@ -117,6 +120,7 @@ public class ConfigController {
                     content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class)))
     })
     @GetMapping
+    @PreAuthorize("hasAuthority('VIEW_CONFIG')")
     public ResponseEntity<?> getAllReagents(
         @RequestParam(required = false) String searchTerm,
             @RequestParam(defaultValue = "0") int page,
@@ -147,6 +151,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "404", description = "Configuration not found")
     })
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('VIEW_CONFIG')")
     public ResponseEntity<?> getConfigById(@PathVariable String id) {
         try {
             ConfigOutputDTO config = configService.getConfigById(id);
@@ -194,6 +199,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "409", description = "Duplicate field")
     })
     @PatchMapping("/{id}")
+    @PreAuthorize("hasAuthority('UPDATE_CONFIG')")
     public ResponseEntity<?> updateConfig(@PathVariable String id, @RequestBody ConfigUpdateInputDTO input) {
         try {
             ConfigOutputDTO updated = configService.updateConfig(id, input);
@@ -220,6 +226,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "404", description = "Configuration not found")
     })
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('DELETE_CONFIG')")
     public ResponseEntity<?> deleteConfig(@PathVariable String id) {
         try {
             boolean deleted = configService.deleteConfig(id);

@@ -5,6 +5,9 @@ import com.labmanagement.instrument.interfaces.*;
 import com.labmanagement.instrument.model.*;
 import com.labmanagement.instrument.repository.*;
 
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +21,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/catalogNumbers")
 @Tag(name = "CatalogNumbers", description = "View catalogNumber's information")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class CatalogNumberController {
 
        private static record ErrorResponse(String message) {}

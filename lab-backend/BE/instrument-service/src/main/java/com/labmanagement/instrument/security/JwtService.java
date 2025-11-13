@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.List;
 import java.util.function.Function;
 
 @Service
@@ -25,6 +26,31 @@ public class JwtService {
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<String> extractPrivileges(String token) {
+        try {
+            Claims claims = extractAllClaims(token);
+            Object privilegesObj = claims.get("privileges");
+            if (privilegesObj instanceof List<?>) {
+                return (List<String>) privilegesObj;
+            }
+            return List.of();
+        } catch (Exception e) {
+            log.error("Error extracting privileges from token: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    public String extractRole(String token) {
+        try {
+            Claims claims = extractAllClaims(token);
+            return claims.get("role", String.class);
+        } catch (Exception e) {
+            log.error("Error extracting role from token: {}", e.getMessage());
+            return null;
+        }
     }
 
     public boolean isTokenValid(String token) {
