@@ -39,10 +39,14 @@ public class TestResult {
     private String interpretation; 
     private String instrumentUsed;
 
+    @Schema(description = "Unit of measure", example = "mmol/L")
+    private String unitOfMeasure;
+
     @Schema(description = "Automated flag based on flagging rules (N=Normal, H=High, L=Low, C=Critical)", example = "H")
     private String flag;
     
 
+    
     @Schema(description = "List of reagents and quantities consumed for this specific result")
     private List<ReagentUsage> reagentsUsed = new ArrayList<>();
     
@@ -189,5 +193,12 @@ public class TestResult {
         this.flag = flag;
     }
 
+    public String getUnitOfMeasure() {
+        return unitOfMeasure;
+    }
+
+    public void setUnitOfMeasure(String unitOfMeasure) {
+        this.unitOfMeasure = unitOfMeasure;
+    }
     
 }

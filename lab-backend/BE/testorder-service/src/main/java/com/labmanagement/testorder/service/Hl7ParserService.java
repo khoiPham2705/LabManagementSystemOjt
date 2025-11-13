@@ -76,6 +76,13 @@ public class Hl7ParserService {
                     OBX obx = obsGroup.getOBX(); 
                     
                     String testName = obx.getObx3_ObservationIdentifier().getText().getValue();
+                    String unit = "";
+                    if (obx.getObx6_Units() != null) {
+                        unit = obx.getObx6_Units().getCe1_Identifier().getValue();
+                        if (unit == null || unit.isEmpty()) {
+                            unit = obx.getObx6_Units().getCe2_Text().getValue();
+                        }
+                    }
                     String value = obx.getObx5_ObservationValue(0).getData().toString();
                     String range = obx.getObx7_ReferencesRange().getValue();
                     String flag = (obx.getObx8_AbnormalFlags() != null && obx.getObx8_AbnormalFlags().length > 0) 
@@ -84,6 +91,7 @@ public class Hl7ParserService {
                     dto.setOrderCode(orderCode);
                     dto.setTestType(testName);
                     dto.setValue(value);
+                    dto.setUnitOfMeasure(unit);
                     dto.setReferenceRange(range);
                     dto.setInterpretation(flag); 
                     dto.setRawPayload(hl7String); 

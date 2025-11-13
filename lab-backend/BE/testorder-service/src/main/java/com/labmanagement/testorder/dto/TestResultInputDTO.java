@@ -27,6 +27,7 @@ public class TestResultInputDTO {
    
     private String referenceRange;
     private String interpretation;
+    private String unitOfMeasure;
     private String instrumentUsed;
     
     @Schema(description = "List of reagents consumed for this result")

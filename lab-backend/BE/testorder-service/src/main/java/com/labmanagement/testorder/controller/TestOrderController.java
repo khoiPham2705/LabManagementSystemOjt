@@ -243,7 +243,7 @@ public class TestOrderController {
 
 
 
-    @Operation(summary = "Start asynchronous Excel export job (SRS 3.5.4.1)", tags = "Reporting")
+    @Operation(summary = "Start asynchronous Excel export job ", tags = "Reporting")
     @PostMapping("/export-excel")
     public ResponseEntity<?> startExcelExport() {
         String userId = "anonymous";
@@ -258,7 +258,7 @@ public class TestOrderController {
     }
 
 
-    @Operation(summary = "Start asynchronous PDF print job (SRS 3.5.4.2)", tags = "Reporting")
+    @Operation(summary = "Start asynchronous PDF print job ", tags = "Reporting")
     @PostMapping("/{id}/print-pdf")
     public ResponseEntity<?> startPdfPrint(@PathVariable String id) {
         String userId = "anonymous";

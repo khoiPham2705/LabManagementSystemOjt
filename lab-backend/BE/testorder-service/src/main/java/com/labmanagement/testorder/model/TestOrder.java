@@ -46,7 +46,7 @@ public class TestOrder {
     
 
     private List<String> testResultIds = new ArrayList<>();
-    private Date completedAt; 
+
 
     
     // Audit Fields 
@@ -222,8 +222,7 @@ public class TestOrder {
         this.testResultIds = testResultIds;
     }
 
-    public Date getCompletedAt() { return completedAt; }
-    public void setCompletedAt(Date completedAt) { this.completedAt = completedAt; }
+
     
   
     public String getCreatedBy() { return createdBy; }

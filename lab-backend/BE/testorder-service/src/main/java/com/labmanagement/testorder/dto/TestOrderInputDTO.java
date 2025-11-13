@@ -32,8 +32,6 @@ public class TestOrderInputDTO {
     private List<String> testTypes;
 
     
-    @Schema(description = "Date the test was run/processed", example = "2025-10-17T10:30:00.000+00:00")
-    private Date runAt; 
     
     @Schema(description = "User who ran the test", example = "labtech_01")
     private String runBy;
