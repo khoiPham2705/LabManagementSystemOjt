@@ -67,7 +67,7 @@ type T_Message = {
   message: string;
 };
 
-export interface I_InstrumentProvider {
+export interface I_InstrumentService {
   getAllAgents(query?: string): Promise<T_ReagentInfo[]>;
 
   createReagent(props: T_ReagentProps): Promise<T_Message>;

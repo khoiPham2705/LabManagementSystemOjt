@@ -1,6 +1,6 @@
 import SlidePanelHeader from "@components/slide-panels/sp-header";
 
-import { useCreatePatientForm } from "../forms/patients";
+import { usePatientForm } from "../forms/patients";
 
 import { Input } from "@components/shared/inputs";
 import { Select } from "@components/shared/selects";
@@ -21,7 +21,7 @@ export default function CreatePatientPanel() {
   const route = useRouteData();
   const panel = useSlidePanel();
 
-  const form = useCreatePatientForm({
+  const form = usePatientForm({
     async handleSubmit(value) {
       try {
         await patients.createPatient(value);

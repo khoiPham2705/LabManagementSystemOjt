@@ -12,7 +12,17 @@ import { useAppData } from "@services/data/context";
 
 import type { T_UserBasic } from "@services/data/iam/type";
 
-const items = [
+export type T_RoutePath = {
+  icon: string;
+  name: string;
+  path: string;
+  roles: string[];
+
+  subroutes?: T_RoutePath[];
+  exact?: boolean;
+};
+
+const items: T_RoutePath[] = [
   {
     icon: "experiment",
     name: "Test Orders",
@@ -26,9 +36,15 @@ const items = [
     roles: ["CUSTOM_ROLE"],
   },
   {
-    icon: "patient_list",
+    icon: "people",
     name: "Patients",
     path: "/patients",
+    roles: ["ADMIN", "LAB_MANAGER"],
+  },
+  {
+    icon: "patient_list",
+    name: "Medical Records",
+    path: "/medical-records",
     roles: ["ADMIN", "LAB_MANAGER"],
   },
   {
@@ -101,6 +117,6 @@ function filterTabs(user: T_UserBasic | null, roles: string[]) {
     return false;
   }
 
-  const role = user.role?.code || "";
+  const role = (user as any).role.code || "";
   return roles.includes(role);
 }

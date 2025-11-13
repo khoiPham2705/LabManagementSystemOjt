@@ -125,7 +125,7 @@ export function getResError(error: any) {
   if (error instanceof AxiosError) {
     const { data } = error.response || {};
 
-    if ("message" in data && data.message === "Validation failed") {
+    if ("message" in data && data.message.trim() === "Validation failed") {
       if ("error" in data) {
         return data.error as any;
       }
