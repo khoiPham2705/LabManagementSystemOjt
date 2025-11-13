@@ -10,47 +10,21 @@ import org.springframework.lang.NonNull;
 @Configuration
 public class CorsConfig {
 
-
     @Value("${client.url}")
     private String clientUrl;
-
 
     @Bean
     public WebMvcConfigurer corsConfigurer() {
         return new WebMvcConfigurer() {
             @Override
             public void addCorsMappings(@NonNull CorsRegistry registry) {
-                
-
-                registry.addMapping("/reagents/**")
-                        .allowedOrigins(clientUrl) 
-                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
+                registry.addMapping("/**")
+                        .allowedOrigins(clientUrl, "http://localhost:5173")
+                        .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                         .allowedHeaders("*")
-                        .allowCredentials(true);
-
-                 registry.addMapping("/vendors/**")
-                        .allowedOrigins(clientUrl) 
-                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
-                        .allowedHeaders("*")
-                        .allowCredentials(true);       
-                    
-                 registry.addMapping("/catalogNumbers/**")
-                        .allowedOrigins(clientUrl) 
-                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
-                        .allowedHeaders("*")
-                        .allowCredentials(true);       
-                        
-                 registry.addMapping("/lotNumbers/**")
-                        .allowedOrigins(clientUrl) 
-                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
-                        .allowedHeaders("*")
-                        .allowCredentials(true);      
-                        
-                 registry.addMapping("/manufacturers/**")
-                        .allowedOrigins(clientUrl) 
-                        .allowedMethods("GET", "POST", "PATCH", "DELETE", "OPTIONS")
-                        .allowedHeaders("*")
-                        .allowCredentials(true);    
+                        .exposedHeaders("Authorization")
+                        .allowCredentials(true)
+                        .maxAge(3600);
             }
         };
     }
