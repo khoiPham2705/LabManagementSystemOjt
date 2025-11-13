@@ -44,7 +44,7 @@ export type T_ConfigProps = {
   value: string;
 };
 
-export interface I_WarehouseProvider extends StatusableService {
+export interface I_WarehouseService extends StatusableService {
   getAllInstruments(): Promise<T_Instrument[]>;
 
   getAllConfigs(): Promise<T_InstrumentConfig[]>;

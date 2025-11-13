@@ -113,7 +113,7 @@ export type T_UserQueryProps = {
   query: string;
 };
 
-export interface I_IAMProvider extends StatusableService {
+export interface I_IAMService extends StatusableService {
   login(email: string, password: string): Promise<T_UserBasic>;
   logout(): Promise<void>;
 

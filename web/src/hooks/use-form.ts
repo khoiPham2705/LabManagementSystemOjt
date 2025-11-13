@@ -17,6 +17,7 @@ export type T_FieldError<T extends T_ValidField> = Partial<
 
 export interface I_FormSubmitCallback<T> {
   handleSubmit?: (value: T) => Promise<void>;
+  defaultValues?: T;
 }
 
 export interface T_UseFormData<T extends T_ValidField> {

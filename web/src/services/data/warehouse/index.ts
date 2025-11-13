@@ -1,6 +1,6 @@
 import { StatusableService } from "@services/utils";
 import type {
-  I_WarehouseProvider,
+  I_WarehouseService,
   T_ConfigProps,
   T_Instrument,
   T_InstrumentConfig,
@@ -8,7 +8,7 @@ import type {
 
 export default class WarehouseProvider
   extends StatusableService
-  implements I_WarehouseProvider
+  implements I_WarehouseService
 {
   async getAllInstruments(): Promise<T_Instrument[]> {
     const res = await this.requester.get<{ content: T_Instrument[] }>("/instruments");

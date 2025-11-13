@@ -24,20 +24,21 @@ export function useTabHeader(): I_TabsData {
   return { current: data.currentTab, setCurrent: data.setCurrentTab };
 }
 
-export function AppHeader(props: Partial<T_HeaderData>) {
+export function AppHeader(props: Partial<T_HeaderData> & { partial?: boolean }) {
   const header = useHeader();
 
   const dep = Object.values(props).join(" - ");
+  const par = props.partial;
 
   useEffect(() => {
-    header.setInfo(props);
+    header.setInfo(props, par);
 
     // console.log(dep);
 
     return () => {
       // header.resetHeader();
     };
-  }, [dep]);
+  }, [dep, par]);
 
   return <></>;
 }
@@ -55,14 +56,25 @@ export function AppHeaderProvider(
   const [currentTab, setCurrentTab] = useState("");
   const [headerInfo, setHeaderInfo] = useState<T_HeaderData>(defaultHeader);
 
-  const setInfo = useCallback((props: Partial<T_HeaderData>) => {
+  const setInfo = useCallback((props: Partial<T_HeaderData>, partial?: boolean) => {
     setHeaderInfo((o) => {
-      const old = { ...o };
+      const old: any = { ...o };
       const list = Object.keys(old) as (keyof T_HeaderData)[];
 
       for (const field of list) {
         // TODO: Type issue, please seek guidance from the Type God!
-        (old[field] as any) = props[field] ?? defaultHeader[field];
+        let newProp = props[field];
+
+        if (newProp) {
+          old[field] = newProp;
+          continue;
+        }
+
+        if (partial) {
+          continue;
+        }
+
+        old[field] = defaultHeader[field];
       }
 
       return old;

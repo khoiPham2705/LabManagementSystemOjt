@@ -16,6 +16,7 @@ import { filterByQueryDeep } from "@utils/filters";
 import type { T_PatientDetails } from "@services/data/patients/type";
 import CreatePatientPanel from "./panels/create-patient";
 import { Link } from "react-router";
+import { AppHeader } from "@utils/header";
 
 export default function PatientsRender() {
   const data = useRouteData<T_PatientDetails[]>();
@@ -42,6 +43,8 @@ export default function PatientsRender() {
 
   return (
     <>
+      <AppHeader title={`Patients (${arr.length} patients)`} partial />
+
       <div className="content-wrapper m-4">
         <div className="pr-4 my-2 flex aictr gap-16 spbtw">
           <div className="max-w-90 w-5/10">
@@ -82,9 +85,15 @@ export default function PatientsRender() {
                 width: "w-50",
                 render: (i) => {
                   return (
-                    <Link className="font-bold link link-hover" to={i.patientCode}>
-                      {i.gender === "Male" ? "Mr" : "Ms"}. {i.fullName}
-                    </Link>
+                    <div>
+                      <div className="font-bold">
+                        {i.gender === "Male" ? "Mr" : "Ms"}. {i.fullName}
+                      </div>
+
+                      <Link to={i.patientCode} className="link link-info link-hover">
+                        View details
+                      </Link>
+                    </div>
                   );
                 },
               },

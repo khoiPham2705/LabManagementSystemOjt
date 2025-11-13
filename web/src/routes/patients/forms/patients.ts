@@ -14,10 +14,11 @@ const defaultValues: T_PatientProps = {
   address: "",
 };
 
-export function useCreatePatientForm(props: I_FormSubmitCallback<T_PatientProps>) {
+export function usePatientForm(
+  props: I_FormSubmitCallback<T_PatientProps> & { defaultValues?: T_PatientProps }
+) {
   const form = useForm({
-    defaultValues,
-
+    defaultValues: props.defaultValues ?? defaultValues,
     transformers: {
       phone: removeSpaces,
     },
@@ -31,7 +32,7 @@ export function useCreatePatientForm(props: I_FormSubmitCallback<T_PatientProps>
       address: [validateNotEmpty("Address")],
     },
 
-    ...props,
+    handleSubmit: props.handleSubmit,
   });
 
   return form;
