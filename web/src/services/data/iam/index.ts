@@ -6,7 +6,7 @@ import { StatusableService } from "@services/utils";
 import type { T_Subscription } from "../type";
 
 import type {
-  I_IAMProvider,
+  I_IAMService as I_IAMService,
   T_AuthState,
   T_CreateUserProps,
   T_EditUserProps,
@@ -17,7 +17,7 @@ import type {
   T_UserQueryProps,
 } from "./type";
 
-export default class IAMProvider extends StatusableService implements I_IAMProvider {
+export default class IAMService extends StatusableService implements I_IAMService {
   user: T_UserBasic | null = null;
 
   constructor(serverOrigin: string) {

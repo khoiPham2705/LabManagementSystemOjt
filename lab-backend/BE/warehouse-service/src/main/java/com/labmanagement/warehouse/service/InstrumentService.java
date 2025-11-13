@@ -139,8 +139,7 @@ public class InstrumentService implements InstrumentInterface{
         InstrumentOutputDTO.ModeChangeDTO modeChangeDTO = null;
         if (instrument.getLastModeChange() != null) {
             var mc = instrument.getLastModeChange();
-            // UserOutputDTO modeChangeUser = fetchUserDetails(mc.getUser());
-            String modeChangeUser = null;
+            UserOutputDTO modeChangeUser = fetchUserDetails(mc.getUser());
             modeChangeDTO = InstrumentOutputDTO.ModeChangeDTO.builder()
                     .previous(mc.getPrevious())
                     .newMode(mc.getNewMode())

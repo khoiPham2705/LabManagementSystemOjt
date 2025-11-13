@@ -16,7 +16,7 @@ export default function TopNavigationBar() {
         <Icon name={info.icon} size="2.571rem" />
 
         <div>
-          <div className="text-lg font-medium">{info.title || "Title"}</div>
+          <div className="text-lg font-bold">{info.title || "Title"}</div>
           <div className="text-sm text-base-content/50">
             {info.description || "Description"}
           </div>

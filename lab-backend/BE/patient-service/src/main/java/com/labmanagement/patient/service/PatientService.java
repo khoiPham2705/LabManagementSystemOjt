@@ -49,9 +49,6 @@ public class PatientService {
         patient.setEmail(dto.getEmail());
         patient.setPhone(dto.getPhone());
         patient.setAddress(dto.getAddress());
-        if (dto.getLastTestDate() != null) {
-            patient.setLastTestDate(Date.from(dto.getLastTestDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
-        }
         patient.setPatientCode(generatedCode);
         patient.setIsDeleted(false);
         patient.setDeletedAt(null);
@@ -219,7 +216,6 @@ public class PatientService {
                 .email(patient.getEmail())
                 .phone(patient.getPhone())
                 .address(patient.getAddress())
-                .lastTestDate(convertToLocalDate(patient.getLastTestDate()))
                 .createdAt(convertToLocalDateTime(patient.getCreatedAt()))
                 .updatedAt(convertToLocalDateTime(patient.getUpdatedAt()))
                 .build();

@@ -1,5 +1,5 @@
 import type {
-  I_InstrumentProvider,
+  I_InstrumentService,
   T_CatalogNumber,
   T_LotNumber,
   T_Manufacturer,
@@ -12,7 +12,7 @@ import { StatusableService } from "@services/utils";
 
 export default class InstrumentProvider
   extends StatusableService
-  implements I_InstrumentProvider
+  implements I_InstrumentService
 {
   constructor(serverOrigin: string) {
     super(serverOrigin);
