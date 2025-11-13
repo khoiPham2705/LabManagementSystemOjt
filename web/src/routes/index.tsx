@@ -9,6 +9,7 @@ import ReagentsRouteItem from "./reagents";
 import PatientsRouteItem from "./patients";
 import InstrumentsRouteItem from "./instruments";
 import MedicalRecordRouteItem from "./medical-records";
+import TestOrdersRouteItem from "./test-orders";
 
 export default function ApplicationRoutes() {
   return (
@@ -18,6 +19,8 @@ export default function ApplicationRoutes() {
 
       <Route element={<PatientsRouteItem />} path="/patients/*" />
       <Route element={<MedicalRecordRouteItem />} path="/medical-records/*" />
+
+      <Route element={<TestOrdersRouteItem />} path="/test_orders/*" />
 
       <Route element={<ReagentsRouteItem />} path="/reagents/*" />
 

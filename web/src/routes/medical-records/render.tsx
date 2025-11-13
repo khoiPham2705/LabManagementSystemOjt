@@ -1,5 +1,5 @@
 import { MedicalRecordsDisplay } from "@components/custom/medical-records-display";
-import { MyTable } from "@components/shared/tables";
+
 import { useAppData } from "@services/data/context";
 import type { T_MedicalRecord } from "@services/data/patients/type";
 
@@ -22,7 +22,9 @@ function Render() {
 
   return (
     <div className="content-wrapper p-4">
-      <MedicalRecordsDisplay records={arr} type={data.state} />
+      <div className="flex-1 *:h-full">
+        <MedicalRecordsDisplay records={arr} type={data.state} />
+      </div>
     </div>
   );
 }

@@ -17,7 +17,7 @@ import type { T_PatientDetails } from "@services/data/patients/type";
 
 export default function EditPatientPanel(props: { value: T_PatientDetails | null }) {
   const toaster = useToaster();
-  const { patients } = useAppData();
+  const { patients: _ } = useAppData();
 
   const route = useRouteData();
   const panel = useSlidePanel();

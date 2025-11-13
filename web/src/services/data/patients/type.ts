@@ -37,12 +37,22 @@ export type T_MedicalRecord = {
 
 export type T_GenericRes = { message: string; status: number };
 
+export type T_MedicalRecordProp = {
+  patientCode: string;
+  visitDate: string;
+  diagnosis: string;
+  clinicalNotes: string;
+};
+
 export interface I_PatientService {
   getPatient(id: string): Promise<T_PatientDetails>;
   getAllPatients(): Promise<T_PatientDetails[]>;
 
   getMedicalRecords(): Promise<T_MedicalRecord[]>;
   getMedicalRecordsFromPatient(code: string): Promise<T_MedicalRecord[]>;
+
+  createMedicalRecord(props: T_MedicalRecordProp): Promise<T_GenericRes>;
+  editMedicalRecord(id: string, props: T_MedicalRecordProp): Promise<T_GenericRes>;
 
   createPatient(props: T_PatientProps): Promise<T_GenericRes>;
   editPatient(id: string, props: T_PatientProps): Promise<T_GenericRes>;

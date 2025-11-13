@@ -46,6 +46,8 @@ export default function PatientDetails() {
   const info = data.data;
 
   const code = info.patientCode || "";
+  const stamp = data.timestamp;
+
   useEffect(() => {
     if (!code) return;
 
@@ -70,7 +72,7 @@ export default function PatientDetails() {
       request.valid = false;
       setMedicalRecords({ type: "init", data: null });
     };
-  }, [code]);
+  }, [code, stamp]);
 
   function openPanel() {
     editPanel.open();

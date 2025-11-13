@@ -4,6 +4,7 @@ import type {
   I_PatientService,
   T_GenericRes,
   T_MedicalRecord,
+  T_MedicalRecordProp,
   T_PatientDetails,
   T_PatientProps,
 } from "./type";
@@ -18,9 +19,19 @@ export default class PatientsService
 
   async getMedicalRecords(): Promise<T_MedicalRecord[]> {
     const data = await this.requester.get<{ records: T_MedicalRecord[] }>(
-      "/medical-records"
+      "/medical-records?limit=100&sortBy=createdAt"
     );
     return data.data.records;
+  }
+
+  async createMedicalRecord(props: T_MedicalRecordProp): Promise<T_GenericRes> {
+    const data = await this.requester.post("/medical-records", props);
+    return data.data;
+  }
+
+  async editMedicalRecord(id: string, props: T_MedicalRecordProp): Promise<T_GenericRes> {
+    const data = await this.requester.post("/medical-records/" + id, props);
+    return data.data;
   }
 
   async getMedicalRecordsFromPatient(code: string): Promise<T_MedicalRecord[]> {
