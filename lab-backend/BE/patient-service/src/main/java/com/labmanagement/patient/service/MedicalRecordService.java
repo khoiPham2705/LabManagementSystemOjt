@@ -374,6 +374,7 @@ public class MedicalRecordService {
         String patientCode = livePatientData.getPatientCode();
 
         return MedicalRecordOutputDTO.builder()
+                .medicalRecordId(record.getId())
                 .medicalRecordCode(record.getMedicalRecordCode())
                 .patientCode(patientCode)
                 .fullName(fullName)
