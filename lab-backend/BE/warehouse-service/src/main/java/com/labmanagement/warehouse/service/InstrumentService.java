@@ -136,13 +136,13 @@ public class InstrumentService implements InstrumentInterface{
         if (instrument == null) return null;
     // UserOutputDTO createdByDetails = fetchUserDetails(instrument.getCreatedBy());
     // UserOutputDTO updatedByDetails = fetchUserDetails(instrument.getUpdatedBy());
-    String createdByDetails = "null";
-    String updatedByDetails = "null";
+    String createdByDetails = null;
+    String updatedByDetails = null;
         InstrumentOutputDTO.ModeChangeDTO modeChangeDTO = null;
         if (instrument.getLastModeChange() != null) {
             var mc = instrument.getLastModeChange();
             // UserOutputDTO modeChangeUser = fetchUserDetails(mc.getUser());
-             String modeChangeUser = "null";
+             String modeChangeUser = null;
             modeChangeDTO = InstrumentOutputDTO.ModeChangeDTO.builder()
                     .previous(mc.getPrevious())
                     .newMode(mc.getNewMode())
@@ -553,7 +553,7 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         // if (!StringUtils.hasText(authenticatedUserId)) {
         //     errors.put("user", USER_REQUIRED_ERROR);
         // }
-        String authenticatedUserId = "null";
+        String authenticatedUserId = null;
         if (!StringUtils.hasText(mode)) {
             errors.put("status", STATUS_REQUIRED_ERROR);
          }
