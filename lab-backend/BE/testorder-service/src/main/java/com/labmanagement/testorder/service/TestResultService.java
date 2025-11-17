@@ -180,7 +180,7 @@ public class TestResultService {
         }
 
   
-        TestResult savedResult = saveNewResult(dto, userId);
+        TestResult savedResult = saveNewResult(dto, userId, order);
 
  
         if (order.getTestResultIds() == null) {
@@ -324,7 +324,7 @@ public class TestResultService {
     
 
 
-    public TestResult saveNewResult(TestResultInputDTO dto, String userId) {
+    public TestResult saveNewResult(TestResultInputDTO dto, String userId, TestOrder order) {
         TestResult result = new TestResult();
         result.setResultCode(generateNextResultCode());
         result.setOrderCode(dto.getOrderCode());
@@ -337,7 +337,7 @@ public class TestResultService {
         result.setUnitOfMeasure(dto.getUnitOfMeasure());
         
      
-        flaggingService.applyRules(result); 
+        flaggingService.applyRules(result, order);
     
         if (dto.getReagentsUsed() != null) {
             List<TestResult.ReagentUsage> reagentEntities = dto.getReagentsUsed().stream()

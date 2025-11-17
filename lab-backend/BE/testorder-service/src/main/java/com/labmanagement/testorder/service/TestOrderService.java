@@ -509,7 +509,7 @@ public class TestOrderService {
         for (TestResultInputDTO dto : newResultDTOs) {
             dto.setOrderCode(order.getOrderCode());
 
-            TestResult savedResult = testResultService.saveNewResult(dto, userId);
+            TestResult savedResult = testResultService.saveNewResult(dto, userId, order);
             newResultIds.add(savedResult.getId());
         }
 
