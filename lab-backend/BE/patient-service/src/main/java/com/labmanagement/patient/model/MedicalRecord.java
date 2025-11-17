@@ -31,9 +31,12 @@ public class MedicalRecord {
 
     private List<String> testResultIds = new ArrayList<>();
 
+    private List<String> testOrderIds = new ArrayList<>();
+
     private String diagnosis;
     private String clinicalNotes;
 
+    
     // Audit 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String createdBy = "anonymous";
@@ -128,4 +131,12 @@ public class MedicalRecord {
 
     public String getDeletedBy() { return deletedBy; }
     public void setDeletedBy(String deletedBy) { this.deletedBy = deletedBy; }
+
+    public List<String> getTestOrderIds() {
+        return testOrderIds;
+    }
+
+    public void setTestOrderIds(List<String> testOrderIds) {
+        this.testOrderIds = testOrderIds;
+    }
 }

@@ -27,6 +27,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.Objects;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.kafka.core.KafkaTemplate;
+
+import jakarta.annotation.PostConstruct;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Date;
@@ -49,6 +57,7 @@ public class TestOrderService {
     private final ReportService reportService;
     private final TestResultService testResultService;
     private final Hl7ParserService hl7ParserService;
+    private final KafkaTemplate<String, String> kafkaTemplate;
 
     private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled",
             "Reviewed", "AI Reviewed");
@@ -59,7 +68,8 @@ public class TestOrderService {
             AuditService auditService,
             ReportService reportService,
             TestResultService testResultService,
-            Hl7ParserService hl7ParserService) {
+            Hl7ParserService hl7ParserService,
+            KafkaTemplate<String, String> kafkaTemplate) {
         this.testOrderRepository = testOrderRepository;
         this.patientServiceClient = patientServiceClient;
         this.testResultRepository = testResultRepository;
@@ -67,7 +77,12 @@ public class TestOrderService {
         this.reportService = reportService;
         this.testResultService = testResultService;
         this.hl7ParserService = hl7ParserService;
+        this.kafkaTemplate = kafkaTemplate;
     }
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private static final String MR_UPDATE_TOPIC = "TEST_ORDER_UPDATE_TOPIC";
 
     private void validateTestOrderInput(TestOrderInputDTO dto, Map<String, String> errors,
             Optional<PatientSummaryDTO> patientOpt,
@@ -184,6 +199,8 @@ public class TestOrderService {
         order.setIsDeleted(false);
 
         TestOrder savedOrder = testOrderRepository.save(order);
+
+        publishMedicalRecordUpdateEvent(order.getMedicalRecordCode(), savedOrder.getId());
 
         return mapToOutputDTO(savedOrder, patient);
     }
@@ -669,6 +686,25 @@ public class TestOrderService {
         return Map.of(
                 "filename", filename,
                 "data", pdfBytes);
+    }
+
+    private void publishMedicalRecordUpdateEvent(String medicalRecordCode, String newTestOrderId) {
+        if (medicalRecordCode == null || medicalRecordCode.isBlank()) {
+            return; 
+        }
+        
+        try {
+            Map<String, String> eventPayload = new HashMap<>();
+            eventPayload.put("medicalRecordCode", medicalRecordCode);
+            eventPayload.put("newTestOrderId", newTestOrderId);
+            
+            String jsonPayload = objectMapper.writeValueAsString(eventPayload);
+            
+            kafkaTemplate.send(MR_UPDATE_TOPIC, medicalRecordCode, jsonPayload);
+            
+        } catch (Exception e) {
+            System.err.println("CRITICAL: Failed to send Kafka message for MR update (MRCode: " + medicalRecordCode + "): " + e.getMessage());
+        }
     }
 
 }
