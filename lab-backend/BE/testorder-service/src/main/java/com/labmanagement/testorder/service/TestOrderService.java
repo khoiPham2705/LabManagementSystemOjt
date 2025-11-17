@@ -14,7 +14,7 @@ import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.model.TestResult;
-import com.labmanagement.testorder.dto.CommentCreateDTO; 
+import com.labmanagement.testorder.dto.CommentCreateDTO;
 import com.labmanagement.testorder.dto.CommentUpdateDTO;
 import com.labmanagement.testorder.service.Hl7ParserService;
 
@@ -27,10 +27,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.Objects;
 
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Date;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -50,8 +50,8 @@ public class TestOrderService {
     private final TestResultService testResultService;
     private final Hl7ParserService hl7ParserService;
 
-    private static final String AI_REVIEW_USER = "SYSTEM_AI_ENGINE";
-    private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled", "Reviewed", "AI Reviewed");
+    private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled",
+            "Reviewed", "AI Reviewed");
 
     public TestOrderService(TestOrderRepository testOrderRepository,
             PatientServiceClient patientServiceClient,
@@ -94,8 +94,6 @@ public class TestOrderService {
             }
         }
 
-        
-        
     }
 
     public String generateNextOrderCode() {
@@ -291,8 +289,6 @@ public class TestOrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Patient record associated with this order was not found."));
 
-        
-
         TestOrderOutputDTO output = mapToOutputDTO(order, livePatient);
 
         return output;
@@ -376,7 +372,6 @@ public class TestOrderService {
             changedFields.add("testTypes");
         }
 
-        
         if (!errors.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errors.toString());
         }
@@ -452,62 +447,57 @@ public class TestOrderService {
     }
 
     public TestOrderOutputDTO reviewOrderWithHl7(String orderId, String rawPayload, String userId, String newStatus) {
-        
- 
+
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
         if (!List.of("Completed", "Reviewed", "AI Reviewed").contains(order.getStatus())) {
-             throw new ResponseStatusException(HttpStatus.CONFLICT,
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Order must be in 'Completed', 'Reviewed', or 'AI Reviewed' status to be corrected.");
         }
 
-
         String codeFromHl7;
         try {
-             codeFromHl7 = hl7ParserService.extractOrderCode(rawPayload);
+            codeFromHl7 = hl7ParserService.extractOrderCode(rawPayload);
         } catch (Exception e) {
-             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not extract Order Code from new HL7.", e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not extract Order Code from new HL7.", e);
         }
 
         if (!codeFromHl7.equals(order.getOrderCode())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, 
-                String.format("HL7 mismatch. Order is %s, but HL7 payload is for %s.", order.getOrderCode(), codeFromHl7));
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    String.format("HL7 mismatch. Order is %s, but HL7 payload is for %s.", order.getOrderCode(),
+                            codeFromHl7));
         }
-
 
         RawResultQueue tempQueueMessage = new RawResultQueue();
         tempQueueMessage.setRawPayload(rawPayload);
-        tempQueueMessage.setOrderCode(order.getOrderCode()); 
-        
+        tempQueueMessage.setOrderCode(order.getOrderCode());
+
         List<TestResultInputDTO> newResultDTOs;
         try {
             newResultDTOs = hl7ParserService.parseRawHl7Message(tempQueueMessage);
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Failed to parse new HL7 payload: " + e.getMessage(), e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Failed to parse new HL7 payload: " + e.getMessage(), e);
         }
 
-
-        List<String> oldResultIds = order.getTestResultIds() != null ? new ArrayList<>(order.getTestResultIds()) : new ArrayList<>();
-
+        List<String> oldResultIds = order.getTestResultIds() != null ? new ArrayList<>(order.getTestResultIds())
+                : new ArrayList<>();
 
         if (!oldResultIds.isEmpty()) {
-            testResultRepository.deleteAllById(oldResultIds); 
+            testResultRepository.deleteAllById(oldResultIds);
         }
-
 
         List<String> newResultIds = new ArrayList<>();
         for (TestResultInputDTO dto : newResultDTOs) {
-            dto.setOrderCode(order.getOrderCode()); 
-            
+            dto.setOrderCode(order.getOrderCode());
 
             TestResult savedResult = testResultService.saveNewResult(dto, userId);
             newResultIds.add(savedResult.getId());
         }
 
-
-        order.setTestResultIds(newResultIds); 
-        order.setStatus(newStatus); 
+        order.setTestResultIds(newResultIds);
+        order.setStatus(newStatus);
         order.setUpdatedBy(userId);
         order.setUpdatedAt(new Date());
 
@@ -515,48 +505,43 @@ public class TestOrderService {
         history.setUpdatedBy(userId);
         history.setUpdatedAt(order.getUpdatedAt());
         history.setChangedFields(List.of("status", "testResultIds_corrected"));
-        if (order.getUpdateHistory() == null) order.setUpdateHistory(new ArrayList<>());
+        if (order.getUpdateHistory() == null)
+            order.setUpdateHistory(new ArrayList<>());
         order.getUpdateHistory().add(history);
-        
+
         TestOrder savedOrder = testOrderRepository.save(order);
 
- 
         auditService.recordAccess("test-order-review", userId, "review_with_hl7",
                 String.format("Order %s corrected with new HL7. Deleted %d old results, added %d new results.",
                         order.getOrderCode(), oldResultIds.size(), newResultIds.size()));
-        
 
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(savedOrder, livePatient);
     }
-
-    
 
     public TestOrderOutputDTO addComment(String orderId, CommentCreateDTO dto, String userId) {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
         if (order.getComments() == null) {
-             order.setComments(new ArrayList<>());
+            order.setComments(new ArrayList<>());
         }
-        
-        CommentEntry newComment;
 
+        CommentEntry newComment;
 
         if (dto.getParentId() != null && !dto.getParentId().isBlank()) {
             String parentId = dto.getParentId();
-            
 
             boolean parentExists = order.getComments().stream()
-                    .filter(Objects::nonNull) 
+                    .filter(Objects::nonNull)
                     .anyMatch(c -> c.getCommentId() != null && c.getCommentId().equals(parentId));
 
             if (!parentExists) {
-                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parent comment not found in this order.");
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parent comment not found in this order.");
             }
-            
+
             newComment = new CommentEntry(dto.getMessage(), userId, parentId);
-        } 
+        }
 
         else {
             newComment = new CommentEntry(dto.getMessage(), userId);
@@ -564,11 +549,11 @@ public class TestOrderService {
 
         order.getComments().add(newComment);
         testOrderRepository.save(order);
-        
+
         auditService.recordAccess("test-order-comment", userId, "add_comment",
                 String.format("Added comment %s to Order %s. (Parent: %s)",
                         newComment.getCommentId(), order.getOrderCode(), newComment.getParentId()));
-        
+
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
     }
@@ -577,112 +562,113 @@ public class TestOrderService {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
-
         CommentEntry commentToModify = order.getComments().stream()
                 .filter(Objects::nonNull)
                 .filter(c -> c.getCommentId() != null && c.getCommentId().equals(commentId))
                 .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found with ID: " + commentId));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Comment not found with ID: " + commentId));
 
         String newMessage = dto.getMessage();
         commentToModify.setMessage(newMessage);
         testOrderRepository.save(order);
-        
+
         auditService.recordAccess("test-order-comment", userId, "modify_comment",
                 String.format("Modified comment %s on Order %s. New message: '%s'",
                         commentId, order.getOrderCode(), newMessage));
-        
+
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
     }
- 
+
     public void deleteComment(String orderId, String commentId, String userId) {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
-
 
         CommentEntry commentToDelete = order.getComments().stream()
                 .filter(Objects::nonNull)
                 .filter(c -> c.getCommentId() != null && c.getCommentId().equals(commentId))
                 .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found with ID: " + commentId));
-        
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Comment not found with ID: " + commentId));
+
         List<CommentEntry> commentsToRemove = new ArrayList<>();
         commentsToRemove.add(commentToDelete);
 
-    
         if (commentToDelete.getParentId() == null) {
 
             order.getComments().stream()
-                .filter(Objects::nonNull)
-                .filter(c -> c.getParentId() != null && commentId.equals(c.getParentId())) 
-                .forEach(commentsToRemove::add);
+                    .filter(Objects::nonNull)
+                    .filter(c -> c.getParentId() != null && commentId.equals(c.getParentId()))
+                    .forEach(commentsToRemove::add);
         }
 
         boolean removed = order.getComments().removeAll(commentsToRemove);
 
         if (removed) {
             testOrderRepository.save(order);
-            
+
             auditService.recordAccess("test-order-comment", userId, "delete_comment",
                     String.format("Deleted comment %s (Message: '%s') and %d replies from Order %s.",
-                            commentId, commentToDelete.getMessage(), commentsToRemove.size() - 1, order.getOrderCode()));
+                            commentId, commentToDelete.getMessage(), commentsToRemove.size() - 1,
+                            order.getOrderCode()));
         }
     }
 
-    public boolean hasActiveTestOrders(String medicalRecordCode){
-        if(medicalRecordCode == null || medicalRecordCode.isBlank()){
+    public boolean hasActiveTestOrders(String medicalRecordCode) {
+        if (medicalRecordCode == null || medicalRecordCode.isBlank()) {
             return false;
         }
         return testOrderRepository.existsByMedicalRecordCodeAndStatusInAndIsDeletedFalse(
-            medicalRecordCode, List.of("Pending", "Processing"));
+                medicalRecordCode, List.of("Pending", "Processing"));
 
     }
 
-    
+    public Map<String, Object> downloadExcelReport(String userId) {
 
-    public void startExcelExportJob(String userId) {
-        
-    
         List<String> orderIdsToExport = new ArrayList<>();
-        
-      
         List<TestOrder> orders = testOrderRepository.findTop10ByIsDeletedFalseOrderByCreatedAtDesc();
         orders.forEach(order -> orderIdsToExport.add(order.getId()));
 
-        if (orderIdsToExport.isEmpty()) {
-            // TODO: Logic lấy theo tháng hiện tại
-        }
+        byte[] excelBytes = reportService.generateExcelReportBytes(orderIdsToExport, userId);
 
+        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+        String filename = "Test_Orders_Export_" + timestamp + ".xlsx";
 
-        reportService.generateExcelReport(orderIdsToExport, userId);
+        auditService.recordAccess("test-order-report", userId, "export_excel_download",
+                "User downloaded Excel export for " + orderIdsToExport.size() + " orders.");
 
-        auditService.recordAccess("test-order-report", userId, "export_excel_request",
-            "User requested Excel export for " + orderIdsToExport.size() + " orders.");
+        return Map.of(
+                "filename", filename,
+                "data", excelBytes);
     }
 
-
-   
-    public void startPdfPrintJob(String orderId, String userId) {
+    /**
+     * Xử lý logic và trả về dữ liệu PDF để tải về ngay (SRS 3.5.4.2)
+     */
+    public Map<String, Object> generatePdfReportForDownload(String orderId) {
 
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
-
         if (!List.of("Completed", "Reviewed", "AI Reviewed").contains(order.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, 
-                "Order must be Completed, Reviewed, or AI Reviewed to be printed.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Order must be Completed, Reviewed, or AI Reviewed to be printed.");
         }
-        
 
         PatientSummaryDTO patient = patientServiceClient.getPatientByCode(order.getPatientCode())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Associated patient data not found."));
+                .orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Associated patient data not found."));
 
- 
-        reportService.generatePdfReport(order, patient);
+        byte[] pdfBytes = reportService.generatePdfReportBytes(order, patient);
 
-        auditService.recordAccess("test-order-report", userId, "print_pdf_request",
-                "User requested PDF print for Order: " + order.getOrderCode());
+        String patientNameSafe = order.getPatientName().replaceAll("[^a-zA-Z0-9]", "_");
+        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+        String filename = "Detail-" + patientNameSafe + "-" + timestamp + ".pdf";
+
+        return Map.of(
+                "filename", filename,
+                "data", pdfBytes);
     }
-    
+
 }
