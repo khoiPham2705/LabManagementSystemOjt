@@ -44,6 +44,13 @@ spring:
           filters:
             - StripPrefix=2
 
+        - id: testorder-service-route
+          uri: lb://testorder-service # Load balanced URI using Eureka service ID
+          predicates:
+            - Path=/api/testorder/**
+          filters:
+            - StripPrefix=2
+
         - id: iam-service-route
           uri: lb://iam-service # Load balanced URI using Eureka service ID
           predicates:

@@ -8,7 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.access.prepost.PreAuthorize;
+// import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,25 +28,25 @@ import com.labmanagement.instrument.interfaces.ReagentInterface;
 import com.labmanagement.instrument.util.ReagentValidationException; 
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+// import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
+// import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+// import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/reagents")
 @Tag(name = "Reagents", description = "CRUD operations for laboratory reagents")
-@SecurityScheme(
-    name = "bearerAuth",
-    type = SecuritySchemeType.HTTP,
-    scheme = "bearer",
-    bearerFormat = "JWT"
-)
-@SecurityRequirement(name = "bearerAuth")
+// @SecurityScheme(
+//     name = "bearerAuth",
+//     type = SecuritySchemeType.HTTP,
+//     scheme = "bearer",
+//     bearerFormat = "JWT"
+// )
+// @SecurityRequirement(name = "bearerAuth")
 public class ReagentController {
 
     @Autowired
@@ -108,7 +108,7 @@ public class ReagentController {
         @ApiResponse(responseCode = "409", description = "Duplicate name and lot number")
     })
     @PostMapping
-    @PreAuthorize("hasAuthority('CREATE_REAGENT')")
+    // @PreAuthorize("hasAuthority('CREATE_REAGENT')")
     // Removed @Valid annotation
     public ResponseEntity<?> createReagent(@RequestBody ReagentInputDTO data) {
         try {
@@ -127,7 +127,7 @@ public class ReagentController {
     @ApiResponse(responseCode = "200", description = "List of all active reagents retrieved",
     content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class)))
     @GetMapping
-    @PreAuthorize("hasAuthority('VIEW_REAGENT')")
+    // @PreAuthorize("hasAuthority('VIEW_REAGENT')")
     public ResponseEntity<?> getAllReagents(
         @RequestParam(required = false) String searchTerm,
             @RequestParam(defaultValue = "0") int page,
@@ -158,7 +158,7 @@ public class ReagentController {
         @ApiResponse(responseCode = "404", description = "Reagent not found or is soft-deleted")
     })
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('VIEW_REAGENT')")
+    // @PreAuthorize("hasAuthority('VIEW_REAGENT')")
     public ResponseEntity<?> getReagentById(@PathVariable String id) {
         try {
             ReagentOutputDTO reagent = reagentService.getReagentById(id);
@@ -203,7 +203,7 @@ public class ReagentController {
         @ApiResponse(responseCode = "409", description = "Duplicate name and lot number combination")
     })
     @PatchMapping("/{id}")
-    @PreAuthorize("hasAuthority('UPDATE_REAGENT')")
+    // @PreAuthorize("hasAuthority('UPDATE_REAGENT')")
     public ResponseEntity<?> updateReagent(@PathVariable String id, @RequestBody ReagentUpdateInputDTO data) {
         try {
             ReagentOutputDTO updatedReagent = reagentService.updateReagent(id, data);
@@ -228,7 +228,7 @@ public class ReagentController {
         @ApiResponse(responseCode = "404", description = "Reagent not found or already deleted")
     })
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('DELETE_REAGENT')")
+    // @PreAuthorize("hasAuthority('DELETE_REAGENT')")
     public ResponseEntity<?> deleteReagent(@PathVariable String id) {
         try {
             boolean deleted = reagentService.deleteReagent(id);
@@ -250,6 +250,7 @@ public class ReagentController {
         @ApiResponse(responseCode = "400", description = "Invalid or empty list of IDs or invalid ID format")
     })
     @PostMapping("/batch")
+    // @PreAuthorize("hasAuthority('VIEW_REAGENT')")
     public ResponseEntity<?> getReagentsByIds(@RequestBody IdRequest request) {
         try {
             List<String> ids = request.ids();
