@@ -17,7 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.access.prepost.PreAuthorize;
+// import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -32,13 +32,13 @@ import java.util.Map;
 @RequestMapping("/reagents/supply")
 @RequiredArgsConstructor
 @Tag(name = "Reagent Supply History", description = "Manage vendor reagent supply history in Warehouse Service")
-@SecurityScheme(
-    name = "bearerAuth",
-    type = SecuritySchemeType.HTTP,
-    scheme = "bearer",
-    bearerFormat = "JWT"
-)
-@SecurityRequirement(name = "bearerAuth")
+// @SecurityScheme(
+//     name = "bearerAuth",
+//     type = SecuritySchemeType.HTTP,
+//     scheme = "bearer",
+//     bearerFormat = "JWT"
+// )
+// @SecurityRequirement(name = "bearerAuth")
 public class ReagentSupplyController {
 
     private final ReagentSupplyInterface reagentSupplyService;
@@ -84,7 +84,7 @@ public class ReagentSupplyController {
      * Logs a new reagent supply receipt into the warehouse history.
      */
     @PostMapping
-    @PreAuthorize("hasAuthority('CREATE_REAGENT_SUPPLY')")
+    // @PreAuthorize("hasAuthority('CREATE_REAGENT_SUPPLY')")
     @Operation(summary = "Log a new reagent supply receipt",
                description = "Creates a new immutable supply record linked to a reagent in Instrument Service.")
     public ResponseEntity<ReagentSupplyOutputDTO> logNewSupply(
@@ -98,7 +98,7 @@ public class ReagentSupplyController {
     }
 
  @GetMapping // Maps to /reagents/supply
-    @PreAuthorize("hasAuthority('VIEW_REAGENT_SUPPLY')")
+    // @PreAuthorize("hasAuthority('VIEW_REAGENT_SUPPLY')")
     @Operation(summary = "Search, filter, sort, and paginate reagent supply history",
                 description = "Fetches a page of reagent supply records matching filter criteria.")
     public ResponseEntity<Map<String, Object>> getSupplyHistory(
@@ -129,7 +129,7 @@ public class ReagentSupplyController {
      * Retrieves a single reagent supply history record by its ID.
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('VIEW_REAGENT_SUPPLY')")
+    // @PreAuthorize("hasAuthority('VIEW_REAGENT_SUPPLY')")
     @Operation(summary = "Retrieve a reagent supply record by ID",
                description = "Returns the full details of one reagent supply history record.")
     public ResponseEntity<ReagentSupplyOutputDTO> getSupplyById(@PathVariable String id) {

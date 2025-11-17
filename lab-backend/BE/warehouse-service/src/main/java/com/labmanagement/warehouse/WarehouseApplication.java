@@ -7,12 +7,12 @@ import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.mongodb.config.EnableMongoAuditing;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.cloud.openfeign.*;
+// import org.springframework.cloud.openfeign.*;
 
 @SpringBootApplication
 @EnableMongoAuditing  //Enables @CreatedDate and @LastModifiedDate in your model
 @EnableDiscoveryClient
-@EnableFeignClients(basePackages = "com.labmanagement.warehouse.client")
+// @EnableFeignClients(basePackages = "com.labmanagement.warehouse.client")
 public class WarehouseApplication {
 
     public static void main(String[] args) {

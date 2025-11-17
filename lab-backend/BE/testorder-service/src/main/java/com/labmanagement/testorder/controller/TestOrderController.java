@@ -136,7 +136,8 @@ public class TestOrderController {
             String userId = "anonymous";
             TestOrderOutputDTO detail = testOrderService.getDetailedTestOrder(id, userId);
 
-            return ResponseEntity.ok(Map.of("data", detail));
+            return ResponseEntity.ok(detail);
+            // Map.of("data", detail)
         } catch (ResponseStatusException e) {
             return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
         } catch (Exception e) {
