@@ -19,7 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
+// import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -31,13 +31,13 @@ import java.util.Map;
 @RequestMapping("/instruments")
 @Tag(name = "Instruments", description = "CRUD operations for laboratory instruments")
 @RequiredArgsConstructor
-@SecurityScheme(
-    name = "bearerAuth", // The name used in @SecurityRequirement later
-    type = SecuritySchemeType.HTTP,
-    scheme = "bearer",
-    bearerFormat = "JWT"
-)
-@SecurityRequirement(name = "bearerAuth")
+// @SecurityScheme(
+//     name = "bearerAuth", // The name used in @SecurityRequirement later
+//     type = SecuritySchemeType.HTTP,
+//     scheme = "bearer",
+//     bearerFormat = "JWT"
+// )
+// @SecurityRequirement(name = "bearerAuth")
 public class InstrumentController {
 
 
@@ -66,7 +66,7 @@ public class InstrumentController {
     //Response Models
     private record ErrorResponse(String message) {}
     private record SuccessResponse(String message) {}
-    private record ModeChangeRequest(String mode, String reason, String userId) {}
+    private record ModeChangeRequest(String mode, String reason) {}
 
     private ErrorResponse error(String msg) {
         return new ErrorResponse(msg);
@@ -94,7 +94,7 @@ public class InstrumentController {
         ),
     })
     @PostMapping
-    @PreAuthorize("hasAuthority('CREATE_INSTRUMENT')")
+    // @PreAuthorize("hasAuthority('CREATE_INSTRUMENT')")
     public ResponseEntity<?> createInstrument(@RequestBody InstrumentInputDTO instrumentInputDTO) {
             if (instrumentInputDTO == null) {
             return ResponseEntity.badRequest().body(error("Request body cannot be empty. Please provide instrument data."));
@@ -130,7 +130,7 @@ public class InstrumentController {
         ),
     })
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('VIEW_INSTRUMENT')")
+    // @PreAuthorize("hasAuthority('VIEW_INSTRUMENT')")
     public ResponseEntity<?> getInstrumentById(@PathVariable String id) {
         try {
             InstrumentOutputDTO instrument = instrumentService.getInstrumentById(id);
@@ -153,7 +153,7 @@ public class InstrumentController {
         )
     })
     @GetMapping
-    @PreAuthorize("hasAuthority('VIEW_INSTRUMENT')")
+    // @PreAuthorize("hasAuthority('VIEW_INSTRUMENT')")
     public ResponseEntity<?> getAllInstruments(
         @RequestParam(required = false) String searchTerm,
     @RequestParam(defaultValue = "0") int page,
@@ -212,7 +212,7 @@ try {
         ),
     })
     @PatchMapping("/{id}")
-    @PreAuthorize("hasAuthority('UPDATE_INSTRUMENT')")
+    // @PreAuthorize("hasAuthority('UPDATE_INSTRUMENT')")
     public ResponseEntity<?> updateInstrument(
             @PathVariable String id,
             @RequestBody InstrumentUpdateInputDTO updatedInstrument) {
@@ -253,7 +253,7 @@ try {
         ),
     })
     @PostMapping("/{id}/change-mode")
-    @PreAuthorize("hasAuthority('UPDATE_INSTRUMENT')")
+    // @PreAuthorize("hasAuthority('UPDATE_INSTRUMENT')")
     public ResponseEntity<?> changeMode(@PathVariable String id, @RequestBody ModeChangeRequest request) {
         try {
             InstrumentOutputDTO updated = instrumentService.changeInstrumentMode(id, request.mode, request.reason);
@@ -276,7 +276,7 @@ try {
         @ApiResponse(responseCode = "400", description = "Invalid instrument ID format"),
     })
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('DELETE_INSTRUMENT')")
+    // @PreAuthorize("hasAuthority('DELETE_INSTRUMENT')")
     public ResponseEntity<?> deleteInstrument(@PathVariable String id) {
         try {
             boolean deleted = instrumentService.deleteInstrument(id);
