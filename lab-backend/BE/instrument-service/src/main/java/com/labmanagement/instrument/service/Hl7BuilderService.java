@@ -21,6 +21,9 @@ public class Hl7BuilderService {
     public String buildOruFromBloodAnalysis(String orderCode,
                                             String testType,
                                             String value,
+                                            // 1. ADDED: Parameter for the unique Instrument ID (e.g., INT-0009)
+                                            String instrumentId, 
+                                            // 2. Used for Instrument Name (e.g., Blood Analyzer Model dfX)
                                             String instrumentUsed,
                                             String reagentUsed,
                                             Double quantityUsed,
@@ -29,11 +32,22 @@ public class Hl7BuilderService {
         ORU_R01 oru = new ORU_R01();
         oru.initQuickstart("ORU", "R01", "P");
 
-        // MSH
+        // MSH - FIX INSTRUMENT IDENTIFICATION
         MSH msh = oru.getMSH();
-        msh.getSendingApplication().getNamespaceID().setValue("InstrumentService");
+        
+        // FIX 1: Set MSH-3 (Sending Facility) to the unique Instrument ID
+        if (instrumentId != null && !instrumentId.isBlank()) {
+            msh.getSendingFacility().getHd1_NamespaceID().setValue(instrumentId);
+        }
+        
+        // FIX 2: Set MSH-4 (Sending Application) to the Instrument Name
+        msh.getSendingApplication().getNamespaceID().setValue(instrumentUsed); 
+        
         msh.getMessageControlID().setValue(UUID.randomUUID().toString());
 
+        // OBR and OBX segments remain the same (omitted for brevity)
+        // ...
+        
         // OBR
         OBR obr = oru.getPATIENT_RESULT().getORDER_OBSERVATION().getOBR();
         obr.getSetIDOBR().setValue("1");
@@ -44,9 +58,9 @@ public class Hl7BuilderService {
 
         // OBX - primary numeric/text result
         OBX obx = oru.getPATIENT_RESULT()
-                .getORDER_OBSERVATION()
-                .getOBSERVATION()
-                .getOBX();
+                        .getORDER_OBSERVATION()
+                        .getOBSERVATION()
+                        .getOBX();
 
         obx.getSetIDOBX().setValue("1");
         obx.getValueType().setValue("ST");
@@ -60,25 +74,27 @@ public class Hl7BuilderService {
         if (unitOfMeasure != null) {
             obx.getObx6_Units().getCe1_Identifier().setValue(unitOfMeasure);
         }
-
-        // Add NTE for instrument
-        if (instrumentUsed != null && !instrumentUsed.isBlank()) {
-            NTE nte = oru.getPATIENT_RESULT()
-                    .getORDER_OBSERVATION()
-                    .getOBSERVATION()
-                    .getNTE();
-            nte.getNte3_Comment(0).setValue("INSTRUMENT:" + instrumentUsed);
-        }
+        
+        // REMOVE INSTRUMENT NTE: Instrument ID/Name is now in MSH.
+        // The original logic for adding "INSTRUMENT:" has been deleted.
 
         // Add reagent usage as NTE with structured content
         if (reagentUsed != null && !reagentUsed.isBlank()) {
-            NTE nte2 = oru.getPATIENT_RESULT()
-                    .getORDER_OBSERVATION()
-                    .getOBSERVATION()
-                    .getNTE();
+            // HAPI will correctly create the first NTE segment here.
+            NTE nte = oru.getPATIENT_RESULT() 
+                      .getORDER_OBSERVATION()
+                      .getOBSERVATION()
+                      .getNTE(); 
+            
             String qty = quantityUsed != null ? String.valueOf(quantityUsed) : "";
-            String comment = String.format("REAGENT_NAME:%s|QTY:%s|UNIT:%s", reagentUsed, qty, unitOfMeasure == null ? "" : unitOfMeasure);
-            nte2.getNte3_Comment(0).setValue(comment);
+            
+            // FIX 3: Use the HL7 escaped field separator (\F\) instead of pipe (|)
+            String comment = String.format("REAGENT_NAME:%s\\F\\QTY:%s\\F\\UNIT:%s", 
+                                            reagentUsed, 
+                                            qty, 
+                                            unitOfMeasure == null ? "" : unitOfMeasure);
+            
+            nte.getNte3_Comment(0).setValue(comment);
         }
 
         return parser.encode(oru);
