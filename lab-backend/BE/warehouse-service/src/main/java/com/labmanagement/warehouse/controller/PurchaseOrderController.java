@@ -21,12 +21,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/purchase-orders")
 @Tag(name = "Purchase Orders", description = "View PO's information")
-@SecurityScheme(
-    name = "bearerAuth",
-    type = SecuritySchemeType.HTTP,
-    scheme = "bearer",
-    bearerFormat = "JWT"
-)
+// @SecurityScheme(
+//     name = "bearerAuth",
+//     type = SecuritySchemeType.HTTP,
+//     scheme = "bearer",
+//     bearerFormat = "JWT"
+// )
 public class PurchaseOrderController {
        private static record ErrorResponse(String message) {}
         private ErrorResponse error(String msg) {

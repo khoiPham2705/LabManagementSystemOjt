@@ -43,6 +43,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.net.MalformedURLException;
 import java.io.IOException;
+import org.springframework.core.io.ByteArrayResource;
 
 import java.util.Date;
 import java.util.ArrayList;
@@ -136,7 +137,8 @@ public class TestOrderController {
             String userId = "anonymous";
             TestOrderOutputDTO detail = testOrderService.getDetailedTestOrder(id, userId);
 
-            return ResponseEntity.ok(Map.of("data", detail));
+            return ResponseEntity.ok(detail);
+            // Map.of("data", detail)
         } catch (ResponseStatusException e) {
             return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
         } catch (Exception e) {
@@ -241,38 +243,55 @@ public class TestOrderController {
         return ResponseEntity.ok(Map.of("hasActiveOrders", hasActive));
     }
 
-
-
-    @Operation(summary = "Start asynchronous Excel export job ", tags = "Reporting")
-    @PostMapping("/export-excel")
-    public ResponseEntity<?> startExcelExport() {
+    @Operation(summary = "Download Excel export (Synchronous)", tags = "Reporting")
+    @GetMapping("/export-excel") // 💡 ĐÃ ĐỔI THÀNH GET
+    public ResponseEntity<Resource> startExcelExport() {
         String userId = "anonymous";
-        
-      
-        testOrderService.startExcelExportJob(userId); 
+        try {
+            // Gọi Service lấy dữ liệu
+            Map<String, Object> result = testOrderService.downloadExcelReport(userId);
+            
+            String filename = (String) result.get("filename");
+            byte[] data = (byte[]) result.get("data");
+            ByteArrayResource resource = new ByteArrayResource(data);
 
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
-            "status", 202,
-            "message", "Excel export job started. (File is generating on server)"
-        ));
+            // Trả về file trực tiếp
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .contentLength(data.length)
+                    .body(resource);
+
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error generating Excel", e);
+        }
     }
 
-
-    @Operation(summary = "Start asynchronous PDF print job ", tags = "Reporting")
-    @PostMapping("/{id}/print-pdf")
-    public ResponseEntity<?> startPdfPrint(@PathVariable String id) {
+    @Operation(summary = "Download PDF report (Synchronous)", tags = "Reporting")
+    @GetMapping("/{id}/print-pdf") // 💡 ĐÃ ĐỔI THÀNH GET
+    public ResponseEntity<Resource> startPdfPrint(@PathVariable String id) {
         String userId = "anonymous";
-        
-     
-        testOrderService.startPdfPrintJob(id, userId);
+        try {
+            // Gọi Service lấy dữ liệu
+            Map<String, Object> result = testOrderService.generatePdfReportForDownload(id);
+            
+            String filename = (String) result.get("filename");
+            byte[] data = (byte[]) result.get("data");
+            ByteArrayResource resource = new ByteArrayResource(data);
 
-    
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
-            "status", 202,
-            "message", "PDF generation job started. (File is generating on server)"
-        ));
+            // Trả về file trực tiếp
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .contentLength(data.length)
+                    .body(resource);
+
+        } catch (ResponseStatusException e) {
+            throw e; // Để ExceptionHandler xử lý (ví dụ 404, 409)
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error generating PDF", e);
+        }
     }
-
 
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -428,42 +447,5 @@ public class TestOrderController {
         }
     }
 
-    @Operation(summary = "Download a generated report file", tags = "Reporting")
-    @GetMapping("/exports/{filename:.+}")
-    public ResponseEntity<Resource> downloadFile(@PathVariable String filename, HttpServletRequest request) {
-        try {
-     
-            Path fileStorageLocation = Paths.get("exports").toAbsolutePath().normalize();
-            Path filePath = fileStorageLocation.resolve(filename).normalize();
-            Resource resource = new UrlResource(filePath.toUri());
 
-            if (!resource.exists()) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found: " + filename);
-            }
-
-        
-            String contentType = "application/octet-stream"; 
-            try {
-                contentType = request.getServletContext().getMimeType(resource.getFile().getAbsolutePath());
-            } catch (IOException ex) {
-                System.err.println("Could not determine file type.");
-            }
-
-       
-            HttpHeaders headers = new HttpHeaders();
-            headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + resource.getFilename() + "\"");
-
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(contentType))
-                    .headers(headers)
-                    .body(resource);
-
-        } catch (MalformedURLException ex) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found: " + filename, ex);
-        }
-    }
-
-    
-    
-    
 }
