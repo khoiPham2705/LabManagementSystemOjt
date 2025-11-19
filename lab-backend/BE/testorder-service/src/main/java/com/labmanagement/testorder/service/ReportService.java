@@ -6,7 +6,6 @@ import com.labmanagement.testorder.repository.TestOrderRepository;
 import com.labmanagement.testorder.repository.TestResultRepository;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 
-// Imports cho PDF (OpenPDF)
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
@@ -19,20 +18,20 @@ import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 
-// Imports cho Excel (POI)
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.core.io.ClassPathResource; // Dùng để tải font
+import org.springframework.core.io.ClassPathResource;
 
-import java.awt.Color; // Dùng cho màu sắc
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream; // 💡 Dùng InputStream
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -45,15 +44,9 @@ public class ReportService {
     private final TestResultRepository testResultRepository;
     private final PatientServiceClient patientServiceClient;
     
-    // 💡 ĐÃ SỬA: Thay đổi định dạng ngày giờ sang tiếng Anh
     private final SimpleDateFormat signOffFormatter = new SimpleDateFormat("HH:mm 'on' dd/MM/yyyy");
     private final SimpleDateFormat dobFormatter = new SimpleDateFormat("dd/MM/yyyy");
 
-
-    /**
-     * Helper class lồng nhau để quản lý Font
-     * 💡 (ĐÃ SỬA: Dùng getInputStream() để đọc font từ bên trong file JAR/Docker)
-     */
     private static class FontHelper {
         public static Font FONT_TITLE;
         public static Font FONT_HEADER_BOLD;
@@ -64,17 +57,12 @@ public class ReportService {
 
         static {
             try {
-                // 1. Tải font dưới dạng luồng (Stream) từ classpath
                 InputStream fontStream = new ClassPathResource("fonts/arial.ttf").getInputStream();
-                
-                // 2. Đọc luồng thành một mảng byte[]
                 byte[] fontBytes = fontStream.readAllBytes();
-                fontStream.close(); // Đóng luồng
+                fontStream.close();
                 
-                // 3. Tạo BaseFont từ mảng byte[]
                 BaseFont bf = BaseFont.createFont("arial.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED, false, fontBytes, null);
 
-                // 4. Định nghĩa các font (giữ nguyên)
                 FONT_TITLE = new Font(bf, 18, Font.BOLD, Color.BLACK);
                 FONT_HEADER_BOLD = new Font(bf, 13, Font.BOLD, Color.BLACK);
                 FONT_NORMAL = new Font(bf, 10, Font.NORMAL, Color.BLACK);
@@ -83,8 +71,7 @@ public class ReportService {
                 FONT_RESULT_BOLD = new Font(bf, 10, Font.BOLD, Color.BLACK); 
 
             } catch (IOException | DocumentException e) {
-                System.err.println("!!! CRITICAL ERROR: Could not load font 'arial.ttf' from classpath !!!");
-                e.printStackTrace(); // In ra lỗi đầy đủ
+                System.err.println("Error loading font: " + e.getMessage());
             }
         }
     }
@@ -97,21 +84,16 @@ public class ReportService {
         this.patientServiceClient = patientServiceClient;
     }
 
-    /**
-     * Chạy nền để tạo file Excel (SRS 3.5.4.1)
-     */
-    @Async
-    public CompletableFuture<String> generateExcelReport(List<String> orderIds, String userId) {
-        
-        new File("exports").mkdirs(); 
+    public byte[] generateExcelReportBytes(List<String> orderIds, String userId) {
         
         List<TestOrder> orders = testOrderRepository.findAllById(orderIds);
-        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
-        String filename = "exports/Test-Orders-" + userId + "-" + timestamp + ".xlsx";
 
-        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            
             XSSFSheet sheet = workbook.createSheet("Test Orders");
             
+            // Header Row
             Row header = sheet.createRow(0);
             String[] columns = {"Id Test Orders", "Patient Name", "Gender", "Date of Birth", "Phone Number", 
                                 "Status", "Created By", "Created On", "Run By", "Run On"};
@@ -119,6 +101,7 @@ public class ReportService {
                 header.createCell(i).setCellValue(columns[i]);
             }
 
+            // Data Rows
             int rowNum = 1;
             for (TestOrder order : orders) {
                 PatientSummaryDTO patient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
@@ -128,11 +111,11 @@ public class ReportService {
                 row.createCell(0).setCellValue(order.getOrderCode());
                 row.createCell(1).setCellValue(order.getPatientName());
                 row.createCell(2).setCellValue(order.getGender());
-                row.createCell(3).setCellValue(dobFormatter.format(order.getDateOfBirth()));
+                row.createCell(3).setCellValue(order.getDateOfBirth() != null ? dobFormatter.format(order.getDateOfBirth()) : "");
                 row.createCell(4).setCellValue(phone);
                 row.createCell(5).setCellValue(order.getStatus());
                 row.createCell(6).setCellValue(order.getCreatedBy());
-                row.createCell(7).setCellValue(signOffFormatter.format(order.getCreatedAt()));
+                row.createCell(7).setCellValue(order.getCreatedAt() != null ? signOffFormatter.format(order.getCreatedAt()) : "");
 
                 boolean isCompleted = List.of("Completed", "Reviewed", "AI Reviewed").contains(order.getStatus());
                 if (isCompleted && order.getRunAt() != null) {
@@ -144,96 +127,78 @@ public class ReportService {
                 }
             }
 
-            try (FileOutputStream out = new FileOutputStream(filename)) {
-                workbook.write(out);
-            }
-
-            System.out.println("Excel file generated: " + filename);
-            return CompletableFuture.completedFuture(filename);
+         
+            workbook.write(baos);
+            return baos.toByteArray();
 
         } catch (IOException e) {
-            System.err.println("Failed to generate Excel file: " + e.getMessage());
-            throw new RuntimeException("Failed to generate Excel file", e);
+            throw new RuntimeException("Failed to generate Excel bytes", e);
         }
     }
 
-
     /**
-     * Chạy nền để tạo file PDF (SRS 3.5.4.2)
-     * 
+     * Tạo file PDF trong bộ nhớ và trả về byte[] (Đồng bộ)
      */
-    @Async
-    public CompletableFuture<String> generatePdfReport(TestOrder order, PatientSummaryDTO patient) {
+    public byte[] generatePdfReportBytes(TestOrder order, PatientSummaryDTO patient) {
         
-        new File("exports").mkdirs(); 
-        String patientNameSafe = order.getPatientName().replaceAll("[^a-zA-Z0-9]", "_");
-        String timestamp = new SimpleDateFormat("yyyyMMdd").format(new Date());
-        String filename = "exports/Detail-" + patientNameSafe + "-" + timestamp + ".pdf";
-
-        try (Document document = new Document(PageSize.A4)) {
-            PdfWriter.getInstance(document, new FileOutputStream(filename));
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            Document document = new Document(PageSize.A4);
+            PdfWriter.getInstance(document, baos);
             document.open();
 
-            // === 1. HEADER BỆNH VIỆN ===
+        
             document.add(createParagraph("XYZ HOSPITAL", FontHelper.FONT_HEADER_BOLD, Element.ALIGN_CENTER));
             document.add(createParagraph("LABORATORY DEPARTMENT", FontHelper.FONT_HEADER_BOLD, Element.ALIGN_CENTER));
             document.add(new Paragraph("\n")); 
 
-            // === 2. TIÊU ĐỀ PHIẾU ===
+        
             document.add(createParagraph("LABORATORY TEST RESULT", FontHelper.FONT_TITLE, Element.ALIGN_CENTER));
             document.add(new Paragraph("\n"));
 
-            // === 3. BẢNG THÔNG TIN BỆNH NHÂN (2 CỘT) ===
-            PdfPTable infoTable = new PdfPTable(2); // Bảng chính 2 cột
+        
+            PdfPTable infoTable = new PdfPTable(2);
             infoTable.setWidthPercentage(100);
-            infoTable.addCell(createPatientInfoLeft(order, patient)); // Cột trái
-            infoTable.addCell(createPatientInfoRight(order, patient)); // Cột phải
+            infoTable.addCell(createPatientInfoLeft(order, patient));
+            infoTable.addCell(createPatientInfoRight(order, patient)); 
             document.add(infoTable);
             
             document.add(new Paragraph("\n"));
 
-            // === 4. BẢNG KẾT QUẢ ===
+      
             document.add(createParagraph("1. Test Results", FontHelper.FONT_HEADER_BOLD, Element.ALIGN_LEFT));
             document.add(new Paragraph("\n"));
             
-            document.add(createResultsTable(order)); // Bảng kết quả
+            document.add(createResultsTable(order)); 
             document.add(new Paragraph("\n"));
 
-            // === 5. FOOTER (GHI CHÚ VÀ CHỮ KÝ) ===
+      
             document.add(createParagraph("Note: Results in bold are outside the reference range.", FontHelper.FONT_ITALIC, Element.ALIGN_LEFT));
             document.add(new Paragraph("\n\n"));
 
-            document.add(createSignatureTable(order)); // Bảng chữ ký
+           
+            document.add(createSignatureTable(order));
 
             document.close();
             
-            System.out.println("PDF file generated: " + filename);
-            return CompletableFuture.completedFuture(filename);
+            return baos.toByteArray();
 
         } catch (Exception e) {
-            System.err.println("Failed to generate PDF file: " + e.getMessage());
-            throw new RuntimeException("Failed to generate PDF file", e);
+            throw new RuntimeException("Failed to generate PDF bytes", e);
         }
     }
 
-    // =========================================================================
-    // HELPER FUNCTIONS CHO VIỆC TẠO PDF 
-    // =========================================================================
-
-  
     private PdfPCell createInfoCell(String key, String value, Font keyFont, Font valueFont) {
         Phrase phrase = new Phrase();
         phrase.add(new Phrase(key + ": ", keyFont));
         phrase.add(new Phrase(value, valueFont));
         
         PdfPCell cell = new PdfPCell(phrase);
-        cell.setBorder(PdfPCell.NO_BORDER); // Không viền
+        cell.setBorder(PdfPCell.NO_BORDER);
         return cell;
     }
 
-   
     private PdfPCell createPatientInfoLeft(TestOrder order, PatientSummaryDTO patient) {
-        PdfPTable leftTable = new PdfPTable(1); 
+        PdfPTable leftTable = new PdfPTable(1);
         leftTable.setWidthPercentage(100);
 
         String age = order.getAge() + " (" + new SimpleDateFormat("yyyy").format(order.getDateOfBirth()) + ")";
@@ -250,7 +215,6 @@ public class ReportService {
         return mainCell;
     }
 
-    /** Helper: Tạo cột thông tin Order (Bên phải) */
     private PdfPCell createPatientInfoRight(TestOrder order, PatientSummaryDTO patient) {
         PdfPTable rightTable = new PdfPTable(1);
         rightTable.setWidthPercentage(100);
@@ -269,18 +233,16 @@ public class ReportService {
         return mainCell;
     }
 
-    /** Helper: Tạo bảng kết quả (đã bỏ cột Đơn vị) */
     private PdfPTable createResultsTable(TestOrder order) throws DocumentException {
-        PdfPTable table = new PdfPTable(new float[] { 1f, 5f, 3f, 3f, 2f, 3f }); 
+        PdfPTable table = new PdfPTable(new float[] { 1f, 5f, 3f, 3f, 2f, 3f });
         table.setWidthPercentage(100);
 
-        // Header
         table.addCell(createHeaderCell("No."));
         table.addCell(createHeaderCell("Test Name"));
         table.addCell(createHeaderCell("Reference Range"));
         table.addCell(createHeaderCell("Result"));
         table.addCell(createHeaderCell("Unit")); 
-        table.addCell(createHeaderCell("Instrument"));
+        table.addCell(createHeaderCell("Instrument/Method"));
 
         List<TestResult> results = testResultRepository.findAllById(order.getTestResultIds());
         int stt = 1;
@@ -290,54 +252,60 @@ public class ReportService {
             Font resultFont = isAbnormal ? FontHelper.FONT_RESULT_BOLD : FontHelper.FONT_NORMAL;
             String resultValue = res.getValue();
             
-            // Lấy đơn vị (an toàn)
             String unit = (res.getUnitOfMeasure() != null) ? res.getUnitOfMeasure() : "";
-            // Lấy instrument (an toàn)
             String instrument = (res.getInstrumentUsed() != null) ? res.getInstrumentUsed() : "";
-
 
             table.addCell(createCell(String.valueOf(stt++), FontHelper.FONT_NORMAL, Element.ALIGN_CENTER));
             table.addCell(createCell(res.getTestType(), FontHelper.FONT_NORMAL, Element.ALIGN_LEFT));
             table.addCell(createCell(res.getReferenceRange(), FontHelper.FONT_NORMAL, Element.ALIGN_CENTER));
             table.addCell(createCell(resultValue, resultFont, Element.ALIGN_CENTER)); 
-            table.addCell(createCell(unit, FontHelper.FONT_NORMAL, Element.ALIGN_CENTER)); // Thêm Cell Unit
-            table.addCell(createCell(instrument, FontHelper.FONT_NORMAL, Element.ALIGN_CENTER)); // Thêm Cell Instrument
+            table.addCell(createCell(unit, FontHelper.FONT_NORMAL, Element.ALIGN_CENTER));
+            table.addCell(createCell(instrument, FontHelper.FONT_NORMAL, Element.ALIGN_CENTER));
         }
         return table;
     }
 
-    /** Helper: Tạo bảng chữ ký */
     private PdfPTable createSignatureTable(TestOrder order) {
         PdfPTable table = new PdfPTable(2);
         table.setWidthPercentage(100);
         table.getDefaultCell().setBorder(PdfPCell.NO_BORDER);
         
-        Date signDate = (order.getRunAt() != null) ? order.getRunAt() : new Date();
+        Date createdAt = order.getCreatedAt();
+        Date runAt = order.getRunAt();
+        Date signDate;
+
+        if (runAt != null) {
+            if (createdAt != null && runAt.before(createdAt)) {
+                signDate = createdAt;
+            } else {
+                signDate = runAt;
+            }
+        } else {
+            signDate = (createdAt != null) ? createdAt : new Date();
+        }
+
         String dateStr = signOffFormatter.format(signDate);
 
-        // Cột Trưởng khoa
         PdfPCell cellLeft = new PdfPCell();
         cellLeft.setBorder(PdfPCell.NO_BORDER);
         cellLeft.addElement(createParagraph(dateStr, FontHelper.FONT_ITALIC, Element.ALIGN_CENTER));
         cellLeft.addElement(createParagraph("HEAD OF DEPARTMENT", FontHelper.FONT_BOLD, Element.ALIGN_CENTER));
-        cellLeft.addElement(new Paragraph("\n\n\n")); // Khoảng trống cho chữ ký
+        cellLeft.addElement(new Paragraph("\n\n\n"));
         cellLeft.addElement(createParagraph("(Full Name)", FontHelper.FONT_NORMAL, Element.ALIGN_CENTER));
         table.addCell(cellLeft);
 
-        // Cột Kỹ thuật viên (Lấy từ RunBy nếu có)
         String technicianName = (order.getRunBy() != null) ? order.getRunBy() : "(Full Name)";
         PdfPCell cellRight = new PdfPCell();
         cellRight.setBorder(PdfPCell.NO_BORDER);
         cellRight.addElement(createParagraph(dateStr, FontHelper.FONT_ITALIC, Element.ALIGN_CENTER));
         cellRight.addElement(createParagraph("TECHNICIAN", FontHelper.FONT_BOLD, Element.ALIGN_CENTER));
-        cellRight.addElement(new Paragraph("\n\n\n")); // Khoảng trống cho chữ ký
+        cellRight.addElement(new Paragraph("\n\n\n"));
         cellRight.addElement(createParagraph(technicianName, FontHelper.FONT_NORMAL, Element.ALIGN_CENTER));
         table.addCell(cellRight);
         
         return table;
     }
     
-    /** Helper: Kiểm tra kết quả có bất thường không */
     private boolean checkAbnormal(String valueStr, String rangeStr) {
         if (valueStr == null || rangeStr == null || rangeStr.trim().isEmpty()) return false;
 
@@ -355,25 +323,25 @@ public class ReportService {
         }
     }
 
-    /** Helper: Tạo 1 ô (cell) đơn giản */
     private PdfPCell createCell(String content, Font font, int alignment) {
-        PdfPCell cell = new PdfPCell(new Phrase(content != null ? content : "", font));
+        String safeContent = (content != null) ? content : "";
+        
+        PdfPCell cell = new PdfPCell(new Phrase(safeContent, font));
         cell.setHorizontalAlignment(alignment);
         cell.setVerticalAlignment(Element.ALIGN_MIDDLE);
         cell.setPadding(5);
         return cell;
     }
     
-    /** Helper: Tạo 1 ô header (in đậm, nền xám) */
     private PdfPCell createHeaderCell(String content) {
         PdfPCell cell = createCell(content, FontHelper.FONT_BOLD, Element.ALIGN_CENTER);
         cell.setBackgroundColor(Color.LIGHT_GRAY);
         return cell;
     }
     
-    /** Helper: Tạo 1 đoạn (paragraph) đơn giản */
     private Paragraph createParagraph(String content, Font font, int alignment) {
-        Paragraph p = new Paragraph(content != null ? content : "", font);
+        String safeContent = (content != null) ? content : "";
+        Paragraph p = new Paragraph(safeContent, font);
         p.setAlignment(alignment);
         return p;
     }

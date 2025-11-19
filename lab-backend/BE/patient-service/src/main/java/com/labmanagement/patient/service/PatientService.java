@@ -209,6 +209,7 @@ public class PatientService {
 
     private PatientOutputDTO mapToOutputDTO(Patient patient) {
         return PatientOutputDTO.builder()
+                .patientId(patient.getId())
                 .patientCode(patient.getPatientCode())
                 .fullName(patient.getFullName())
                 .dateOfBirth(convertToLocalDate(patient.getDateOfBirth()))

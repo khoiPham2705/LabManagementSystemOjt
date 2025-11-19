@@ -17,6 +17,8 @@ import java.util.List;
 @Schema(description = "Medical Record Data Transfer Object used for responses")
 public class MedicalRecordOutputDTO {
 
+    private String medicalRecordId;
+
     @Schema(description = "Unique identifier of the medical record", example = "MR0003")
     private String medicalRecordCode;
 
