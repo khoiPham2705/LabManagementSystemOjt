@@ -7,7 +7,7 @@ export default class TestOrderService
 {
   async getAllTestOrders(): Promise<T_TestOrderDetails[]> {
     const data = await this.requester.get<{ records: T_TestOrderDetails[] }>(
-      "/test-orders"
+      ""
     );
 
     return data.data.records;

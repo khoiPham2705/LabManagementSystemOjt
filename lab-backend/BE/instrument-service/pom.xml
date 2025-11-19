@@ -32,18 +32,18 @@
 
     <dependencies>
 
-     <dependency>
-    <groupId>ca.uhn.hapi</groupId>
-    <artifactId>hapi-base</artifactId>
-    <version>2.6.0</version>
-</dependency>
+        <dependency>
+            <groupId>ca.uhn.hapi</groupId>
+            <artifactId>hapi-base</artifactId>
+            <version>2.6.0</version>
+        </dependency>
 
-<!-- 2. HAPI Structures v2.5.1 (Cần thiết cho ORU_R01, OBX mà Service đang dùng) -->
-<dependency>
-    <groupId>ca.uhn.hapi</groupId>
-    <artifactId>hapi-structures-v251</artifactId>
-    <version>2.6.0</version>
-</dependency>
+        <!-- 2. HAPI Structures v2.5.1 (Cần thiết cho ORU_R01, OBX mà Service đang dùng) -->
+        <dependency>
+            <groupId>ca.uhn.hapi</groupId>
+            <artifactId>hapi-structures-v251</artifactId>
+            <version>2.6.0</version>
+        </dependency>
 
         <!-- Web -->
         <dependency>
@@ -51,13 +51,13 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-            <!-- Feign-->
-    <dependency>
-    <groupId>org.springframework.cloud</groupId>
-    <artifactId>spring-cloud-starter-openfeign</artifactId>
-</dependency>
+        <!-- Feign-->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
 
-        <!-- <dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
@@ -79,9 +79,9 @@
         </dependency>
 
         <dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
-</dependency> -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework</groupId>
@@ -120,6 +120,12 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
+        </dependency>
+
+        <!-- Spring Security -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
         <!-- Testing -->

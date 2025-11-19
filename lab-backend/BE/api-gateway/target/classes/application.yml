@@ -21,35 +21,53 @@ spring:
         - name: AuthenticationFilter # Extract user info from JWT and add to headers
 
       routes:
-        # Route 1: Instrument Service
-        - id: instrument-service-route
-          uri: lb://instrument-service # Load balanced URI using Eureka service ID
-          predicates:
-            - Path=/api/instruments/** # Maps all requests starting with /api/instruments
-          filters:
-            - StripPrefix=2 # Removes '/api/instruments' from the request path before forwarding
-
-        # Route 2: Warehouse Service
-        - id: warehouse-service-route
-          uri: lb://warehouse-service # Load balanced URI using Eureka service ID
-          predicates:
-            - Path=/api/warehouse/** # Maps all requests starting with /api/warehouse
-          filters:
-            - StripPrefix=2 # Removes '/api/warehouse' from the request path before forwarding
-
-        - id: patient-service-route
-          uri: lb://patient-service # Load balanced URI using Eureka service ID
-          predicates:
-            - Path=/api/patient/**
-          filters:
-            - StripPrefix=2
-
+        # IAM Service - Authentication & User Management
         - id: iam-service-route
-          uri: lb://iam-service # Load balanced URI using Eureka service ID
+          uri: lb://iam-service
           predicates:
-            - Path=/api/auth/**, /api/users/**
+            - Path=/api/auth/**, /api/users/**, /api/roles/**, /api/privileges/**
           filters:
-            - StripPrefix=0 # Keep full path: /api/auth/login -> /api/auth/login
+            - StripPrefix=0 # Keep full path
+
+        # Instrument Service
+        - id: instrument-service-route
+          uri: lb://instrument-service
+          predicates:
+            - Path=/api/instruments/**
+          filters:
+            - StripPrefix=1 # /api/instruments/** -> /instruments/**
+
+        # Warehouse Service  
+        - id: warehouse-service-route
+          uri: lb://warehouse-service
+          predicates:
+            - Path=/api/warehouse/**
+          filters:
+            - StripPrefix=1 # /api/warehouse/** -> /warehouse/**
+
+        # Patient Service
+        - id: patient-service-route
+          uri: lb://patient-service
+          predicates:
+            - Path=/api/patients/**
+          filters:
+            - StripPrefix=1 # /api/patients/** -> /patients/**
+
+        # Test Order Service
+        - id: testorder-service-route
+          uri: lb://testorder-service
+          predicates:
+            - Path=/api/test-orders/**
+          filters:
+            - StripPrefix=1 # /api/test-orders/** -> /test-orders/**
+            
+        # Monitoring Service
+        - id: monitoring-service-route
+          uri: lb://monitoring-service
+          predicates:
+            - Path=/api/monitoring/**
+          filters:
+            - StripPrefix=1 # /api/monitoring/** -> /monitoring/**
 
 # Eureka Discovery Client Configuration
 eureka:

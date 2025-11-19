@@ -5,14 +5,19 @@ import com.labmanagement.patient.dto.PatientOutputDTO;
 import com.labmanagement.patient.dto.PatientUpdateDTO;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.service.PatientService;
+import com.labmanagement.patient.util.GatewayUserUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,6 +30,13 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/patients")
 @Tag(name = "Patients", description = "CRUD operations for patient records")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class PatientController {
 
     @Autowired
@@ -37,9 +49,10 @@ public class PatientController {
             @ApiResponse(responseCode = "409", description = "Email already exists")
     })
     @PostMapping
+    @PreAuthorize("hasAuthority('CREATE_PATIENT')")
     public ResponseEntity<?> createPatient(@Valid @RequestBody PatientInputDTO dto) {
         try {
-
+            
             PatientOutputDTO savedDTO = patientService.createPatient(dto);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
@@ -61,6 +74,7 @@ public class PatientController {
 
     @Operation(summary = "Get all patients", description = "Fetch all patients from the database.")
     @GetMapping
+    @PreAuthorize("hasAuthority('VIEW_PATIENT')")
     public ResponseEntity<?> getAllPatients() {
         try {
             List<PatientOutputDTO> patients = patientService.getAllPatients();
@@ -73,9 +87,10 @@ public class PatientController {
 
     @Operation(summary = "Get patient by ID", description = "Retrieve a patient by their unique ID.")
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('VIEW_PATIENT')")
     public ResponseEntity<?> getPatientById(@PathVariable String id) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             PatientOutputDTO patient = patientService.getPatientById(id, userId);
 
             return ResponseEntity.ok(patient);
@@ -89,6 +104,7 @@ public class PatientController {
 
     @Operation(summary = "Get patient details by Patient Code", description = "Retrieves patient details using the human-readable code (e.g., PAT-0001).")
     @GetMapping("/code/{code}")
+    @PreAuthorize("hasAuthority('VIEW_PATIENT')")
     public ResponseEntity<PatientOutputDTO> getPatientByCode(@PathVariable String code) {
         try {
             PatientOutputDTO patient = patientService.getPatientByCode(code);
@@ -101,6 +117,7 @@ public class PatientController {
 
     @Operation(summary = "Update patient", description = "Update an existing patient by ID.")
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('UPDATE_PATIENT')")
     public ResponseEntity<?> updatePatient(
             @PathVariable String id,
             @Valid @RequestBody PatientUpdateDTO dto) {
@@ -130,6 +147,7 @@ public class PatientController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Soft delete a patient by ID")
+    @PreAuthorize("hasAuthority('DELETE_PATIENT')")
     public ResponseEntity<Map<String, Object>> softDeletePatient(@PathVariable String id) {
         try {
 

@@ -4,3 +4,5 @@ dist
 
 # Môi trường
 .env
+
+*.log

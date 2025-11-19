@@ -5,6 +5,9 @@ import com.labmanagement.warehouse.interfaces.*;
 import com.labmanagement.warehouse.util.*;
 
 import io.swagger.v3.oas.annotations.*;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.tags.*;
 import lombok.*;
 
@@ -20,6 +23,13 @@ import java.util.Map;
 @RequestMapping("/reagents/usage")
 @RequiredArgsConstructor
 @Tag(name = "Reagent Usage History", description = "Manage reagent usage history")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class ReagentUsageController {
 
 private final ReagentUsageInterface reagentUsageService;

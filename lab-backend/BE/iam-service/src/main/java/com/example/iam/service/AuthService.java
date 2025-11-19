@@ -407,6 +407,179 @@ public class AuthService {
     }
     
     /**
+     * Initiate forgot password flow
+     * Sends OTP to user's email for password reset
+     */
+    @Transactional
+    public ApiResponse<Void> forgotPassword(String email) {
+        if (email == null || email.isBlank()) {
+            throw new BusinessException(400, "Email is required");
+        }
+        
+        // Find user by email
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new BusinessException(404, "User not found with this email"));
+        
+        // Check if user is deleted
+        if (Boolean.TRUE.equals(user.getIsDeleted())) {
+            throw new BusinessException(403, "This account has been deleted");
+        }
+        
+        // Check if user is active
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            throw new BusinessException(403, "Please verify your email first");
+        }
+        
+        // Generate OTP
+        String otpCode = generateOTP();
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime otpExpiry = now.plusMinutes(OTP_EXPIRY_MINUTES);
+        
+        // Create OTP for FORGOT_PASSWORD
+        Otp otp = new Otp();
+        otp.setUserId(user.getId());
+        otp.setEmail(user.getEmail());
+        otp.setCode(otpCode);
+        otp.setOtpType(OtpType.FORGOT_PASSWORD);
+        otp.setExpiresAt(otpExpiry);
+        otp.setIsUsed(false);
+        
+        otpRepository.save(otp);
+        
+        log.info("Forgot password OTP generated for email: {}. Expires at: {}", email, otpExpiry);
+        
+        // Send OTP via email
+        try {
+            emailService.sendOTP(user.getEmail(), otpCode, "FORGOT_PASSWORD");
+            log.info("Forgot password OTP email sent successfully to: {}", user.getEmail());
+        } catch (Exception e) {
+            log.error("Failed to send forgot password OTP email to: {}. Error: {}", user.getEmail(), e.getMessage());
+            throw new BusinessException(500, "Failed to send OTP email. Please try again later.");
+        }
+        
+        return ApiResponse.success(200, "Password reset OTP has been sent to your email");
+    }
+    
+    /**
+     * Verify OTP for forgot password
+     * Returns success if OTP is valid and not expired
+     */
+    @Transactional
+    public ApiResponse<Void> verifyForgotPasswordOTP(String email, String otpCode) {
+        if (email == null || email.isBlank()) {
+            throw new BusinessException(400, "Email is required");
+        }
+        
+        if (otpCode == null || otpCode.isBlank()) {
+            throw new BusinessException(400, "OTP code is required");
+        }
+        
+        // Find user by email
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Find the latest unused OTP for this email and type FORGOT_PASSWORD
+        Otp otp = otpRepository.findFirstByEmailAndOtpTypeAndIsUsedOrderByCreatedAtDesc(
+                email, 
+                OtpType.FORGOT_PASSWORD, 
+                false
+            )
+            .orElseThrow(() -> new BusinessException(400, "No valid OTP found. Please request a new one."));
+        
+        // Check if OTP has expired
+        if (LocalDateTime.now().isAfter(otp.getExpiresAt())) {
+            throw new BusinessException(400, "OTP has expired. Please request a new one.");
+        }
+        
+        // Verify OTP code
+        if (!otp.getCode().equals(otpCode)) {
+            throw new BusinessException(400, "Invalid OTP code");
+        }
+        
+        log.info("Forgot password OTP verified successfully for email: {}", email);
+        
+        // Don't mark as used yet - will be marked when password is reset
+        return ApiResponse.success(200, "OTP verified successfully. You can now reset your password.");
+    }
+    
+    /**
+     * Reset password after OTP verification
+     * Marks OTP as used after successful password reset
+     */
+    @Transactional
+    public ApiResponse<Void> resetPassword(String email, String otpCode, String newPassword, String confirmPassword) {
+        if (email == null || email.isBlank()) {
+            throw new BusinessException(400, "Email is required");
+        }
+        
+        if (otpCode == null || otpCode.isBlank()) {
+            throw new BusinessException(400, "OTP code is required");
+        }
+        
+        if (newPassword == null || newPassword.isBlank()) {
+            throw new BusinessException(400, "New password is required");
+        }
+        
+        if (confirmPassword == null || confirmPassword.isBlank()) {
+            throw new BusinessException(400, "Confirm password is required");
+        }
+        
+        if (!newPassword.equals(confirmPassword)) {
+            throw new BusinessException(400, "Passwords do not match");
+        }
+        
+        // Validate password strength
+        Map<String, String> errors = userService.validateUserFields(
+            null, null, newPassword, null, null, null, null, null, null
+        );
+        
+        if (!errors.isEmpty()) {
+            throw new BusinessException(400, "Password validation failed", errors);
+        }
+        
+        // Find user by email
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        // Find the latest unused OTP for this email and type FORGOT_PASSWORD
+        Otp otp = otpRepository.findFirstByEmailAndOtpTypeAndIsUsedOrderByCreatedAtDesc(
+                email, 
+                OtpType.FORGOT_PASSWORD, 
+                false
+            )
+            .orElseThrow(() -> new BusinessException(400, "No valid OTP found. Please verify OTP first."));
+        
+        // Check if OTP has expired
+        if (LocalDateTime.now().isAfter(otp.getExpiresAt())) {
+            throw new BusinessException(400, "OTP has expired. Please request a new one.");
+        }
+        
+        // Verify OTP code
+        if (!otp.getCode().equals(otpCode)) {
+            throw new BusinessException(400, "Invalid OTP code");
+        }
+        
+        // Update password
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        
+        // Reset login fail counters
+        user.setLoginfailCount(0);
+        user.setLastLoginFailAt(null);
+        user.setIsLocked(false);
+        
+        userRepository.save(user);
+        
+        // Mark OTP as used
+        otp.setIsUsed(true);
+        otp.setUsedAt(LocalDateTime.now());
+        otpRepository.save(otp);
+        
+        log.info("Password reset successfully for email: {}", email);
+        
+        return ApiResponse.success(200, "Password has been reset successfully. You can now login with your new password.");
+    }
+    
+    /**
      * Generate random 6-digit OTP
      */
     private String generateOTP() {

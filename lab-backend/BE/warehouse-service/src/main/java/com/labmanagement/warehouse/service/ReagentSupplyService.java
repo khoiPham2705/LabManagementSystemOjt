@@ -1,5 +1,7 @@
 package com.labmanagement.warehouse.service;
 
+
+import com.labmanagement.warehouse.util.GatewayUserUtil;
 // import com.labmanagement.warehouse.client.IamClient;
 import com.labmanagement.warehouse.client.InstrumentClient;
 import com.labmanagement.warehouse.dto.*;
@@ -239,7 +241,7 @@ public class ReagentSupplyService implements ReagentSupplyInterface {
 Optional<Unit> unitOptional = unitRepository.findById(dto.getUnitOfMeasureId());
         Unit unit = unitOptional.orElseThrow(() -> new RuntimeException("Unit not found: " + dto.getUnitOfMeasureId()));
 
-        String userId = null;
+        String userId = GatewayUserUtil.getCurrentUserId();
         // Map input DTO to entity
         ReagentSupplyHistory entity = new ReagentSupplyHistory();
         entity.setReagentId(dto.getReagentId());
@@ -327,7 +329,7 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
      * Maps entity -> DTO for external API response.
      */
     private ReagentSupplyOutputDTO mapToOutputDTO(ReagentSupplyHistory entity) {
-        String userId = null;
+        String userId = GatewayUserUtil.getCurrentUserId();
         PurchaseOrderOuputDTO poDTO = null;
         UnitOutputDTO unitDTO = null;
        if(StringUtils.hasText(entity.getPurchaseOrderNumberId())){
@@ -365,3 +367,4 @@ public Page<ReagentSupplyOutputDTO> getSupplyHistory(
                 .build();
     }
 }
+
