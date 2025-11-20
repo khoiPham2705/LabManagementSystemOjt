@@ -13,9 +13,11 @@ export class EmittableService {
 
 export class CustomRequesterService extends EmittableService {
   requester: AxiosInstance;
+  baseURL: string;
 
   constructor(serverOrigin: string) {
     super();
+    this.baseURL = serverOrigin;
 
     const requester = axios.create({
       baseURL: serverOrigin,

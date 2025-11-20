@@ -30,7 +30,6 @@ export class DataProvider implements I_DataProvider {
   test_orders: I_TestOrderService;
 
   constructor() {
-<<<<<<< HEAD
     // API Gateway - Single entry point for all services
     const API_GATEWAY = "http://localhost:8762";
 
@@ -42,14 +41,5 @@ export class DataProvider implements I_DataProvider {
     );
     this.warehouse = new WarehouseService(`${API_GATEWAY}/api/warehouses`);
     this.test_orders = new TestOrderService(`${API_GATEWAY}/api/test-orders`);
-=======
-    this.auth = new IAMService("http://localhost:5000/api");
-    this.instrument = new InstrumentsService("http://localhost:8082");
-    this.patients = new PatientsService("http://localhost:5002");
-    this.warehouse = new WarehouseService("http://localhost:8083");
-    this.test_orders = new TestOrderService("http://localhost:5003");
-
-    this.test_orders.getTestCatalogues(false);
->>>>>>> bc01e16 (feat: added test order and results details page)
   }
 }

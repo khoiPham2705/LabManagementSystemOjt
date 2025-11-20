@@ -45,4 +45,8 @@ export default class TestOrderService
   getTestCatalogue(type: string): T_CatalogueDetails | null {
     return this.cachedCatalogues.find((c) => c.abbreviation === type) ?? null;
   }
+
+  getPDFDownloadLink(id: string): string {
+    return `${this.baseURL}/test-orders/${id}/print-pdf`;
+  }
 }

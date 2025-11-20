@@ -124,10 +124,13 @@ export function DetailsRender() {
 
               {!test_results_id.length || (
                 <div className="flex gap-4 aictr *:py-2 *:w-42">
-                  <Button icon="table" className="bg-[#15844a] text-white">
-                    Export Excel
-                  </Button>
-                  <Button className="bg-white text-[#ee202d]" icon="file_export">
+                  <Button
+                    className="bg-white text-[#ee202d]"
+                    icon="file_export"
+                    onClick={() => {
+                      window.open(test_orders.getPDFDownloadLink(info.id), "_blank");
+                    }}
+                  >
                     Export PDF
                   </Button>
                 </div>

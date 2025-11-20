@@ -59,4 +59,6 @@ export interface I_TestOrderService extends StatusableService {
 
   getTestCatalogues(cached: boolean): Promise<T_CatalogueDetails[]>;
   getTestCatalogue(code: string): T_CatalogueDetails | null;
+
+  getPDFDownloadLink(id: string): string;
 }
