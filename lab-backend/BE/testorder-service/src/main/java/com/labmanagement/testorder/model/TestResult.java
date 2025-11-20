@@ -36,7 +36,6 @@ public class TestResult {
     private String testType; 
     private String value; 
     private String referenceRange; 
-    private String interpretation; 
     private String instrumentId;
     private String instrumentUsed;
 
@@ -156,8 +155,7 @@ public class TestResult {
     public String getReferenceRange() { return referenceRange; }
     public void setReferenceRange(String referenceRange) { this.referenceRange = referenceRange; }
 
-    public String getInterpretation() { return interpretation; }
-    public void setInterpretation(String interpretation) { this.interpretation = interpretation; }
+ 
 
     public String getInstrumentUsed() { return instrumentUsed; }
     public void setInstrumentUsed(String instrumentUsed) { this.instrumentUsed = instrumentUsed; }

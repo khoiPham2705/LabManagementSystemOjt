@@ -124,7 +124,6 @@ public class Hl7ParserService {
                     dto.setValue(value);
                     dto.setUnitOfMeasure(unit);
                     dto.setReferenceRange(range);
-                    dto.setInterpretation(flag); 
                     dto.setRawPayload(hl7String); 
                     
                

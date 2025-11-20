@@ -26,7 +26,6 @@ public class TestResultInputDTO {
     
    
     private String referenceRange;
-    private String interpretation;
     private String unitOfMeasure;
     private String instrumentId;
     private String instrumentUsed;

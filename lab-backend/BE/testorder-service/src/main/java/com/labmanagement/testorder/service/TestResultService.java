@@ -253,7 +253,7 @@ public class TestResultService {
                 .testType(result.getTestType())
                 .value(result.getValue())
                 .referenceRange(result.getReferenceRange())
-                .interpretation(result.getInterpretation())
+                .flag(result.getFlag())
                 .instrumentUsed(result.getInstrumentUsed())
                 .reagentsUsed(reagentDtos)
                 .createdBy(result.getCreatedBy())
@@ -305,7 +305,6 @@ public class TestResultService {
         result.setTestType(dto.getTestType());
         result.setValue(dto.getValue());
         result.setReferenceRange(dto.getReferenceRange());
-        result.setInterpretation(dto.getInterpretation());
         result.setUnitOfMeasure(dto.getUnitOfMeasure());
         
 
