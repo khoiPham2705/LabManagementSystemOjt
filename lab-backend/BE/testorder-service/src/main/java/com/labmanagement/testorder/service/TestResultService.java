@@ -44,7 +44,6 @@ public class TestResultService {
     private final TestResultRepository testResultRepository;
     private final TestOrderRepository testOrderRepository;
     private final RawResultQueueRepository rawResultQueueRepository;
-    private final AuditService auditService;
     private final PatientServiceClient patientServiceClient;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final FlaggingService flaggingService;
@@ -60,7 +59,6 @@ public class TestResultService {
     public TestResultService(TestResultRepository testResultRepository,
             TestOrderRepository testOrderRepository,
             RawResultQueueRepository rawResultQueueRepository,
-            AuditService auditService,
             PatientServiceClient patientServiceClient,
             KafkaTemplate<String, String> kafkaTemplate,
             FlaggingService flaggingService,
@@ -69,7 +67,6 @@ public class TestResultService {
         this.testResultRepository = testResultRepository;
         this.testOrderRepository = testOrderRepository;
         this.rawResultQueueRepository = rawResultQueueRepository;
-        this.auditService = auditService;
         this.patientServiceClient = patientServiceClient;
         this.kafkaTemplate = kafkaTemplate;
         this.flaggingService = flaggingService;
@@ -262,17 +259,28 @@ public class TestResultService {
     }
 
     private void checkOrderCompletion(TestOrder order, String lastResultUserId, Date lastResultDate) {
-        int requiredCount = order.getTestTypes().size();
-        int savedResultCount = order.getTestResultIds() != null ? order.getTestResultIds().size() : 0;
 
-        if (savedResultCount >= requiredCount && order.getStatus().equals("Processing")) {
+        List<String> requiredTypes = order.getTestTypes();
+        if (requiredTypes == null || requiredTypes.isEmpty())
+            return;
+
+        List<TestResult> existingResults = testResultRepository.findAllById(order.getTestResultIds());
+
+        java.util.Set<String> completedTypes = existingResults.stream()
+                .map(r -> r.getTestType().toUpperCase())
+                .collect(Collectors.toSet());
+
+        boolean isTrulyCompleted = requiredTypes.stream()
+                .map(String::toUpperCase)
+                .allMatch(completedTypes::contains);
+
+        if (isTrulyCompleted && !order.getStatus().equals("Completed")) {
             order.setStatus("Completed");
             order.setRunAt(lastResultDate);
+            order.setRunBy(lastResultUserId);
 
             testOrderRepository.save(order);
 
-            auditService.recordAccess("test-order", "SYSTEM", "complete",
-                    "All results received for Order: " + order.getOrderCode());
         }
     }
 
@@ -298,7 +306,6 @@ public class TestResultService {
 
     public TestResult saveNewResult(TestResultInputDTO dto, String userId, TestOrder order) {
         TestResult result = new TestResult();
-        
 
         result.setResultCode(generateNextResultCode());
         result.setOrderCode(dto.getOrderCode());
@@ -306,46 +313,41 @@ public class TestResultService {
         result.setValue(dto.getValue());
         result.setReferenceRange(dto.getReferenceRange());
         result.setUnitOfMeasure(dto.getUnitOfMeasure());
-        
 
-        String hl7InstId = dto.getInstrumentId();     
-        String hl7InstName = dto.getInstrumentUsed(); 
-        
+        String hl7InstId = dto.getInstrumentId();
+        String hl7InstName = dto.getInstrumentUsed();
+
         result.setInstrumentId(hl7InstId);
         result.setInstrumentUsed(hl7InstName);
 
-    
         InstrumentResponseDTO instrumentInfo = null;
 
         if (hl7InstId != null && !hl7InstId.isBlank()) {
             instrumentInfo = instrumentClient.getInstrumentById(hl7InstId);
         }
 
-  
         List<TestResult.ReagentUsage> reagentList = new ArrayList<>();
 
-      
         if (dto.getReagentsUsed() != null && !dto.getReagentsUsed().isEmpty()) {
             reagentList = dto.getReagentsUsed().stream()
-                .map(r -> {
-                    TestResult.ReagentUsage usage = new TestResult.ReagentUsage();
-                    usage.setReagentId(r.getReagentId()); 
-                    usage.setReagentLot(r.getReagentLot());
-                    usage.setQuantityUsed(r.getQuantityUsed());
-                    usage.setUnitOfMeasure(r.getUnitOfMeasure());
-                    return usage;
-                })
-                .collect(Collectors.toList());
-        } 
-  
+                    .map(r -> {
+                        TestResult.ReagentUsage usage = new TestResult.ReagentUsage();
+                        usage.setReagentId(r.getReagentId());
+                        usage.setReagentLot(r.getReagentLot());
+                        usage.setQuantityUsed(r.getQuantityUsed());
+                        usage.setUnitOfMeasure(r.getUnitOfMeasure());
+                        return usage;
+                    })
+                    .collect(Collectors.toList());
+        }
+
         else if (instrumentInfo != null && instrumentInfo.getReagentIds() != null) {
             for (String rId : instrumentInfo.getReagentIds()) {
                 TestResult.ReagentUsage usage = new TestResult.ReagentUsage();
-                usage.setReagentId(rId); 
-                usage.setQuantityUsed(1.0); 
-                usage.setUnitOfMeasure("test"); 
-                
-      
+                usage.setReagentId(rId);
+                usage.setQuantityUsed(1.0);
+                usage.setUnitOfMeasure("test");
+
                 String lotNo = "Unknown";
                 String name = "Unknown Reagent";
                 ReagentDetailDTO details = instrumentClient.getReagentById(rId);
@@ -358,23 +360,21 @@ public class TestResultService {
                     }
                 }
                 usage.setReagentName(name);
-                usage.setReagentLot(lotNo); 
-                
+                usage.setReagentLot(lotNo);
+
                 reagentList.add(usage);
             }
         }
-        
+
         result.setReagentsUsed(reagentList);
 
-  
-        flaggingService.applyRules(result, order); 
-
+        flaggingService.applyRules(result, order);
 
         result.setRawPayload(dto.getRawPayload());
         result.setProcessedAt(new Date());
         result.setCreatedBy(userId);
         result.setCreatedAt(new Date());
-        
+
         return testResultRepository.save(result);
     }
 
