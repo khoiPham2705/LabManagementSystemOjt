@@ -180,23 +180,67 @@ if (orderDetails.getTestTypes() == null && orderDetails.getOrderId() == null) {
             instrumentDetails.getReagentIds() != null &&
             !instrumentDetails.getReagentIds().isEmpty()) {
 
-            log.debug("Fetching reagents for instrument: {}", instrumentDetails.getReagentIds());
+            log.debug("Instrument has reagents: {}", instrumentDetails.getReagentIds());
 
-            List<ReagentOutputDTO> fullReagentDetails = 
-                reagentService.getReagentsByIds(instrumentDetails.getReagentIds());
+            // If user provided a specific reagentId, validate and use only that one
+            if (StringUtils.hasText(inputDTO.getReagentId())) {
+                log.debug("User specified reagentId: {}", inputDTO.getReagentId());
+                
+                // Validate that the selected reagent exists in the instrument
+                if (!instrumentDetails.getReagentIds().contains(inputDTO.getReagentId())) {
+                    log.error("Selected reagentId '{}' not found in instrument's reagent list", inputDTO.getReagentId());
+                    throw new BloodAnalysisValidationException(
+                        "The selected reagent is not available in this instrument.",
+                        Map.of("reagentId", "Reagent ID not found in instrument's reagent list.")
+                    );
+                }
+                
+                // Fetch only the selected reagent
+                try {
+                    ReagentOutputDTO selectedReagent = reagentService.getReagentById(inputDTO.getReagentId());
+                    if (selectedReagent == null) {
+                        throw new BloodAnalysisValidationException(
+                            "Selected reagent not found.",
+                            Map.of("reagentId", "Reagent ID does not exist in the system.")
+                        );
+                    }
+                    
+                    ReagentResponseDTO reagentResponse = ReagentResponseDTO.builder()
+                            .id(selectedReagent.getId())
+                            .name(selectedReagent.getName())
+                            .build();
+                    
+                    analysisBuilder.reagentsUsed(List.of(reagentResponse));
+                    log.debug("Using selected reagent: {}", reagentResponse);
+                    
+                } catch (Exception e) {
+                    log.error("Error fetching selected reagent: {}", e.getMessage());
+                    throw new BloodAnalysisValidationException(
+                        "Failed to fetch reagent details.",
+                        Map.of("reagentId", "Error retrieving reagent information.")
+                    );
+                }
+                
+            } else {
+                // No specific reagent selected - use all reagents from instrument (existing behavior)
+                log.debug("No specific reagent selected. Fetching all reagents for instrument.");
+                
+                List<ReagentOutputDTO> fullReagentDetails =
+                    reagentService.getReagentsByIds(instrumentDetails.getReagentIds());
 
-            log.debug("Full reagent details: {}", fullReagentDetails);
+                log.debug("Full reagent details: {}", fullReagentDetails);
 
-            List<ReagentResponseDTO> simpleReagentDetails = fullReagentDetails.stream()
-                    .map(r -> ReagentResponseDTO.builder()
-                            .id(r.getId())
-                            .name(r.getName())
-                            .build())
-                    .collect(Collectors.toList());
+                List<ReagentResponseDTO> simpleReagentDetails = fullReagentDetails.stream()
+                        .map(r -> ReagentResponseDTO.builder()
+                                .id(r.getId())
+                                .name(r.getName())
+                                .build())
+                        .collect(Collectors.toList());
 
-            log.debug("Mapped simple reagent details: {}", simpleReagentDetails);
+                log.debug("Mapped simple reagent details: {}", simpleReagentDetails);
 
-            analysisBuilder.reagentsUsed(simpleReagentDetails);
+                analysisBuilder.reagentsUsed(simpleReagentDetails);
+            }
         }
 
         BloodAnalysis analysis = analysisBuilder.build();
