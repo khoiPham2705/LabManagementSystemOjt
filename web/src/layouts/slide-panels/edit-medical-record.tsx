@@ -85,12 +85,20 @@ export default function EditMedicalRecordPanel(props: { value: T_MedicalRecord |
           type="datetime-local"
         />
 
-        <Input
-          {...form.register("clinicalNotes")}
-          label="Clinical Notes"
-          icon="note"
-          style={{ gridColumn: "1 / -1" }}
-        />
+        <div>
+          <div className="mb-2">
+            <span>Clinical notes</span>
+          </div>
+          <textarea
+            className="textarea w-full h-30 bg-base-300"
+            onChange={(e) => {
+              const v = e.target.value;
+              form.register("clinicalNotes").onValue(v);
+            }}
+          >
+            {form.register("clinicalNotes").value}
+          </textarea>
+        </div>
 
         <Input {...form.register("diagnosis")} label="Diagnosis" icon="diagnosis" />
 

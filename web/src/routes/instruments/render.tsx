@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { format as fm } from "@utils/date";
 
-import { StatusBadge } from "@components/custom/status-badge";
+import { InstrumentStatusBadge } from "@components/custom/status-badge";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 import { SearchInput } from "@components/custom";
@@ -80,7 +80,7 @@ export function InstrumentsRender() {
                 return (
                   <>
                     {item.instrumentCode}
-                    <StatusBadge status={item.status} />
+                    <InstrumentStatusBadge status={item.status} />
                   </>
                 );
               },

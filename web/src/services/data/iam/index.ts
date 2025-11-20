@@ -47,7 +47,8 @@ export default class IAMService extends StatusableService implements I_IAMServic
   }
 
   getFullUrl(path: string) {
-    return path;
+    // Ensure consistent path formatting
+    return path.startsWith('/') ? path : '/' + path;
   }
 
   isAuthorized(): boolean {

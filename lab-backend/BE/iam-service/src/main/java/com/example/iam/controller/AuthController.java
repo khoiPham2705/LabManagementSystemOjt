@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.iam.dto.request.ChangePasswordRequest;
+import com.example.iam.dto.request.ForgotPasswordRequest;
 import com.example.iam.dto.request.LoginRequest;
 import com.example.iam.dto.request.RegisterRequest;
 import com.example.iam.dto.request.ResendOtpRequest;
+import com.example.iam.dto.request.ResetPasswordRequest;
 import com.example.iam.dto.request.VerifyOtpRequest;
 import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.LoginResponse;
@@ -63,12 +65,18 @@ public class AuthController {
             HttpServletResponse response) {
         LoginResponse loginResponse = authService.login(request);
         
-        // Set cookie
+        // Set cookie with SameSite=None for cross-origin requests
         Cookie cookie = new Cookie(cookieName, loginResponse.getToken());
         cookie.setHttpOnly(true);
         cookie.setPath("/");
         cookie.setMaxAge((int) (tokenExpiration / 1000));
+        cookie.setSecure(false); // Set to false for local development (http)
         response.addCookie(cookie);
+        
+        // Add Set-Cookie header manually with SameSite=Lax for better compatibility
+        response.setHeader("Set-Cookie", 
+            String.format("%s=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Lax",
+                cookieName, loginResponse.getToken(), (int) (tokenExpiration / 1000)));
         
         return ResponseEntity.ok(ApiResponse.success(200, "Login successful", loginResponse));
     }
@@ -424,6 +432,214 @@ public class AuthController {
         );
         
         return ResponseEntity.ok(ApiResponse.success(200, "Password updated successfully", null));
+    }
+    
+    /**
+     * Forgot Password - Send OTP
+     */
+    @PostMapping("/forgot-password")
+    @Operation(
+        summary = "Request password reset OTP",
+        description = "Send OTP code to user's email for password reset. The OTP is valid for 10 minutes."
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "OTP sent successfully",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 200,
+                          "message": "Password reset OTP has been sent to your email",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "User not found with this email",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 404,
+                          "message": "User not found with email: user@example.com"
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Account not verified or locked",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 400,
+                          "message": "Account not verified. Please verify your account first."
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request) {
+        
+        return ResponseEntity.ok(authService.forgotPassword(request.getEmail()));
+    }
+    
+    /**
+     * Resend OTP for Forgot Password
+     */
+    @PostMapping("/forgot-password/resend-otp")
+    @Operation(
+        summary = "Resend password reset OTP",
+        description = "Resend a new OTP code to user's email for password reset"
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "OTP resent successfully",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 200,
+                          "message": "New OTP has been sent to your email",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "No OTP request found",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 400,
+                          "message": "No OTP request found. Please request forgot password first."
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<String>> resendForgotPasswordOTP(
+            @Valid @RequestBody ForgotPasswordRequest request) {
+        
+        return ResponseEntity.ok(authService.resendOTP(request.getEmail(), "FORGOT_PASSWORD"));
+    }
+    
+    /**
+     * Verify OTP for Forgot Password
+     */
+    @PostMapping("/forgot-password/verify-otp")
+    @Operation(
+        summary = "Verify password reset OTP",
+        description = "Verify the OTP code sent to user's email before allowing password reset"
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "OTP verified successfully",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 200,
+                          "message": "OTP verified successfully. You can now reset your password.",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Invalid or expired OTP",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 400,
+                          "message": "Invalid OTP"
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<Void>> verifyForgotPasswordOTP(
+            @Valid @RequestBody VerifyOtpRequest request) {
+        
+        return ResponseEntity.ok(authService.verifyForgotPasswordOTP(request.getEmail(), request.getOtpCode()));
+    }
+    
+    /**
+     * Reset Password with OTP
+     */
+    @PostMapping("/reset-password")
+    @Operation(
+        summary = "Reset password with OTP",
+        description = "Reset user password after OTP verification. The OTP will be validated again before resetting the password."
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Password reset successfully",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 200,
+                          "message": "Password has been reset successfully. You can now login with your new password.",
+                          "data": null
+                        }
+                        """
+                )
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Invalid OTP or validation failed",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 400,
+                          "message": "Invalid OTP"
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request) {
+        
+        return ResponseEntity.ok(authService.resetPassword(
+            request.getEmail(), 
+            request.getOtpCode(), 
+            request.getNewPassword(),
+            request.getConfirmPassword()
+        ));
     }
     
 }
