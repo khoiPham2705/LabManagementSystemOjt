@@ -8,7 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-// import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,7 +33,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 
@@ -98,7 +97,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "409", description = "Duplicate field")
     })
     @PostMapping
-    // @PreAuthorize("hasAuthority('CREATE_CONFIG')")
+    @PreAuthorize("hasAuthority('CREATE_CONFIG')")
     public ResponseEntity<?> createConfig(@RequestBody ConfigInputDTO input) {
         try {
             ConfigOutputDTO output = configService.createConfig(input);
@@ -151,7 +150,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "404", description = "Configuration not found")
     })
     @GetMapping("/{id}")
-    // @PreAuthorize("hasAuthority('VIEW_CONFIG')")
+    @PreAuthorize("hasAuthority('VIEW_CONFIG')")
     public ResponseEntity<?> getConfigById(@PathVariable String id) {
         try {
             ConfigOutputDTO config = configService.getConfigById(id);
@@ -173,6 +172,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "404", description = "Configuration not found")
     })
     @GetMapping("/code/{configCode}")
+    @PreAuthorize("hasAuthority('VIEW_CONFIG')")
     public ResponseEntity<?> getConfigByCode(@PathVariable String configCode) {
         try {
             ConfigOutputDTO config = configService.getConfigByCode(configCode);
@@ -199,7 +199,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "409", description = "Duplicate field")
     })
     @PatchMapping("/{id}")
-    // @PreAuthorize("hasAuthority('UPDATE_CONFIG')")
+    @PreAuthorize("hasAuthority('UPDATE_CONFIG')")
     public ResponseEntity<?> updateConfig(@PathVariable String id, @RequestBody ConfigUpdateInputDTO input) {
         try {
             ConfigOutputDTO updated = configService.updateConfig(id, input);
@@ -226,7 +226,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "404", description = "Configuration not found")
     })
     @DeleteMapping("/{id}")
-    // @PreAuthorize("hasAuthority('DELETE_CONFIG')")
+    @PreAuthorize("hasAuthority('DELETE_CONFIG')")
     public ResponseEntity<?> deleteConfig(@PathVariable String id) {
         try {
             boolean deleted = configService.deleteConfig(id);
@@ -250,6 +250,7 @@ public class ConfigController {
             @ApiResponse(responseCode = "400", description = "Invalid request format")
     })
     @PostMapping("/batch")
+    @PreAuthorize("hasAuthority('VIEW_CONFIG')")
     public ResponseEntity<?> getConfigsByIds(@RequestBody IdRequest request) {
         try {
             if (request == null || request.getIds() == null) {

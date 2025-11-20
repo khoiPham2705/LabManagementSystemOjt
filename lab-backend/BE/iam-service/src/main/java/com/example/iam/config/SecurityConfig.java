@@ -14,9 +14,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.example.iam.security.CustomAccessDeniedHandler;
 import com.example.iam.security.CustomAuthenticationEntryPoint;
@@ -40,8 +37,10 @@ public class SecurityConfig {
         "/api/auth/register",
         "/api/auth/create-user",
         "/api/auth/forgot-password",
+        "/api/auth/forgot-password/**",
         "/api/auth/verify-otp",
         "/api/auth/resend-otp",
+        "/api/auth/reset-password",
         "/api/roles/**",
         "/swagger-ui/**",
         "/swagger-ui.html",
@@ -72,7 +71,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            // CORS is handled by API Gateway
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
@@ -86,27 +85,5 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         
         return http.build();
-    }
-    
-    /**
-     * Configure CORS for development environment
-     * Allows all origins with credentials for local development
-     */
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        
-        // Allow all origins for development
-        configuration.setAllowedOriginPatterns(Arrays.asList("*"));
-        configuration.setAllowedMethods(ALLOWED_METHODS);
-        configuration.setAllowedHeaders(Arrays.asList("*"));
-        configuration.setExposedHeaders(EXPOSED_HEADERS);
-        configuration.setAllowCredentials(true);
-        configuration.setMaxAge(CORS_MAX_AGE);
-        
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        
-        return source;
     }
 }

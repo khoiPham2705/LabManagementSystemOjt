@@ -1,4 +1,9 @@
 package com.labmanagement.testorder.controller;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+
+import com.labmanagement.testorder.util.GatewayUserUtil;
 
 import com.labmanagement.testorder.model.FlaggingRule;
 import com.labmanagement.testorder.dto.FlaggingRuleDTO;
@@ -14,6 +19,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 
+
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/flagging-rules")
 @Tag(name = "Flagging Rule Management API", description = "API for managing (CRUD) Test Result Flagging Rules")
@@ -35,7 +48,7 @@ public class FlaggingRuleController {
     @PostMapping
     public ResponseEntity<?> createRule(@Valid @RequestBody FlaggingRuleDTO dto) {
         try {
-            String userId = "anonymous"; 
+            String userId = GatewayUserUtil.getCurrentUserId(); 
             FlaggingRule newRule = flaggingService.createRule(dto, userId);
             return ResponseEntity.status(HttpStatus.CREATED).body(newRule);
         } catch (ResponseStatusException e) {
@@ -47,7 +60,7 @@ public class FlaggingRuleController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteRule(@PathVariable String id) {
         try {
-            String userId = "anonymous"; 
+            String userId = GatewayUserUtil.getCurrentUserId(); 
             flaggingService.deleteRule(id, userId);
             return ResponseEntity.ok(Map.of("message", "Rule deleted successfully."));
         } catch (ResponseStatusException e) {
@@ -55,3 +68,4 @@ public class FlaggingRuleController {
         }
     }
 }
+

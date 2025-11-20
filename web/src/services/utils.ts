@@ -30,7 +30,47 @@ export class CustomRequesterService extends EmittableService {
       responseType: "json",
     });
 
+    // Remove trailing slash if baseURL has one to avoid double slashes
+    if (requester.defaults.baseURL?.endsWith('/')) {
+      requester.defaults.baseURL = requester.defaults.baseURL.slice(0, -1);
+    }
+
+    // Add request interceptor to include JWT token from cookie in Authorization header
+    const getToken = () => this.getTokenFromCookie();
+    requester.interceptors.request.use(
+      (config) => {
+        // Get token from cookie
+        const token = getToken();
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+          console.log('[Auth] Token added to request:', config.url);
+        } else {
+          console.warn('[Auth] No token found in cookie for request:', config.url);
+        }
+        return config;
+      },
+      (error) => {
+        return Promise.reject(error);
+      }
+    );
+
     this.requester = requester;
+  }
+
+  private getTokenFromCookie(): string | null {
+    const name = "token=";
+    const decodedCookie = decodeURIComponent(document.cookie);
+    const ca = decodedCookie.split(';');
+    for (let i = 0; i < ca.length; i++) {
+      let c = ca[i];
+      while (c.charAt(0) === ' ') {
+        c = c.substring(1);
+      }
+      if (c.indexOf(name) === 0) {
+        return c.substring(name.length, c.length);
+      }
+    }
+    return null;
   }
 }
 

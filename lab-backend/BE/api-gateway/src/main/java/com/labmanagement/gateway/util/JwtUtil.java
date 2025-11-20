@@ -59,6 +59,19 @@ public class JwtUtil {
     }
 
     /**
+     * Extract privileges from token as comma-separated string
+     */
+    public String extractPrivileges(String token) {
+        Object privileges = extractAllClaims(token).get("privileges");
+        if (privileges instanceof java.util.List) {
+            @SuppressWarnings("unchecked")
+            java.util.List<String> privilegeList = (java.util.List<String>) privileges;
+            return String.join(",", privilegeList);
+        }
+        return "";
+    }
+
+    /**
      * Validate token (check if expired or invalid)
      */
     public boolean isTokenValid(String token) {
