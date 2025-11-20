@@ -1,5 +1,7 @@
 package com.labmanagement.instrument.service;
 
+
+import com.labmanagement.instrument.util.GatewayUserUtil;
 // import com.labmanagement.instrument.client.IamClient;
 import com.labmanagement.instrument.dto.*;
 import com.labmanagement.instrument.interfaces.*;
@@ -380,7 +382,7 @@ if (!errors.isEmpty()) {
 throw new ReagentValidationException("Validation failed", errors);
 }
 
-String userId = null;
+String userId = GatewayUserUtil.getCurrentUserId();
 // 4. Create Entity and Save
 Reagent newReagent = Reagent.builder()
 .name(data.getName())
@@ -620,3 +622,4 @@ List<Reagent> reagents = reagentRepository.findAllByIdInAndIsDeletedFalse(ids);
 return reagents.stream().map(this::toDTO).collect(Collectors.toList());
 }
 }
+

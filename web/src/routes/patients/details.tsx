@@ -34,7 +34,7 @@ type Results<T> =
     };
 
 export default function PatientDetails() {
-  const { patients } = useAppData();
+  const { patients, medical_records } = useAppData();
   const editPanel = useSlideProps();
 
   const [medicalRecords, setMedicalRecords] = useState<Results<T_MedicalRecord[]>>({
@@ -66,7 +66,7 @@ export default function PatientDetails() {
     }
 
     setMedicalRecords({ type: "loading", data: null });
-    patients.getMedicalRecordsFromPatient(code).then(handleSuccess).catch(handleError);
+    medical_records.getMedicalRecordsFromPatient(code).then(handleSuccess).catch(handleError);
 
     return () => {
       request.valid = false;

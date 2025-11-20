@@ -1,4 +1,9 @@
 package com.labmanagement.testorder.controller;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+
+import com.labmanagement.testorder.util.GatewayUserUtil;
 
 import com.labmanagement.testorder.service.TestResultService;
 import com.labmanagement.testorder.dto.RawResultInputDTO;
@@ -30,6 +35,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/test-results") 
 @Tag(name = "Test Results", description = "Internal endpoint for automated test result ingestion and processing.")
@@ -80,7 +93,7 @@ public class TestResultController {
     @GetMapping("/{id}")
     public ResponseEntity<?> getDetailedOrder(@PathVariable String id) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             TestResultOutputDTO detail = testResultService.getTestResultById(id, userId);
             return ResponseEntity.ok(Map.of("data", detail));
         } catch (ResponseStatusException e) {
@@ -174,3 +187,4 @@ public class TestResultController {
 
     
 }
+

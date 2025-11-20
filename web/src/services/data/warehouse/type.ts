@@ -44,8 +44,17 @@ export type T_ConfigProps = {
   value: string;
 };
 
+export type T_InstrumentProps = {
+  name: string;
+  status: string;
+  reagentIds: string;
+  configurations: string;
+};
+
 export interface I_WarehouseService extends StatusableService {
   getAllInstruments(): Promise<T_Instrument[]>;
+  createInstrument(props: T_InstrumentProps): Promise<{ message: string }>;
+  editInstrument(props: T_InstrumentProps): Promise<{ message: string }>;
 
   getAllConfigs(): Promise<T_InstrumentConfig[]>;
   createConfig(props: T_ConfigProps): Promise<T_InstrumentConfig>;

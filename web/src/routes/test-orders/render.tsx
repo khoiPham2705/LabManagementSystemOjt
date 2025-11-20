@@ -1,17 +1,22 @@
+import { useNavigate } from "react-router";
+
+import { TestOrderStatusBadge } from "@components/custom/status-badge";
 import { MyTable } from "@components/shared/tables";
+import { Button } from "@components/shared/buttons";
+import { SearchInput } from "@components/custom";
 
 import { useQuery } from "@hooks/use-query";
 
 import type { T_TestOrderDetails } from "@services/data/test-orders/type";
 
+import { filterByQueryDeep } from "@utils/filters";
+import { AppHeader } from "@utils/header";
 import { useRouteData } from "@utils/routes";
 import { format } from "@utils/date";
-import { filterByQueryDeep } from "@utils/filters";
-import { SearchInput } from "@components/custom";
-import { Button } from "@components/shared/buttons";
 
 export default function ListRender() {
   const data = useRouteData<T_TestOrderDetails[]>();
+  const navigate = useNavigate();
 
   const arr = data.data ?? [];
 
@@ -34,6 +39,12 @@ export default function ListRender() {
 
   return (
     <div className="content-wrapper p-4">
+      <AppHeader
+        title={`Test Orders (${arr.length} orders)`}
+        description="System test orders"
+        icon="experiment"
+      />
+
       <div className="pr-4 my-2 flex aictr gap-16 spbtw">
         <div className="max-w-90 w-5/10">
           <SearchInput onSubmit={reload} onValue={setQuery} />
@@ -52,9 +63,9 @@ export default function ListRender() {
             Refresh
           </Button>
 
-          {/* <Button className="btn-primary" icon="add">
+          <Button className="btn-primary" icon="add">
             New Test Order
-          </Button> */}
+          </Button>
         </div>
       </div>
 
@@ -90,19 +101,19 @@ export default function ListRender() {
               ),
               width: "auto",
             },
-
+            {
+              header: "Results",
+              width: "w-12",
+              className: "tactr",
+              render(item) {
+                return item.testResultIds.length;
+              },
+            },
             {
               header: "Status",
               className: "tactr",
               render: (item) => {
-                const statusColors: Record<string, string> = {
-                  Completed: "badge-success",
-                  Pending: "badge-warning",
-                  Reviewed: "badge-info",
-                };
-
-                const color = statusColors[item.status] ?? "badge-neutral";
-                return <span className={`badge w-9/10 ${color}`}>{item.status}</span>;
+                return <TestOrderStatusBadge status={item.status} />;
               },
               width: "w-35",
             },
@@ -128,7 +139,10 @@ export default function ListRender() {
             },
           ]}
           headerClassName="p-4 gap-4 bg-base-content/10 backdrop-blur-xl"
-          rowProps={() => ({ className: "p-4 gap-4 select-text" })}
+          rowProps={(item) => ({
+            className: "p-4 gap-4 select-text",
+            onDoubleClick: () => navigate("/test_orders/" + item.id),
+          })}
         />
       </div>
     </div>

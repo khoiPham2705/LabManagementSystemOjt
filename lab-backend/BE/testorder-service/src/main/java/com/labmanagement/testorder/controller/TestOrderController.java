@@ -1,4 +1,7 @@
 package com.labmanagement.testorder.controller;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 
 import com.labmanagement.testorder.service.TestOrderService;
 import com.labmanagement.testorder.dto.CommentCreateDTO;
@@ -10,6 +13,7 @@ import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.model.TestOrder;
 import com.labmanagement.testorder.dto.HL7ReviewDTO;
+import com.labmanagement.testorder.util.GatewayUserUtil;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -34,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -53,6 +58,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/test-orders")
 public class TestOrderController {
@@ -71,9 +84,10 @@ public class TestOrderController {
             @ApiResponse(responseCode = "500", description = "Internal error or communication failure")
     })
     @PostMapping
+    @PreAuthorize("hasAuthority('CREATE_TEST_ORDER')")
     public ResponseEntity<?> createTestOrder(@Valid @RequestBody TestOrderInputDTO dto) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             TestOrderOutputDTO savedDTO = testOrderService.createTestOrder(dto, userId);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
@@ -97,6 +111,7 @@ public class TestOrderController {
     // GET ALL
     @Operation(summary = "Get all test orders with search, filter, sort, and pagination")
     @GetMapping
+    @PreAuthorize("hasAuthority('VIEW_TEST_ORDER')")
     public ResponseEntity<?> getAllOrders(
             @RequestParam(required = false) @Schema(description = "Keyword to search (matches Order Code, Patient Name)") String search,
             @RequestParam(required = false, defaultValue = "createdAt") @Schema(description = "Field to sort by", allowableValues = {
@@ -108,7 +123,7 @@ public class TestOrderController {
             @RequestParam(defaultValue = "1") @Schema(description = "Page number (starts from 1)") int page,
             @RequestParam(defaultValue = "10") @Schema(description = "Number of records per page") int limit) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             Page<TestOrderOutputDTO> records = testOrderService.getAllTestOrder(
                     search, sortBy, sortOrder, startDate, endDate, page, limit, userId);
 
@@ -132,9 +147,10 @@ public class TestOrderController {
     // GET DETAIL
     @Operation(summary = "View detailed patient's test order by ID ")
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('VIEW_TEST_ORDER')")
     public ResponseEntity<?> getDetailedOrder(@PathVariable String id) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             TestOrderOutputDTO detail = testOrderService.getDetailedTestOrder(id, userId);
 
             return ResponseEntity.ok(detail);
@@ -154,12 +170,13 @@ public class TestOrderController {
             @ApiResponse(responseCode = "404", description = "Test order not found")
     })
     @PatchMapping("/{id}")
+    @PreAuthorize("hasAuthority('UPDATE_TEST_ORDER')")
     public ResponseEntity<?> modifyTestOrder(
             @PathVariable String id,
             @Valid @RequestBody TestOrderUpdateDTO dto) {
 
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
 
             TestOrderOutputDTO updatedDTO = testOrderService.modifyTestOrder(id, dto, userId);
 
@@ -185,9 +202,10 @@ public class TestOrderController {
             @ApiResponse(responseCode = "409", description = "Test order already deleted")
     })
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('DELETE_TEST_ORDER')")
     public ResponseEntity<Map<String, Object>> deleteTestOrder(@PathVariable String id) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
 
             testOrderService.deleteTestOrder(id, userId);
 
@@ -213,9 +231,10 @@ public class TestOrderController {
             @ApiResponse(responseCode = "409", description = "Order not in 'Completed' status.")
     })
     @PatchMapping("/{id}/review-hl7")
+    @PreAuthorize("hasAuthority('UPDATE_TEST_ORDER')")
     public ResponseEntity<?> reviewTestOrderWithHl7(@PathVariable String id, @Valid @RequestBody HL7ReviewDTO dto) {
         try {
-            String userId = "anonymous"; 
+            String userId = GatewayUserUtil.getCurrentUserId(); 
 
             TestOrderOutputDTO updatedDTO = testOrderService.reviewOrderWithHl7(id, dto.getRawPayload(), userId, "Reviewed");
 
@@ -244,9 +263,10 @@ public class TestOrderController {
     }
 
     @Operation(summary = "Download Excel export (Synchronous)", tags = "Reporting")
-    @GetMapping("/export-excel") 
+    @GetMapping("/export-excel") // 💡 ĐÃ ĐỔI THÀNH GET
+    @PreAuthorize("hasAuthority('VIEW_TEST_ORDER')")
     public ResponseEntity<Resource> startExcelExport() {
-        String userId = "anonymous";
+        String userId = GatewayUserUtil.getCurrentUserId();
         try {
             Map<String, Object> result = testOrderService.downloadExcelReport(userId);
             
@@ -268,6 +288,7 @@ public class TestOrderController {
     @Operation(summary = "Download PDF report (Synchronous)", tags = "Reporting")
     @GetMapping("/{id}/print-pdf") 
     public ResponseEntity<Resource> startPdfPrint(@PathVariable String id) {
+        String userId = GatewayUserUtil.getCurrentUserId();
         try {
             Map<String, Object> result = testOrderService.generatePdfReportForDownload(id);
             
@@ -275,7 +296,7 @@ public class TestOrderController {
             byte[] data = (byte[]) result.get("data");
             ByteArrayResource resource = new ByteArrayResource(data);
 
-
+            // Trả về file PDF trực tiếp
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                     .contentType(MediaType.APPLICATION_PDF)
@@ -381,7 +402,7 @@ public class TestOrderController {
             @Valid @RequestBody CommentCreateDTO dto) {
         
         try {
-            String userId = "anonymous"; 
+            String userId = GatewayUserUtil.getCurrentUserId(); 
             TestOrderOutputDTO updatedOrder = testOrderService.addComment(orderId, dto, userId);
             
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
@@ -401,13 +422,14 @@ public class TestOrderController {
             @ApiResponse(responseCode = "404", description = "Test order or Comment not found")
     })
     @PatchMapping("/{orderId}/comments/{commentId}")
+    @PreAuthorize("hasAuthority('UPDATE_TEST_ORDER')")
     public ResponseEntity<?> modifyComment(
             @PathVariable String orderId,
             @PathVariable String commentId,
             @Valid @RequestBody CommentUpdateDTO dto) {
         
         try {
-            String userId = "anonymous"; 
+            String userId = GatewayUserUtil.getCurrentUserId(); 
             TestOrderOutputDTO updatedOrder = testOrderService.modifyComment(orderId, commentId, dto, userId);
             
             return ResponseEntity.ok(Map.of(
@@ -426,12 +448,13 @@ public class TestOrderController {
             @ApiResponse(responseCode = "404", description = "Test order or Comment not found")
     })
     @DeleteMapping("/{orderId}/comments/{commentId}")
+    @PreAuthorize("hasAuthority('UPDATE_TEST_ORDER')")
     public ResponseEntity<?> deleteComment(
             @PathVariable String orderId,
             @PathVariable String commentId) {
         
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             testOrderService.deleteComment(orderId, commentId, userId);
             
             return ResponseEntity.ok(Map.of(

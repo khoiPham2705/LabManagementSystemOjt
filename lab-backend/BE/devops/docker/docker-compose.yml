@@ -234,26 +234,26 @@ services:
       - "LS_JAVA_OPTS=-Xms256m -Xmx256m"
 
   # Monitoring Service - REST API để frontend lấy logs
-  # monitoring-service:
-  #   build:
-  #     context: ../../monitoring-service
-  #     dockerfile: Dockerfile
-  #     args:
-  #       JAR_FILE: monitoring-0.0.1-SNAPSHOT.jar
-  #   container_name: monitoring-service
-  #   restart: on-failure
-  #   ports:
-  #     - "8086:8086"
-  #   environment:
-  #     # Elasticsearch connection
-  #     ELASTICSEARCH_HOST: elasticsearch
-  #     ELASTICSEARCH_PORT: 9200
-  #     # Register with Eureka
-  #     EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-  #     SPRING_APPLICATION_NAME: monitoring-service
-  #     SERVER_PORT: 8086
-  #   depends_on:
-  #     - eureka-server
-  #     - elasticsearch
-  #   networks:
-  #     - lab-net
+  monitoring-service:
+    build:
+      context: ../../monitoring-service
+      dockerfile: Dockerfile
+      args:
+        JAR_FILE: monitoring-0.0.1-SNAPSHOT.jar
+    container_name: monitoring-service
+    restart: on-failure
+    ports:
+      - "8086:8086"
+    environment:
+      # Elasticsearch connection
+      ELASTICSEARCH_HOST: elasticsearch
+      ELASTICSEARCH_PORT: 9200
+      # Register with Eureka
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_APPLICATION_NAME: monitoring-service
+      SERVER_PORT: 8086
+    depends_on:
+      - eureka-server
+      - elasticsearch
+    networks:
+      - lab-net
