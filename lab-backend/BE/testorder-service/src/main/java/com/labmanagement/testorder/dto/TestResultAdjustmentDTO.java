@@ -15,5 +15,5 @@ public class TestResultAdjustmentDTO {
     private String resultId; 
     
     private String newValue; 
-    private String newInterpretation; 
+    private String newFlag; 
 }
