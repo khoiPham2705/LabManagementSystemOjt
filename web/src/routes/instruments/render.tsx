@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { format as fm } from "@utils/date";
 
-import { StatusBadge } from "@components/custom/status-badge";
+import { InstrumentStatusBadge } from "@components/custom/status-badge";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 import { SearchInput } from "@components/custom";
@@ -17,6 +17,8 @@ import type { T_InstrumentConfig, T_Instrument } from "@services/data/warehouse/
 
 import CreateConfigPanel from "./panels/create-config";
 import EditConfigPanel from "./panels/edit-config";
+import CreateInstrumentsPanel from "./panels/create-instrument";
+import EditInstrumentsPanel from "./panels/edit-instrument";
 
 const parseNull = (s: string | null) => (s && s !== "null" ? s : "System");
 
@@ -33,6 +35,21 @@ export function InstrumentsRender() {
 
   const { query, setQuery, delaying, debouncedQuery } = useQuery(300);
 
+  const editPanel = useSlideProps();
+  const createPanel = useSlideProps();
+
+  const [current, setCurrent] = useState<T_Instrument | null>(null);
+
+  useEffect(() => {
+    if (!current) return;
+    editPanel.open();
+  }, [current]);
+
+  useEffect(() => {
+    if (editPanel.rendering) return;
+    setCurrent(null);
+  }, [editPanel.rendering]);
+
   const reload = () => data.loadData(true);
 
   const searching = delaying && query.length > 0;
@@ -45,115 +62,127 @@ export function InstrumentsRender() {
   );
 
   return (
-    <div className="content-wrapper m-4">
-      <div className="pr-4 my-2 flex aictr gap-16 spbtw">
-        <div className="max-w-90 w-5/10">
-          <SearchInput onSubmit={reload} onValue={setQuery} />
+    <>
+      <div className="content-wrapper m-4">
+        <div className="pr-4 my-2 flex aictr gap-16 spbtw">
+          <div className="max-w-90 w-5/10">
+            <SearchInput onSubmit={reload} onValue={setQuery} />
+          </div>
+
+          <div
+            className="p-2 flex aictr gap-4 text-sm"
+            style={{ opacity: showLoading ? 1 : 0 }}
+          >
+            <span className="loading loading-sm"></span>
+            Syncing data with server . . .
+          </div>
+
+          <div className="flex gap-2 *:py-3">
+            <Button loading={showLoading} icon="refresh" onClick={reload}>
+              Refresh
+            </Button>
+
+            <Button className="btn-primary" icon="add" onClick={createPanel.open}>
+              Create Instruments
+            </Button>
+          </div>
         </div>
 
-        <div
-          className="p-2 flex aictr gap-4 text-sm"
-          style={{ opacity: showLoading ? 1 : 0 }}
-        >
-          <span className="loading loading-sm"></span>
-          Syncing data with server . . .
-        </div>
-
-        <div className="flex gap-2 *:py-3">
-          <Button loading={showLoading} icon="refresh" onClick={reload}>
-            Refresh
-          </Button>
-
-          <Button className="btn-primary" icon="add">
-            Create Instruments
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex-1">
-        <MyTable
-          renderArr={renderArr}
-          columns={[
-            {
-              header: "Status",
-              render(item) {
-                return (
-                  <>
-                    {item.instrumentCode}
-                    <StatusBadge status={item.status} />
-                  </>
-                );
+        <div className="flex-1">
+          <MyTable
+            renderArr={renderArr}
+            columns={[
+              {
+                header: "Status",
+                render(item) {
+                  return (
+                    <>
+                      {item.instrumentCode}
+                      <InstrumentStatusBadge status={item.status} />
+                    </>
+                  );
+                },
+                width: "w-42",
+                className: "tactr px-2 gap-2",
               },
-              width: "w-42",
-              className: "tactr px-2 gap-2",
-            },
-            {
-              header: "Instrument Name",
-              render: (item) => {
-                const actionBy = parseNull(item.createdBy);
-                return (
-                  <div>
-                    <sub className="text-base-content/65">ID: {item.id}</sub>
-                    <div className="font-bold">{item.name}</div>
-                    {!actionBy || <div>Created by: {actionBy}</div>}
-                  </div>
-                );
-              },
-              width: "auto",
-              className: "max-w-120 pl-4",
-            },
-            {
-              width: "w-32",
-              render: (item) => <div>{item.reagents.length}</div>,
-              header: "Reagents",
-              className: "tactr",
-            },
-            {
-              width: "w-32",
-              render: (item) => <ConfigurationsOverview list={item.configurations} />,
-              header: "Configs",
-              className: "tactr",
-            },
-            {
-              header: (
-                <div>
-                  {"Last modified "}
-                  <span className="text-base-content/65 text-xs">(mm/dd/yy)</span>
-                </div>
-              ),
-              render(item) {
-                const actionBy = parseNull(item.lastModeChange.user);
-
-                return (
-                  <div>
+              {
+                header: "Instrument Name",
+                render: (item) => {
+                  const actionBy = parseNull(item.createdBy);
+                  return (
                     <div>
-                      {actionBy}
-                      {" @ "} {format(item.lastModeChange.time, "MM/dd/yyyy - hh:mm:ss")}
+                      <sub className="text-base-content/65">ID: {item.id}</sub>
+                      <div className="font-bold">{item.name}</div>
+                      {!actionBy || <div>Created by: {actionBy}</div>}
                     </div>
-                    <div>Reason: {item.lastModeChange.reason}</div>
-                  </div>
-                );
+                  );
+                },
+                width: "auto",
+                className: "max-w-120 pl-4",
               },
-              width: "auto",
-            },
-          ]}
-          rowProps={() => ({
-            className: "py-4 aictr gap-4 min-h-20 select-text",
-          })}
-          headerClassName="bg-base-content/10 backdrop-blur-xl gap-4 py-4"
-        />
+              {
+                width: "w-32",
+                render: (item) => <OverviewHover list={item.reagents as any} />,
+                header: "Reagents",
+                className: "tactr",
+              },
+              {
+                width: "w-32",
+                render: (item) => <OverviewHover list={item.configurations} />,
+                header: "Configs",
+                className: "tactr",
+              },
+              {
+                header: (
+                  <div>
+                    {"Last modified "}
+                    <span className="text-base-content/65 text-xs">(mm/dd/yy)</span>
+                  </div>
+                ),
+                render(item) {
+                  const actionBy = parseNull(item.lastModeChange.user);
+
+                  return (
+                    <div>
+                      <div>
+                        {actionBy}
+                        {" @ "}{" "}
+                        {format(item.lastModeChange.time, "MM/dd/yyyy - hh:mm:ss")}
+                      </div>
+                      <div>Reason: {item.lastModeChange.reason}</div>
+                    </div>
+                  );
+                },
+                width: "auto",
+              },
+            ]}
+            rowProps={(item) => ({
+              className: "py-4 aictr gap-4 min-h-20 select-text",
+              onDoubleClick: () => setCurrent(item),
+            })}
+            headerClassName="bg-base-content/10 backdrop-blur-xl gap-4 py-4"
+          />
+        </div>
+
+        <div className="flex aictr jcctr gap-8 text-sm">
+          <div>
+            Showing {renderArr.length} out of {arr.length} entries
+          </div>
+          |
+          <div className="text-base-content/65">
+            Last fetched at {format(data.timestamp, "MM/dd/yyyy - hh:mm:ss")}
+          </div>
+        </div>
       </div>
 
-      <div className="flex aictr jcctr gap-8 text-sm">
-        <div>
-          Showing {renderArr.length} out of {arr.length} entries
-        </div>
-        |
-        <div className="text-base-content/65">
-          Last fetched at {format(data.timestamp, "MM/dd/yyyy - hh:mm:ss")}
-        </div>
-      </div>
-    </div>
+      <SlidePanelWrapper controller={createPanel}>
+        <CreateInstrumentsPanel />
+      </SlidePanelWrapper>
+
+      <SlidePanelWrapper controller={editPanel}>
+        <EditInstrumentsPanel values={current} />
+      </SlidePanelWrapper>
+    </>
   );
 }
 
@@ -168,9 +197,14 @@ export function ConfigsRender() {
   const [current, setCurrent] = useState<T_InstrumentConfig | null>(null);
 
   useEffect(() => {
-    if (!current) return editSlideController.close();
+    if (!current) return;
     editSlideController.open();
   }, [current]);
+
+  useEffect(() => {
+    if (editSlideController.rendering) return;
+    setCurrent(null);
+  }, [editSlideController.rendering]);
 
   const reload = () => data.loadData(true);
 
@@ -309,7 +343,9 @@ export function ConfigsRender() {
   );
 }
 
-function ConfigurationsOverview(props: { list: T_InstrumentConfig[] }) {
+function OverviewHover(props: {
+  list: { name: string; value: string; description: string }[];
+}) {
   return (
     <div className="dropdown dropdown-hover dropdown-end dropdown-left">
       <label tabIndex={0} className="btn btn-ghost m-1">

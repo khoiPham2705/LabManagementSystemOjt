@@ -9,7 +9,7 @@ export { compareAsc, isValid, formatDistanceStrict } from "date-fns";
 
 export function calculateAge(dob: string) {
   if (!dob) {
-    return null;
+    return 0;
   }
 
   const diffMs = Date.now() - new Date(dob).getTime();

@@ -1,4 +1,5 @@
 export type T_PatientDetails = {
+  patientId: string;
   patientCode: string;
   fullName: string;
   dateOfBirth: string;
@@ -45,14 +46,9 @@ export type T_MedicalRecordProp = {
 };
 
 export interface I_PatientService {
-  getPatient(id: string): Promise<T_PatientDetails>;
+  getPatientFromId(id: string): Promise<T_PatientDetails>;
+  getPatientFromId(code: string): Promise<T_PatientDetails>;
   getAllPatients(): Promise<T_PatientDetails[]>;
-
-  getMedicalRecords(): Promise<T_MedicalRecord[]>;
-  getMedicalRecordsFromPatient(code: string): Promise<T_MedicalRecord[]>;
-
-  createMedicalRecord(props: T_MedicalRecordProp): Promise<T_GenericRes>;
-  editMedicalRecord(id: string, props: T_MedicalRecordProp): Promise<T_GenericRes>;
 
   createPatient(props: T_PatientProps): Promise<T_GenericRes>;
   editPatient(id: string, props: T_PatientProps): Promise<T_GenericRes>;

@@ -46,6 +46,12 @@ public class JwtService {
             claims.put("sub", userId);
         }
         
+        // Add email to token
+        String email = user.getEmail();
+        if (email != null) {
+            claims.put("email", email);
+        }
+        
         // Add role and privileges to token
         String roleId = user.getRoleId();
         if (roleId != null) {

@@ -23,7 +23,7 @@ function PatientDetailsRoute() {
 
   async function loader(params: T_CompLoader) {
     const { id = "" } = params.params as any;
-    return patients.getPatient(id);
+    return patients.getPatientFromId(id);
   }
 
   return (
