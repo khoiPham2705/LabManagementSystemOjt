@@ -9,10 +9,9 @@ import com.labmanagement.testorder.repository.RawResultQueueRepository;
 import com.labmanagement.testorder.dto.TestResultInputDTO;
 import com.labmanagement.testorder.dto.TestResultOutputDTO;
 import com.labmanagement.testorder.dto.RawResultInputDTO;
+import com.labmanagement.testorder.dto.ReagentDetailDTO;
 import com.labmanagement.testorder.dto.ReagentUsageDTO;
-
-
-
+import com.labmanagement.testorder.dto.InstrumentResponseDTO;
 
 // Kafka/Event Imports
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,10 +21,6 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-
-
-
-
 
 import java.util.Date;
 import java.util.List;
@@ -40,8 +35,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.Objects;
 import java.util.Collections;
-import java.util.Arrays; 
-
+import java.util.Arrays;
 
 @Service
 public class TestResultService {
@@ -53,26 +47,25 @@ public class TestResultService {
     private final AuditService auditService;
     private final PatientServiceClient patientServiceClient;
     private final KafkaTemplate<String, String> kafkaTemplate;
-    private final FlaggingService flaggingService; 
+    private final FlaggingService flaggingService;
     private final Hl7ParserService hl7ParserService;
-    
-
+    private final InstrumentServiceClient instrumentClient;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    
+
     // Constants
     private static final String MR_UPDATE_TOPIC = "MEDICAL_RECORD_UPDATE_TOPIC";
-    
 
     // Constructor Injection for all dependencies
     public TestResultService(TestResultRepository testResultRepository,
-                             TestOrderRepository testOrderRepository,
-                             RawResultQueueRepository rawResultQueueRepository,
-                             AuditService auditService,
-                             PatientServiceClient patientServiceClient,
-                             KafkaTemplate<String, String> kafkaTemplate,
-                             FlaggingService flaggingService,
-                             Hl7ParserService hl7ParserService) {
+            TestOrderRepository testOrderRepository,
+            RawResultQueueRepository rawResultQueueRepository,
+            AuditService auditService,
+            PatientServiceClient patientServiceClient,
+            KafkaTemplate<String, String> kafkaTemplate,
+            FlaggingService flaggingService,
+            Hl7ParserService hl7ParserService,
+            InstrumentServiceClient instrumentClient) {
         this.testResultRepository = testResultRepository;
         this.testOrderRepository = testOrderRepository;
         this.rawResultQueueRepository = rawResultQueueRepository;
@@ -81,60 +74,56 @@ public class TestResultService {
         this.kafkaTemplate = kafkaTemplate;
         this.flaggingService = flaggingService;
         this.hl7ParserService = hl7ParserService;
+        this.instrumentClient = instrumentClient;
     }
 
-   
-    
     public void saveRawResultToQueueAndProcess(RawResultInputDTO dto, String userId) throws Exception {
-        
+
         String orderCode;
         try {
-           orderCode = hl7ParserService.extractOrderCode(dto.getRawPayload());
+            orderCode = hl7ParserService.extractOrderCode(dto.getRawPayload());
         } catch (Exception e) {
-             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Failed to parse Order Code (OBR-2) from HL7: " + e.getMessage(), e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Failed to parse Order Code (OBR-2) from HL7: " + e.getMessage(), e);
         }
 
         if (!testOrderRepository.existsByOrderCodeAndIsDeletedFalse(orderCode)) {
-             throw new ResponseStatusException(HttpStatus.NOT_FOUND, 
-                 "Order " + orderCode + " (from HL7) not found. Cannot queue result.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Order " + orderCode + " (from HL7) not found. Cannot queue result.");
         }
-        
-    
+
         RawResultQueue rawMessage = new RawResultQueue();
         rawMessage.setOrderCode(orderCode);
         rawMessage.setRawPayload(dto.getRawPayload());
         rawMessage.setStatus("PROCESSING");
         rawMessage.setReceivedAt(new Date());
         rawResultQueueRepository.save(rawMessage);
-        
-   
+
         try {
-         
+
             List<TestResultInputDTO> dtos = hl7ParserService.parseRawHl7Message(rawMessage);
-            
-           
+
             for (TestResultInputDTO resultDto : dtos) {
                 processAndSaveResult(resultDto, userId);
             }
-            
-           
+
             rawMessage.setStatus("PROCESSED");
             rawMessage.setProcessedAttemptAt(new Date());
-            
+
         } catch (Exception e) {
-   
+
             rawMessage.setStatus("QUARANTINED");
             rawMessage.setErrorMessage(e.getMessage());
             rawMessage.setProcessedAttemptAt(new Date());
             System.err.println("Failed to process message " + rawMessage.getId() + ": " + e.getMessage());
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to parse or process HL7 data: " + e.getMessage(), e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Failed to parse or process HL7 data: " + e.getMessage(), e);
         } finally {
             rawResultQueueRepository.save(rawMessage);
         }
     }
 
-
-    @PostConstruct 
+    @PostConstruct
     public void processQueuedMessages() {
         List<String> statusesToProcess = List.of("PENDING", "FAILED");
         List<RawResultQueue> messagesToProcess = rawResultQueueRepository.findByStatusIn(statusesToProcess);
@@ -144,16 +133,15 @@ public class TestResultService {
         for (RawResultQueue rawMessage : messagesToProcess) {
             try {
                 List<TestResultInputDTO> dtos = hl7ParserService.parseRawHl7Message(rawMessage);
-                
-  
+
                 for (TestResultInputDTO dto : dtos) {
-                    processAndSaveResult(dto, "SYSTEM_RECOVERY"); 
+                    processAndSaveResult(dto, "SYSTEM_RECOVERY");
                 }
 
                 rawMessage.setStatus("PROCESSED");
                 rawMessage.setErrorMessage(null);
             } catch (Exception e) {
-         
+
                 rawMessage.setStatus("QUARANTINED");
                 rawMessage.setErrorMessage(e.getMessage());
                 System.err.println("Failed to process message " + rawMessage.getId() + ": " + e.getMessage());
@@ -163,13 +151,12 @@ public class TestResultService {
             }
         }
     }
-    
- 
-    
+
     public TestResultOutputDTO processAndSaveResult(TestResultInputDTO dto, String userId) {
 
         TestOrder order = testOrderRepository.findByOrderCodeAndIsDeletedFalse(dto.getOrderCode())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Associated Test Order not found."));
+                .orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Associated Test Order not found."));
 
         List<String> requiredTestTypes = order.getTestTypes();
         if (requiredTestTypes == null || !requiredTestTypes.contains(dto.getTestType())) {
@@ -179,52 +166,46 @@ public class TestResultService {
                             dto.getTestType(), dto.getOrderCode()));
         }
 
-  
         TestResult savedResult = saveNewResult(dto, userId, order);
 
- 
         if (order.getTestResultIds() == null) {
             order.setTestResultIds(new ArrayList<>());
         }
-        order.getTestResultIds().add(savedResult.getId()); 
+        order.getTestResultIds().add(savedResult.getId());
 
         if (order.getStatus().equals("Pending")) {
             order.setStatus("Processing");
         }
         testOrderRepository.save(order);
- 
+
         checkOrderCompletion(order, userId, savedResult.getCreatedAt());
- 
+
         publishMedicalRecordUpdateEvent(order.getMedicalRecordCode(), savedResult.getId());
-        
+
         return mapToOutputDTO(savedResult);
     }
-    
-    
-    
+
     public List<TestResultOutputDTO> getResultsByIds(List<String> ids) {
         if (ids == null || ids.isEmpty()) {
             return Collections.emptyList();
         }
         List<TestResult> results = testResultRepository.findAllById(ids);
-        
+
         return results.stream()
-                .filter(result -> !result.getIsDeleted()) 
-                .map(this::mapToOutputDTO) 
+                .filter(result -> !result.getIsDeleted())
+                .map(this::mapToOutputDTO)
                 .collect(Collectors.toList());
     }
 
     public TestResultOutputDTO getTestResultById(String id, String userId) {
         TestResult result = testResultRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, 
-                            "TestResult not found with ID: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "TestResult not found with ID: " + id));
 
-    
         if (result.getIsDeleted()) {
-             throw new ResponseStatusException(HttpStatus.NOT_FOUND, 
-                            "TestResult not found with ID: " + id);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "TestResult not found with ID: " + id);
         }
-        
 
         return mapToOutputDTO(result);
     }
@@ -232,7 +213,7 @@ public class TestResultService {
     // =========================================================================
     // HELPER FUNCTIONS
     // =========================================================================
-    
+
     public String generateNextResultCode() {
         Optional<TestResult> latest = testResultRepository.findTopByOrderByResultCodeDesc();
         String prefix = "RES-";
@@ -242,26 +223,27 @@ public class TestResultService {
                 String latestCode = latest.get().getResultCode();
                 String numberPart = latestCode.replace(prefix, "");
                 nextNumber = Integer.parseInt(numberPart) + 1;
-            } catch (NumberFormatException ignored) { }
+            } catch (NumberFormatException ignored) {
+            }
         }
-        return String.format("%s%04d", prefix, nextNumber); 
+        return String.format("%s%04d", prefix, nextNumber);
     }
 
-    
     public TestResultOutputDTO mapToOutputDTO(TestResult result) {
-        
+
         List<ReagentUsageDTO> reagentDtos = Collections.emptyList();
         if (result.getReagentsUsed() != null) {
             reagentDtos = result.getReagentsUsed().stream()
-                .map(entity -> {
-                    ReagentUsageDTO dto = new ReagentUsageDTO();
-                    dto.setReagentName(entity.getReagentName());
-                    dto.setReagentLot(entity.getReagentLot());
-                    dto.setQuantityUsed(entity.getQuantityUsed());
-                    dto.setUnitOfMeasure(entity.getUnitOfMeasure());
-                    return dto;
-                })
-                .collect(Collectors.toList());
+                    .map(entity -> {
+                        ReagentUsageDTO dto = new ReagentUsageDTO();
+                        dto.setReagentId(entity.getReagentId());
+                        dto.setReagentName(entity.getReagentName());
+                        dto.setReagentLot(entity.getReagentLot());
+                        dto.setQuantityUsed(entity.getQuantityUsed());
+                        dto.setUnitOfMeasure(entity.getUnitOfMeasure());
+                        return dto;
+                    })
+                    .collect(Collectors.toList());
         }
 
         return TestResultOutputDTO.builder()
@@ -273,93 +255,128 @@ public class TestResultService {
                 .referenceRange(result.getReferenceRange())
                 .interpretation(result.getInterpretation())
                 .instrumentUsed(result.getInstrumentUsed())
-                .reagentsUsed(reagentDtos) 
+                .reagentsUsed(reagentDtos)
                 .createdBy(result.getCreatedBy())
                 .createdAt(result.getCreatedAt())
                 .build();
     }
-    
-
-    
 
     private void checkOrderCompletion(TestOrder order, String lastResultUserId, Date lastResultDate) {
-    int requiredCount = order.getTestTypes().size();
-    int savedResultCount = order.getTestResultIds() != null ? order.getTestResultIds().size() : 0;
+        int requiredCount = order.getTestTypes().size();
+        int savedResultCount = order.getTestResultIds() != null ? order.getTestResultIds().size() : 0;
 
-    if (savedResultCount >= requiredCount && order.getStatus().equals("Processing")) {
-        order.setStatus("Completed");
-        order.setRunAt(lastResultDate);     
-        
-        testOrderRepository.save(order);
-        
-        auditService.recordAccess("test-order", "SYSTEM", "complete",
-                "All results received for Order: " + order.getOrderCode());
+        if (savedResultCount >= requiredCount && order.getStatus().equals("Processing")) {
+            order.setStatus("Completed");
+            order.setRunAt(lastResultDate);
+
+            testOrderRepository.save(order);
+
+            auditService.recordAccess("test-order", "SYSTEM", "complete",
+                    "All results received for Order: " + order.getOrderCode());
+        }
     }
-}
 
     private void publishMedicalRecordUpdateEvent(String medicalRecordCode, String newResultId) {
         if (medicalRecordCode == null || medicalRecordCode.isBlank()) {
-            return; 
+            return;
         }
-        
+
         try {
             Map<String, String> eventPayload = new HashMap<>();
             eventPayload.put("medicalRecordCode", medicalRecordCode);
             eventPayload.put("newResultId", newResultId);
-            
+
             String jsonPayload = objectMapper.writeValueAsString(eventPayload);
-            
+
             kafkaTemplate.send(MR_UPDATE_TOPIC, medicalRecordCode, jsonPayload);
-            
+
         } catch (Exception e) {
-            System.err.println("CRITICAL: Failed to send Kafka message for MR update (MRCode: " + medicalRecordCode + "): " + e.getMessage());
+            System.err.println("CRITICAL: Failed to send Kafka message for MR update (MRCode: " + medicalRecordCode
+                    + "): " + e.getMessage());
         }
     }
 
-   
-    
-    
-    
-    
-    
-
-
     public TestResult saveNewResult(TestResultInputDTO dto, String userId, TestOrder order) {
         TestResult result = new TestResult();
+        
+
         result.setResultCode(generateNextResultCode());
         result.setOrderCode(dto.getOrderCode());
         result.setTestType(dto.getTestType());
         result.setValue(dto.getValue());
         result.setReferenceRange(dto.getReferenceRange());
         result.setInterpretation(dto.getInterpretation());
-        result.setInstrumentUsed(dto.getInstrumentUsed());
-
         result.setUnitOfMeasure(dto.getUnitOfMeasure());
         
-     
-        flaggingService.applyRules(result, order);
+
+        String hl7InstId = dto.getInstrumentId();     
+        String hl7InstName = dto.getInstrumentUsed(); 
+        
+        result.setInstrumentId(hl7InstId);
+        result.setInstrumentUsed(hl7InstName);
+
     
-        if (dto.getReagentsUsed() != null) {
-            List<TestResult.ReagentUsage> reagentEntities = dto.getReagentsUsed().stream()
-                .map(reagentDto -> {
-                    TestResult.ReagentUsage entity = new TestResult.ReagentUsage();
-                    entity.setReagentName(reagentDto.getReagentName());
-                    entity.setReagentLot(reagentDto.getReagentLot());
-                    entity.setQuantityUsed(reagentDto.getQuantityUsed());
-                    entity.setUnitOfMeasure(reagentDto.getUnitOfMeasure());
-                    return entity;
+        InstrumentResponseDTO instrumentInfo = null;
+
+        if (hl7InstId != null && !hl7InstId.isBlank()) {
+            instrumentInfo = instrumentClient.getInstrumentById(hl7InstId);
+        }
+
+  
+        List<TestResult.ReagentUsage> reagentList = new ArrayList<>();
+
+      
+        if (dto.getReagentsUsed() != null && !dto.getReagentsUsed().isEmpty()) {
+            reagentList = dto.getReagentsUsed().stream()
+                .map(r -> {
+                    TestResult.ReagentUsage usage = new TestResult.ReagentUsage();
+                    usage.setReagentId(r.getReagentId()); 
+                    usage.setReagentLot(r.getReagentLot());
+                    usage.setQuantityUsed(r.getQuantityUsed());
+                    usage.setUnitOfMeasure(r.getUnitOfMeasure());
+                    return usage;
                 })
                 .collect(Collectors.toList());
-            result.setReagentsUsed(reagentEntities);
+        } 
+  
+        else if (instrumentInfo != null && instrumentInfo.getReagentIds() != null) {
+            for (String rId : instrumentInfo.getReagentIds()) {
+                TestResult.ReagentUsage usage = new TestResult.ReagentUsage();
+                usage.setReagentId(rId); 
+                usage.setQuantityUsed(1.0); 
+                usage.setUnitOfMeasure("test"); 
+                
+      
+                String lotNo = "Unknown";
+                String name = "Unknown Reagent";
+                ReagentDetailDTO details = instrumentClient.getReagentById(rId);
+                if (details != null) {
+                    if (details.getLotNumber() != null) {
+                        lotNo = details.getLotNumber().getLotNumber();
+                    }
+                    if (details.getName() != null) {
+                        name = details.getName();
+                    }
+                }
+                usage.setReagentName(name);
+                usage.setReagentLot(lotNo); 
+                
+                reagentList.add(usage);
+            }
         }
+        
+        result.setReagentsUsed(reagentList);
+
+  
+        flaggingService.applyRules(result, order); 
+
 
         result.setRawPayload(dto.getRawPayload());
         result.setProcessedAt(new Date());
         result.setCreatedBy(userId);
         result.setCreatedAt(new Date());
         
-
         return testResultRepository.save(result);
     }
-   
+
 }

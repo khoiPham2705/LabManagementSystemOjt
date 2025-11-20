@@ -156,6 +156,8 @@ services:
       SPRING_APPLICATION_NAME: test-order-service
       SERVER_PORT: 5003
       SERVICES_PATIENT-SERVICE_URL: http://patient-service
+      SERVICES_WAREHOUSE_SERVICE_URL: http://warehouse-service:8083
+      SERVICES_INSTRUMENT_SERVICE_URL: http://instrument-service:8082
     depends_on:
       - eureka-server
       - kafka

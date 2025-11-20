@@ -244,18 +244,16 @@ public class TestOrderController {
     }
 
     @Operation(summary = "Download Excel export (Synchronous)", tags = "Reporting")
-    @GetMapping("/export-excel") // 💡 ĐÃ ĐỔI THÀNH GET
+    @GetMapping("/export-excel") 
     public ResponseEntity<Resource> startExcelExport() {
         String userId = "anonymous";
         try {
-            // Gọi Service lấy dữ liệu
             Map<String, Object> result = testOrderService.downloadExcelReport(userId);
             
             String filename = (String) result.get("filename");
             byte[] data = (byte[]) result.get("data");
             ByteArrayResource resource = new ByteArrayResource(data);
 
-            // Trả về file trực tiếp
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
@@ -268,18 +266,16 @@ public class TestOrderController {
     }
 
     @Operation(summary = "Download PDF report (Synchronous)", tags = "Reporting")
-    @GetMapping("/{id}/print-pdf") // 💡 ĐÃ ĐỔI THÀNH GET
+    @GetMapping("/{id}/print-pdf") 
     public ResponseEntity<Resource> startPdfPrint(@PathVariable String id) {
-        String userId = "anonymous";
         try {
-            // Gọi Service lấy dữ liệu
             Map<String, Object> result = testOrderService.generatePdfReportForDownload(id);
             
             String filename = (String) result.get("filename");
             byte[] data = (byte[]) result.get("data");
             ByteArrayResource resource = new ByteArrayResource(data);
 
-            // Trả về file trực tiếp
+
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                     .contentType(MediaType.APPLICATION_PDF)
@@ -287,7 +283,7 @@ public class TestOrderController {
                     .body(resource);
 
         } catch (ResponseStatusException e) {
-            throw e; // Để ExceptionHandler xử lý (ví dụ 404, 409)
+            throw e; 
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error generating PDF", e);
         }

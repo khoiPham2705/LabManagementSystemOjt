@@ -37,6 +37,7 @@ public class TestResult {
     private String value; 
     private String referenceRange; 
     private String interpretation; 
+    private String instrumentId;
     private String instrumentUsed;
 
     @Schema(description = "Unit of measure", example = "mmol/L")
@@ -101,8 +102,11 @@ public class TestResult {
     @NoArgsConstructor
     @Hidden
     public static class ReagentUsage {
-        @Schema(description = "Tên loại thuốc thử", example = "Diluent")
-        private String reagentName; 
+        @Schema(description = "Id thuốc thử", example = "9999999999999999")
+        private String reagentId; 
+
+        @Schema(description = "Tên thuốc thử tại thời điểm chạy máy", example = "Glucose Reagent")
+        private String reagentName;
 
         @Schema(description = "Số LOT của thuốc thử", example = "LOT-456A")
         private String reagentLot; 
@@ -200,5 +204,15 @@ public class TestResult {
     public void setUnitOfMeasure(String unitOfMeasure) {
         this.unitOfMeasure = unitOfMeasure;
     }
+
+    public String getInstrumentId() {
+        return instrumentId;
+    }
+
+    public void setInstrumentId(String instrumentId) {
+        this.instrumentId = instrumentId;
+    }
+
+    
     
 }
