@@ -1,4 +1,6 @@
-com\labmanagement\gateway\filter\AuthenticationFilter$Config.class
-com\labmanagement\gateway\util\JwtUtil.class
-com\labmanagement\gateway\filter\AuthenticationFilter.class
-com\labmanagement\gateway\GatewayApplication.class
+com/labmanagement/gateway/config/SecurityConfig.class
+com/labmanagement/gateway/filter/AuthenticationFilter$Config.class
+com/labmanagement/gateway/filter/AuthenticationFilter.class
+com/labmanagement/gateway/config/CorsConfig.class
+com/labmanagement/gateway/util/JwtUtil.class
+com/labmanagement/gateway/GatewayApplication.class

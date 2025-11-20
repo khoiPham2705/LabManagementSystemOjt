@@ -31,7 +31,7 @@ public class TestResultDetailDTO {
     private String referenceRange; 
 
     @Schema(description = "Automated or manual flag (N=Normal, H=High, L=Low)", example = "N")
-    private String interpretation; 
+    private String flag; 
 
     @Schema(description = "Instrument used for the test", example = "Sysmex XN-1000")
     private String instrumentUsed;

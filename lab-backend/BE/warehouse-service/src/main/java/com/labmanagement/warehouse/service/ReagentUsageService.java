@@ -1,5 +1,7 @@
 package com.labmanagement.warehouse.service;
 
+
+import com.labmanagement.warehouse.util.GatewayUserUtil;
 import com.labmanagement.warehouse.dto.*;
 import com.labmanagement.warehouse.client.*;
 import com.labmanagement.warehouse.interfaces.*;
@@ -46,7 +48,7 @@ private TestOrderClient testOrderClient;
 private record LatestStockInfo(Double quantity, String unitOfMeasure) {}
 
 private ReagentUsageOutputDTO toDTO(ReagentUsageHistory entity){
-String userId = null;
+String userId = GatewayUserUtil.getCurrentUserId();
 return ReagentUsageOutputDTO.builder()
    .id(entity.getId())
    .reagentLot(entity.getReagentLot())
@@ -326,3 +328,4 @@ public boolean deleteUsage(String id){
 }
 
 }
+

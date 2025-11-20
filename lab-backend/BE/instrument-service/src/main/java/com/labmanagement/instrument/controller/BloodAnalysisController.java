@@ -61,6 +61,7 @@ public class BloodAnalysisController {
 
             // Use saved DTO values for HL7 building (ensures correct orderCode and enriched names)
             String instrumentUsed = saved.getInstrumentUsed();
+            String instrumentId = saved.getInstrumentId();
             String unitOfMeasure = saved.getUnitOfMeasure();
             Double qty = saved.getQuantityUsed();
 
@@ -74,6 +75,7 @@ public class BloodAnalysisController {
                     saved.getOrderCode(),
                     saved.getTestType(),
                     saved.getValue(),
+                    instrumentId,
                     instrumentUsed != null ? instrumentUsed : saved.getInstrumentId(),
                     reagentName,
                     qty,

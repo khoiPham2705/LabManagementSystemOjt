@@ -7,9 +7,13 @@ import com.labmanagement.patient.dto.MedicalRecordSimpleDTO;
 import com.labmanagement.patient.dto.MedicalRecordUpdateDTO;
 import com.labmanagement.patient.model.MedicalRecord;
 import com.labmanagement.patient.service.MedicalRecordService;
+import com.labmanagement.patient.util.GatewayUserUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +31,13 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/medical-records")
 @Tag(name = "Medical Record API", description = "Manage medical records of patients")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class MedicalRecordController {
 
     @Autowired
@@ -39,7 +50,7 @@ public class MedicalRecordController {
             @Valid @RequestBody MedicalRecordInputDTO dto) {
 
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             MedicalRecordOutputDTO savedDTO = recordService.createRecord(dto, userId);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
@@ -60,7 +71,7 @@ public class MedicalRecordController {
 
     // GET ALL (filter + sort + search)
     @Operation(summary = "Get all medical records with search, filter, sort, and pagination")
-    @GetMapping
+    @GetMapping(value = {"", "/"})
     public ResponseEntity<?> getAllRecords(
             @RequestParam(required = false) @Schema(description = "Keyword to search (matches diagnosis or clinicalNotes)") String search,
 
@@ -78,7 +89,7 @@ public class MedicalRecordController {
 
             @RequestParam(defaultValue = "10") @Schema(description = "Number of records per page") int limit) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             Page<MedicalRecordOutputDTO> records = recordService.getAllRecords(
                     search, sortBy, sortOrder, startDate, endDate, page, limit, userId);
 
@@ -98,9 +109,9 @@ public class MedicalRecordController {
     // GET BY ID
     @Operation(summary = "Get detailed medical record by ID")
     @GetMapping("/{id}/detail")
-    public ResponseEntity<?> getDetailedRecord(@PathVariable String id) {
+    public ResponseEntity<?> getRecordDetail(@PathVariable String id) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             MedicalRecordDetailDTO detail = recordService.getDetailedRecord(id, userId);
             return ResponseEntity.ok(detail);
         } catch (ResponseStatusException e) {
@@ -151,7 +162,7 @@ public class MedicalRecordController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteRecord(@PathVariable String id) {
         try {
-            String userId = "anonymous";
+            String userId = GatewayUserUtil.getCurrentUserId();
             recordService.deleteRecord(id, userId);
 
             Map<String, Object> response = Map.of(

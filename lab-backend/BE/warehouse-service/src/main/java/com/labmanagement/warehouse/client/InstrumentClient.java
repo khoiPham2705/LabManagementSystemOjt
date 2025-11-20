@@ -5,8 +5,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-// import org.springframework.security.core.context.SecurityContextHolder; 
-// import org.springframework.web.reactive.function.client.ClientRequest;
 
 
 /**
@@ -16,25 +14,12 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 @Component
 public class InstrumentClient {
 
-    private static final String INSTRUMENT_SERVICE_BASE_URL = "http://instrument-service";
+    private static final String INSTRUMENT_SERVICE_BASE_URL = "lb://INSTRUMENT-SERVICE";
     private final WebClient webClient;
 
     public InstrumentClient(WebClient.Builder webClientBuilder) {
-this.webClient = webClientBuilder
+        this.webClient = webClientBuilder
                 .baseUrl(INSTRUMENT_SERVICE_BASE_URL)
-                // .filter((request, next) -> {
-                //     var auth = SecurityContextHolder.getContext().getAuthentication();
-                //     // Check if authenticated and if the credential is the JWT string
-                //     if (auth != null && auth.getCredentials() instanceof String jwt) { 
-                //         // Build a new request with the Authorization header
-                //         ClientRequest authenticatedRequest = ClientRequest.from(request)
-                //                 .header("Authorization", "Bearer " + jwt)
-                //                 .build();
-                //         return next.exchange(authenticatedRequest);
-                //     }
-                //     // If no token, proceed without the header
-                //     return next.exchange(request);
-                // })
                 .build();
     }
 

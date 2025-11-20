@@ -6,10 +6,10 @@ import type { T_MedicalRecord } from "@services/data/patients/type";
 import { CustomRouteElement, useRouteData } from "@utils/routes";
 
 export default function MedicalRecordList() {
-  const { patients } = useAppData();
+  const { medical_records } = useAppData();
 
   async function loader() {
-    return patients.getMedicalRecords();
+    return medical_records.getMedicalRecords();
   }
 
   return <CustomRouteElement element={<Render />} loader={loader} />;

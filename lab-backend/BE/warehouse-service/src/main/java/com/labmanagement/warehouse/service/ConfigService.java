@@ -1,34 +1,33 @@
 package com.labmanagement.warehouse.service;
 
-// import com.labmanagement.warehouse.client.IamClient;
-import com.labmanagement.warehouse.dto.ConfigInputDTO;
-import com.labmanagement.warehouse.dto.ConfigOutputDTO;
-import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
-import com.labmanagement.warehouse.dto.UserOutputDTO;
-import com.labmanagement.warehouse.interfaces.ConfigInterface;
-import com.labmanagement.warehouse.model.Config;
-import com.labmanagement.warehouse.repository.ConfigRepository;
-import com.labmanagement.warehouse.util.ErrorHandler;
-import com.labmanagement.warehouse.util.InstrumentValidationException;
 
-// import org.springframework.security.core.context.SecurityContextHolder;
-// import org.springframework.security.core.Authentication;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
 import org.springframework.beans.factory.annotation.Autowired;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import com.labmanagement.warehouse.util.ConfigValidationException;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.Map;
-import java.util.Optional;
+import com.labmanagement.warehouse.dto.ConfigInputDTO;
+import com.labmanagement.warehouse.dto.ConfigOutputDTO;
+import com.labmanagement.warehouse.dto.ConfigUpdateInputDTO;
+import com.labmanagement.warehouse.interfaces.ConfigInterface;
+import com.labmanagement.warehouse.model.Config;
+import com.labmanagement.warehouse.repository.ConfigRepository;
+import com.labmanagement.warehouse.util.ConfigValidationException;
+import com.labmanagement.warehouse.util.ErrorHandler;
+import com.labmanagement.warehouse.util.GatewayUserUtil;
+
+import lombok.extern.slf4j.Slf4j;
 
 @Service
+@Slf4j
 public class ConfigService implements ConfigInterface{
 
 private static final String NAME_REQUIRED_ERROR = "Config name is required.";
@@ -132,7 +131,8 @@ errors.put("name", NAME_REQUIRED_ERROR);
         if (!errors.isEmpty()) {
         throw new ConfigValidationException("Validation failed", errors);
       }
-String userId = null;
+        String userId = GatewayUserUtil.getCurrentUserId();
+        log.info("Creating config by user: " + userId);
         Config newConfig = Config.builder()
         .name(input.getName())
         .description(description)
@@ -303,3 +303,4 @@ if(duplicate.isPresent()){
 
 
 }
+

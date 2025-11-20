@@ -1,4 +1,9 @@
 package com.labmanagement.testorder.controller;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+
+import com.labmanagement.testorder.util.GatewayUserUtil;
 
 import com.labmanagement.testorder.model.TestCatalogue;
 import com.labmanagement.testorder.dto.TestCatalogueDTO;
@@ -14,6 +19,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 
+
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/test-catalogue") 
 @Tag(name = "Test Catalogue Management API", description = "API for managing (CRUD) the available Test Types")
@@ -38,7 +51,7 @@ public class TestCatalogueController {
     @PostMapping
     public ResponseEntity<?> createTest(@Valid @RequestBody TestCatalogueDTO dto) {
         try {
-            String userId = "admin_user"; 
+            String userId = GatewayUserUtil.getCurrentUserId(); 
             TestCatalogue newTest = catalogueService.createTest(dto, userId);
             return ResponseEntity.status(HttpStatus.CREATED).body(newTest);
         } catch (ResponseStatusException e) {
@@ -51,7 +64,7 @@ public class TestCatalogueController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteTest(@PathVariable String id) {
         try {
-            String userId = "admin_user"; 
+            String userId = GatewayUserUtil.getCurrentUserId(); 
             catalogueService.deleteTest(id, userId);
             return ResponseEntity.ok(Map.of("message", "Test type deleted successfully."));
         } catch (ResponseStatusException e) {
@@ -61,3 +74,4 @@ public class TestCatalogueController {
     
   
 }
+

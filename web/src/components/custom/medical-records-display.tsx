@@ -35,6 +35,11 @@ export function MedicalRecordsDisplay(props: {
     if (current) editPanel.open();
   }, [current]);
 
+  useEffect(() => {
+    if (editPanel.rendering) return;
+    setCurrent(null);
+  }, [editPanel.rendering]);
+
   const { type, records = [] } = props;
 
   if (type === "loading") {
@@ -78,10 +83,7 @@ export function MedicalRecordsDisplay(props: {
 
         <div className="flex-1">
           {!records?.length ? (
-            <div className="m-auto tactr">
-              <Icon name="mood_bad" className="mb-4" size={40} />
-              <div>No medical records found</div>
-            </div>
+            <div className="m-auto tactr p-4"></div>
           ) : (
             <MyTable
               renderArr={renderArr}

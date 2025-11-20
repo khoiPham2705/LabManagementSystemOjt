@@ -14,10 +14,12 @@ import lombok.AllArgsConstructor;
 @Schema(description = "Represents the usage of a single reagent for a test")
 public class ReagentUsageDTO {
 
-    @NotBlank(message = "Reagent name is required")
-    @Schema(description = "Tên loại thuốc thử", example = "Diluent")
-    private String reagentName;
+    @NotBlank(message = "Reagent Id is required")
+    @Schema(description = "Id thuốc thử", example = "Diluent")
+    private String reagentId;
 
+    private String reagentName;
+    
     @NotBlank(message = "Reagent lot is required")
     @Schema(description = "Số LOT của thuốc thử", example = "LOT-456A")
     private String reagentLot;

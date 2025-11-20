@@ -90,7 +90,7 @@ export default function PatientsRender() {
                         {i.gender === "Male" ? "Mr" : "Ms"}. {i.fullName}
                       </div>
 
-                      <Link to={i.patientCode} className="link link-info link-hover">
+                      <Link to={i.patientId} className="link link-info link-hover">
                         View details
                       </Link>
                     </div>

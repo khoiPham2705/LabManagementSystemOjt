@@ -36,7 +36,7 @@ public class TestResult {
     private String testType; 
     private String value; 
     private String referenceRange; 
-    private String interpretation; 
+    private String instrumentId;
     private String instrumentUsed;
 
     @Schema(description = "Unit of measure", example = "mmol/L")
@@ -101,8 +101,11 @@ public class TestResult {
     @NoArgsConstructor
     @Hidden
     public static class ReagentUsage {
-        @Schema(description = "Tên loại thuốc thử", example = "Diluent")
-        private String reagentName; 
+        @Schema(description = "Id thuốc thử", example = "9999999999999999")
+        private String reagentId; 
+
+        @Schema(description = "Tên thuốc thử tại thời điểm chạy máy", example = "Glucose Reagent")
+        private String reagentName;
 
         @Schema(description = "Số LOT của thuốc thử", example = "LOT-456A")
         private String reagentLot; 
@@ -130,6 +133,11 @@ public class TestResult {
 
 
 
+    
+    public void setId(String id) {
+        this.id = id;
+    }
+
     public String getId() { return id; }
 
     public String getResultCode() { return resultCode; }
@@ -147,8 +155,7 @@ public class TestResult {
     public String getReferenceRange() { return referenceRange; }
     public void setReferenceRange(String referenceRange) { this.referenceRange = referenceRange; }
 
-    public String getInterpretation() { return interpretation; }
-    public void setInterpretation(String interpretation) { this.interpretation = interpretation; }
+ 
 
     public String getInstrumentUsed() { return instrumentUsed; }
     public void setInstrumentUsed(String instrumentUsed) { this.instrumentUsed = instrumentUsed; }
@@ -200,5 +207,15 @@ public class TestResult {
     public void setUnitOfMeasure(String unitOfMeasure) {
         this.unitOfMeasure = unitOfMeasure;
     }
+
+    public String getInstrumentId() {
+        return instrumentId;
+    }
+
+    public void setInstrumentId(String instrumentId) {
+        this.instrumentId = instrumentId;
+    }
+
+    
     
 }

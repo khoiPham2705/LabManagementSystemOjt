@@ -8,6 +8,12 @@ jwt:
   expiration: ${JWT_EXPIRATION:604800000} # 7 days in milliseconds
   cookie-name: token
 
+# Logging Configuration
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web.server.adapter: DEBUG
+
 # Spring Application Configuration
 spring:
   application:
@@ -21,42 +27,125 @@ spring:
         - name: AuthenticationFilter # Extract user info from JWT and add to headers
 
       routes:
-        # Route 1: Instrument Service
-        - id: instrument-service-route
-          uri: lb://instrument-service # Load balanced URI using Eureka service ID
-          predicates:
-            - Path=/api/instruments/** # Maps all requests starting with /api/instruments
-          filters:
-            - StripPrefix=2 # Removes '/api/instruments' from the request path before forwarding
-
-        # Route 2: Warehouse Service
-        - id: warehouse-service-route
-          uri: lb://warehouse-service # Load balanced URI using Eureka service ID
-          predicates:
-            - Path=/api/warehouse/** # Maps all requests starting with /api/warehouse
-          filters:
-            - StripPrefix=2 # Removes '/api/warehouse' from the request path before forwarding
-
-        - id: patient-service-route
-          uri: lb://patient-service # Load balanced URI using Eureka service ID
-          predicates:
-            - Path=/api/patient/**
-          filters:
-            - StripPrefix=2
-
-        - id: testorder-service-route
-          uri: lb://testorder-service # Load balanced URI using Eureka service ID
-          predicates:
-            - Path=/api/testorder/**
-          filters:
-            - StripPrefix=2
-
+        # IAM Service - Authentication & User Management
         - id: iam-service-route
-          uri: lb://iam-service # Load balanced URI using Eureka service ID
+          uri: lb://IAM-SERVICE
           predicates:
-            - Path=/api/auth/**, /api/users/**
+            - Path=/api/auth/**, /api/users/**, /api/roles/**, /api/privileges/**
           filters:
-            - StripPrefix=0 # Keep full path: /api/auth/login -> /api/auth/login
+            - StripPrefix=0 # Keep full path
+
+        # Warehouse Service - Instruments (stored in warehouse)
+        - id: warehouse-instruments-route
+          uri: lb://WAREHOUSE-SERVICE
+          predicates:
+            - Path=/api/warehouses/instruments/**
+          filters:
+            - StripPrefix=2 # /api/warehouses/instruments/** -> /instruments/**
+
+        # Warehouse Service - Reagents
+        - id: warehouse-reagents-route
+          uri: lb://WAREHOUSE-SERVICE
+          predicates:
+            - Path=/api/warehouses/reagents/**
+          filters:
+            - StripPrefix=2 # /api/warehouses/reagents/** -> /reagents/**
+
+        # Warehouse Service - Configs
+        - id: warehouse-configs-route
+          uri: lb://WAREHOUSE-SERVICE
+          predicates:
+            - Path=/api/warehouses/configs/**
+          filters:
+            - StripPrefix=2 # /api/warehouses/configs/** -> /configs/**
+
+        # Warehouse Service - Units
+        - id: warehouse-units-route
+          uri: lb://WAREHOUSE-SERVICE
+          predicates:
+            - Path=/api/warehouses/units/**
+          filters:
+            - StripPrefix=2 # /api/warehouses/units/** -> /units/**
+
+        # Warehouse Service - Purchase Orders
+        - id: warehouse-purchase-orders-route
+          uri: lb://WAREHOUSE-SERVICE
+          predicates:
+            - Path=/api/warehouses/purchase-orders/**
+          filters:
+            - StripPrefix=2 # /api/warehouses/purchase-orders/** -> /purchase-orders/**
+
+        # Instrument Service - Reagents (test reagents)
+        - id: instrument-reagents-route
+          uri: lb://INSTRUMENT-SERVICE
+          predicates:
+            - Path=/api/instruments/reagents/**
+          filters:
+            - StripPrefix=2 # /api/instruments/reagents/** -> /reagents/**
+
+        # Instrument Service - Catalog Numbers
+        - id: instrument-catalogs-route
+          uri: lb://INSTRUMENT-SERVICE
+          predicates:
+            - Path=/api/instruments/catalogNumbers/**
+          filters:
+            - StripPrefix=2 # /api/instruments/catalogNumbers/** -> /catalogNumbers/**
+
+        # Instrument Service - Vendors
+        - id: instrument-vendors-route
+          uri: lb://INSTRUMENT-SERVICE
+          predicates:
+            - Path=/api/instruments/vendors/**
+          filters:
+            - StripPrefix=2 # /api/instruments/vendors/** -> /vendors/**
+
+        # Instrument Service - Manufacturers
+        - id: instrument-manufacturers-route
+          uri: lb://INSTRUMENT-SERVICE
+          predicates:
+            - Path=/api/instruments/manufacturers/**
+          filters:
+            - StripPrefix=2 # /api/instruments/manufacturers/** -> /manufacturers/**
+
+        # Instrument Service - Lot Numbers
+        - id: instrument-lotnumbers-route
+          uri: lb://INSTRUMENT-SERVICE
+          predicates:
+            - Path=/api/instruments/lotNumbers/**
+          filters:
+            - StripPrefix=2 # /api/instruments/lotNumbers/** -> /lotNumbers/**
+
+        # Medical Record Service (in patient-service) - MOVED UP for priority
+        - id: medical-record-route
+          uri: lb://PATIENT-SERVICE
+          predicates:
+            - Path=/api/medical-records/**
+          filters:
+            - StripPrefix=1 # /api/medical-records/** -> /medical-records/**
+
+        # Patient Service
+        - id: patient-service-route
+          uri: lb://PATIENT-SERVICE
+          predicates:
+            - Path=/api/patients/**
+          filters:
+            - StripPrefix=1 # /api/patients/** -> /patients/**
+
+        # Test Order Service
+        - id: testorder-service-route
+          uri: lb://TEST-ORDER-SERVICE
+          predicates:
+            - Path=/api/test-orders/**
+          filters:
+            - StripPrefix=1 # /api/test-orders/** -> /test-orders/**
+
+        # Monitoring Service
+        - id: monitoring-service-route
+          uri: lb://MONITORING-SERVICE
+          predicates:
+            - Path=/api/monitoring/**
+          filters:
+            - StripPrefix=1 # /api/monitoring/** -> /monitoring/**
 
 # Eureka Discovery Client Configuration
 eureka:

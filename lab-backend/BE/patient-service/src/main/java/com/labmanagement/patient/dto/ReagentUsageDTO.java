@@ -11,6 +11,10 @@ import lombok.AllArgsConstructor;
 @Schema(description = "Represents the usage of a single reagent (Contract DTO)")
 public class ReagentUsageDTO {
 
+
+    private String reagentId;
+
+    
     @Schema(description = "Reagent Name", example = "Diluent")
     private String reagentName;
 
