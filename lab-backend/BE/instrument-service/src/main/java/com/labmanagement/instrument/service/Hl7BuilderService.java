@@ -26,6 +26,7 @@ public class Hl7BuilderService {
                                             // 2. Used for Instrument Name (e.g., Blood Analyzer Model dfX)
                                             String instrumentUsed,
                                             String reagentUsed,
+                                            String reagentId,
                                             Double quantityUsed,
                                             String unitOfMeasure) throws Exception {
 
@@ -78,7 +79,7 @@ public class Hl7BuilderService {
         // REMOVE INSTRUMENT NTE: Instrument ID/Name is now in MSH.
         // The original logic for adding "INSTRUMENT:" has been deleted.
 
-        // Add reagent usage as NTE with structured content
+        // Add reagent usage as NTE with structured content (includes ID, name, quantity, and unit)
         if (reagentUsed != null && !reagentUsed.isBlank()) {
             // HAPI will correctly create the first NTE segment here.
             NTE nte = oru.getPATIENT_RESULT() 
@@ -87,9 +88,11 @@ public class Hl7BuilderService {
                       .getNTE(); 
             
             String qty = quantityUsed != null ? String.valueOf(quantityUsed) : "";
+            String reagentIdValue = reagentId != null ? reagentId : "";
             
-            // FIX 3: Use the HL7 escaped field separator (\F\) instead of pipe (|)
-            String comment = String.format("REAGENT_NAME:%s\\F\\QTY:%s\\F\\UNIT:%s", 
+            // Include REAGENT_ID in the NTE comment using HL7 field separator (\F\)
+            String comment = String.format("REAGENT_ID:%s\\F\\REAGENT_NAME:%s\\F\\QTY:%s\\F\\UNIT:%s", 
+                                            reagentIdValue,
                                             reagentUsed, 
                                             qty, 
                                             unitOfMeasure == null ? "" : unitOfMeasure);
