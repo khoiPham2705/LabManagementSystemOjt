@@ -17,17 +17,27 @@ import type { T_PatientDetails } from "@services/data/patients/type";
 
 export default function EditPatientPanel(props: { value: T_PatientDetails | null }) {
   const toaster = useToaster();
-  const { patients: _ } = useAppData();
+  const { patients } = useAppData();
 
   const route = useRouteData();
   const panel = useSlidePanel();
 
   const form = usePatientForm({
+    defaultValues: {
+      fullName: props.value?.fullName ?? "",
+      dateOfBirth: props.value?.dateOfBirth ?? "",
+      gender: props.value?.gender ?? "",
+      email: props.value?.email ?? "",
+      phone: props.value?.phone ?? "",
+      address: props.value?.address ?? "",
+    },
     async handleSubmit(_value) {
       try {
         if (!props.value) return;
 
-        toaster.success("New patient created successfully");
+        await patients.editPatient(props.value.patientId, _value);
+
+        toaster.success("Patient info saved successfully");
 
         route.loadData(true);
         panel.close();

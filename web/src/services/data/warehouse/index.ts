@@ -4,6 +4,7 @@ import type {
   T_ConfigProps,
   T_Instrument,
   T_InstrumentConfig,
+  T_InstrumentProps,
 } from "./type";
 
 export default class WarehouseProvider
@@ -13,6 +14,16 @@ export default class WarehouseProvider
   async getAllInstruments(): Promise<T_Instrument[]> {
     const res = await this.requester.get<{ content: T_Instrument[] }>("/instruments");
     return res.data.content;
+  }
+
+  async createInstrument(props: T_InstrumentProps): Promise<{ message: string }> {
+    const res = await this.requester.post("/instruments", props);
+    return res.data;
+  }
+
+  async editInstrument(props: T_InstrumentProps): Promise<{ message: string }> {
+    const res = await this.requester.patch("/instrument", props);
+    return res.data;
   }
 
   async getAllConfigs(): Promise<T_InstrumentConfig[]> {

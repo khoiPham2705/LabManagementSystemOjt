@@ -30,6 +30,10 @@ public class TestOrderOutputDTO {
 
     private String status;
     private List<String> testTypes;
+
+    private List<TestProcessDetailDTO> testDetails;
+
+
     private List<TestOrder.CommentEntry> comments;
     private List<String> testResultIds;
     

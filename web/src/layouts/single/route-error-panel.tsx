@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import { Icon } from "@components/icons/google";
 import { Button } from "@components/shared/buttons";
 
@@ -6,6 +8,8 @@ import { useRouteError } from "@utils/routes";
 
 export default function RouteErrorPanel() {
   const { error, loadData: reload, timestamp } = useRouteError();
+
+  const [showMore, setShowMore] = useState(false);
 
   let message = "An unknown error has occured!";
 
@@ -22,6 +26,11 @@ export default function RouteErrorPanel() {
   function copyStack() {
     copyToClipboard(stack).catch(() => alert("Cannot copy to clipboard!"));
   }
+  function toggle() {
+    setShowMore((c) => !c);
+  }
+
+  useEffect(() => setShowMore(false), [timestamp]);
 
   return (
     <div className="w-full h-full flex aictr jcctr coll gap-16 animate-fade-in">
@@ -34,13 +43,23 @@ export default function RouteErrorPanel() {
       </div>
 
       <div className="flex aictr coll gap-4 w-full">
-        <div className="text-md bg-base-300 py-4 px-8 rounded-field max-w-7/10 overflow-hidden">
-          <pre className="w-full whitespace-nowrap text-ellipsis overflow-hidden">
-            {message} (+{stack.split("\n").length} more lines)
-          </pre>
-        </div>
         <div className="text-base-content/50">
           Timestamp: {timestamp.toLocaleString()}
+        </div>
+        <div className="text-md bg-base-300 py-4 px-8 rounded-field max-w-7/10 overflow-hidden">
+          <pre
+            className="w-full text-ellipsis overflow-hidden"
+            style={{ whiteSpace: showMore ? "pre-wrap" : "nowrap" }}
+          >
+            {stack}
+          </pre>
+        </div>
+        <div className="link link-hover" onClick={toggle}>
+          {showMore ? (
+            <span> Show less</span>
+          ) : (
+            <span> Show more (+{stack.split("\n").length} more lines)</span>
+          )}
         </div>
       </div>
 
