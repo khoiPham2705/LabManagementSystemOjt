@@ -41,12 +41,7 @@ public class FlaggingService {
             ruleOpt = ruleRepository.findByTestTypeAndActiveTrue(testTypeFromHl7);
         }
 
-        if (ruleOpt.isEmpty()) {
-            if (result.getFlag() == null && result.getInterpretation() != null) {
-                result.setFlag(result.getInterpretation());
-            }
-            return;
-        }
+       
 
         FlaggingRule rule = ruleOpt.get();
         String calculatedFlag = rule.getNormalFlag();
@@ -67,7 +62,7 @@ public class FlaggingService {
             result.setFlag(calculatedFlag);
 
         } catch (NumberFormatException e) {
-            result.setFlag(result.getInterpretation());
+            
         }
     }
 

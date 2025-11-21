@@ -8,6 +8,7 @@ import com.labmanagement.testorder.repository.TestResultRepository;
 import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
+import com.labmanagement.testorder.dto.TestProcessDetailDTO;
 import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
 import com.labmanagement.testorder.dto.TestResultInputDTO;
 import com.labmanagement.testorder.dto.TestResultReviewDTO;
@@ -44,6 +45,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.Comparator;
 
@@ -134,6 +136,57 @@ public class TestOrderService {
         String phone = livePatientData != null ? livePatientData.getPhone() : null;
         String email = livePatientData != null ? livePatientData.getEmail() : null;
 
+        List<TestResult> actualResults = (order.getTestResultIds() == null || order.getTestResultIds().isEmpty())
+        ? Collections.emptyList()
+        : testResultRepository.findAllById(order.getTestResultIds());
+
+        List<TestProcessDetailDTO> processDetails = new ArrayList<>();
+
+        if (order.getTestTypes() != null) {
+            for (String requiredTest : order.getTestTypes()) {
+                
+                // Tìm xem test này đã có kết quả chưa?
+                Optional<TestResult> match = actualResults.stream()
+                        .filter(r -> r.getTestType().equalsIgnoreCase(requiredTest))
+                        .max(Comparator.comparing(TestResult::getCreatedAt));
+
+                if (match.isPresent()) {
+                    // === TRƯỜNG HỢP: ĐÃ CÓ KẾT QUẢ ===
+                    TestResult res = match.get();
+                    processDetails.add(TestProcessDetailDTO.builder()
+                            .testType(requiredTest)
+                            .status("Completed")
+                            .orderCode(order.getOrderCode())
+                            .createdAt(order.getCreatedAt()) // Vẫn hiện ngày tạo
+                            .createdBy(order.getCreatedBy())
+                            
+                            // Dữ liệu kết quả
+                            .resultId(res.getId())
+                            .value(res.getValue())
+                            .unitOfMeasure(res.getUnitOfMeasure())
+                            .referenceRange(res.getReferenceRange())
+                            .flag(res.getFlag())
+                            .instrumentName(res.getInstrumentUsed())
+                            .runAt(res.getProcessedAt()) // Hoặc order.getRunAt()
+                            .runBy(order.getRunBy())
+                            .build());
+                } else {
+                    // === TRƯỜNG HỢP: CHƯA CÓ KẾT QUẢ (PENDING) ===
+                    processDetails.add(TestProcessDetailDTO.builder()
+                            .testType(requiredTest)
+                            .status("Pending")
+                            .orderCode(order.getOrderCode())
+                            .createdAt(order.getCreatedAt())
+                            .createdBy(order.getCreatedBy())
+                            
+                            // Các trường kết quả để null
+                            .value(null)
+                            .flag(null)
+                            .build());
+                }
+            }
+        }
+
         return TestOrderOutputDTO.builder()
                 .id(order.getId())
                 .orderCode(order.getOrderCode())
@@ -145,6 +198,10 @@ public class TestOrderService {
                 .dateOfBirth(order.getDateOfBirth())
                 .status(order.getStatus())
                 .testTypes(order.getTestTypes())
+
+                .testDetails(processDetails)
+
+
                 .comments(order.getComments())
 
                 .patientPhone(phone)

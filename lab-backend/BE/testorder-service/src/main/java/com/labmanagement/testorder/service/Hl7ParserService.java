@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 @Service
 public class Hl7ParserService {
 
-    // 1. Chuyển HAPI Context và Parser về đây
+
     private final HapiContext context = new DefaultHapiContext();
     private final PipeParser parser = context.getPipeParser();
 
@@ -66,7 +66,30 @@ public class Hl7ParserService {
         String orderCode = rawMessage.getOrderCode(); 
         
         Message message = parser.parse(hl7String);
-        ORU_R01 oruMessage = (ORU_R01) message; // Giả định đã kiểm tra type
+        
+
+        if (!(message instanceof ORU_R01)) {
+            throw new Exception("Invalid HL7 message type. Expected ORU_R01.");
+        }
+        ORU_R01 oruMessage = (ORU_R01) message; 
+
+        // =========================================================
+
+        // =========================================================
+        String mshInstrumentName = null;
+        String mshInstrumentId = null;
+
+
+        if (oruMessage.getMSH().getMsh3_SendingApplication() != null) {
+            mshInstrumentName = oruMessage.getMSH().getMsh3_SendingApplication().getHd1_NamespaceID().getValue();
+        }
+        
+  
+        if (oruMessage.getMSH().getMsh4_SendingFacility() != null) {
+            mshInstrumentId = oruMessage.getMSH().getMsh4_SendingFacility().getHd1_NamespaceID().getValue();
+        }
+        // =========================================================
+
 
         for (ORU_R01_PATIENT_RESULT patientResult : oruMessage.getPATIENT_RESULTAll()) {
             for (ORU_R01_ORDER_OBSERVATION orderObservation : patientResult.getORDER_OBSERVATIONAll()) {
@@ -75,7 +98,18 @@ public class Hl7ParserService {
                     TestResultInputDTO dto = new TestResultInputDTO();
                     OBX obx = obsGroup.getOBX(); 
                     
+  
                     String testName = obx.getObx3_ObservationIdentifier().getText().getValue();
+                    String value = "";
+                    if (obx.getObx5_ObservationValue(0).getData() != null) {
+                        value = obx.getObx5_ObservationValue(0).getData().toString();
+                    }
+                    
+                    String range = obx.getObx7_ReferencesRange().getValue();
+                    String flag = (obx.getObx8_AbnormalFlags() != null && obx.getObx8_AbnormalFlags().length > 0) 
+                                    ? obx.getObx8_AbnormalFlags(0).getValue() : null; 
+                    
+
                     String unit = "";
                     if (obx.getObx6_Units() != null) {
                         unit = obx.getObx6_Units().getCe1_Identifier().getValue();
@@ -83,19 +117,20 @@ public class Hl7ParserService {
                             unit = obx.getObx6_Units().getCe2_Text().getValue();
                         }
                     }
-                    String value = obx.getObx5_ObservationValue(0).getData().toString();
-                    String range = obx.getObx7_ReferencesRange().getValue();
-                    String flag = (obx.getObx8_AbnormalFlags() != null && obx.getObx8_AbnormalFlags().length > 0) 
-                                    ? obx.getObx8_AbnormalFlags(0).getValue() : null; 
-                    
+
+    
                     dto.setOrderCode(orderCode);
                     dto.setTestType(testName);
                     dto.setValue(value);
                     dto.setUnitOfMeasure(unit);
                     dto.setReferenceRange(range);
-                    dto.setInterpretation(flag); 
                     dto.setRawPayload(hl7String); 
                     
+               
+                    dto.setInstrumentUsed(mshInstrumentName);
+                    dto.setInstrumentId(mshInstrumentId);
+
+
                     List<ReagentUsageDTO> parsedReagents = new ArrayList<>();
                     List<NTE> nteSegments = obsGroup.getNTEAll(); 
 
@@ -105,13 +140,17 @@ public class Hl7ParserService {
                                                 .filter(Objects::nonNull)
                                                 .collect(Collectors.joining("|")); 
                         
+
                         if (fullComment.startsWith("REAGENT_NAME:")) {
                             ReagentUsageDTO reagentDto = parseReagentFromNTE(fullComment);
                             if (reagentDto != null) {
                                 parsedReagents.add(reagentDto);
                             }
                         }
+                        
+
                     }
+                    
                     dto.setReagentsUsed(parsedReagents);
                     results.add(dto);
                 }
@@ -121,6 +160,7 @@ public class Hl7ParserService {
         if (results.isEmpty()) {
             throw new Exception("HL7 message processed, but no OBX (Result) segments were found.");
         }
+        
         return results;
     }
 
@@ -130,20 +170,39 @@ public class Hl7ParserService {
     private ReagentUsageDTO parseReagentFromNTE(String nteComment) {
         try {
             Map<String, String> parts = new HashMap<>();
-            for (String part : nteComment.split("\\|")) {
+            String[] tokens = nteComment.split("(\\||\\\\F\\\\)");
+
+            for (String part : tokens) {
                 String[] kv = part.split(":", 2); 
                 if (kv.length == 2) {
-                    parts.put(kv[0], kv[1]);
+                    parts.put(kv[0].trim(), kv[1].trim());
                 }
             }
             
             String name = parts.get("REAGENT_NAME");
             String lot = parts.get("LOT");
-            Double qty = Double.parseDouble(parts.get("QTY"));
             String unit = parts.get("UNIT");
+            
+            Double qty = 1.0;
+            String qtyStr = parts.get("QTY");
+            if (qtyStr != null) {
+                try {
+                    qty = Double.parseDouble(qtyStr);
+                } catch (NumberFormatException e) { }
+            }
 
-            if (name != null && lot != null && qty != null && unit != null) {
-                return new ReagentUsageDTO(name, lot, qty, unit);
+            if (name != null && !name.isBlank()) {
+                ReagentUsageDTO dto = new ReagentUsageDTO();
+                
+               
+                dto.setReagentName(name); 
+                dto.setReagentId(name);  
+                
+                dto.setReagentLot(lot);
+                dto.setQuantityUsed(qty);
+                dto.setUnitOfMeasure(unit);
+                
+                return dto;
             }
         } catch (Exception e) {
             System.err.println("Failed to parse Reagent NTE string: " + nteComment);
