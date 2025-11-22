@@ -14,7 +14,7 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 @Slf4j
 @Component
 public class TestOrderClient {
-        private static final String TEST_ORDER_SERVICE_BASE_URL = "lb://testorder-service";
+        private static final String TEST_ORDER_SERVICE_BASE_URL = "lb://test-order-service";
     private final WebClient webClient;
 
     public TestOrderClient(WebClient.Builder webClientBuilder) {
