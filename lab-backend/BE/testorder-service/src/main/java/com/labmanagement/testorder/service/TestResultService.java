@@ -321,9 +321,12 @@ public class TestResultService {
         result.setInstrumentUsed(hl7InstName);
 
         InstrumentResponseDTO instrumentInfo = null;
-
         if (hl7InstId != null && !hl7InstId.isBlank()) {
             instrumentInfo = instrumentClient.getInstrumentById(hl7InstId);
+        } else if (hl7InstName != null) {
+            instrumentInfo = instrumentClient.findInstrumentByName(hl7InstName);
+            if (instrumentInfo != null)
+                result.setInstrumentId(instrumentInfo.getId());
         }
 
         List<TestResult.ReagentUsage> reagentList = new ArrayList<>();
@@ -332,7 +335,10 @@ public class TestResultService {
             reagentList = dto.getReagentsUsed().stream()
                     .map(r -> {
                         TestResult.ReagentUsage usage = new TestResult.ReagentUsage();
+
                         usage.setReagentId(r.getReagentId());
+                        usage.setReagentName(r.getReagentName());
+
                         usage.setReagentLot(r.getReagentLot());
                         usage.setQuantityUsed(r.getQuantityUsed());
                         usage.setUnitOfMeasure(r.getUnitOfMeasure());
@@ -341,30 +347,7 @@ public class TestResultService {
                     .collect(Collectors.toList());
         }
 
-        else if (instrumentInfo != null && instrumentInfo.getReagentIds() != null) {
-            for (String rId : instrumentInfo.getReagentIds()) {
-                TestResult.ReagentUsage usage = new TestResult.ReagentUsage();
-                usage.setReagentId(rId);
-                usage.setQuantityUsed(1.0);
-                usage.setUnitOfMeasure("test");
-
-                String lotNo = "Unknown";
-                String name = "Unknown Reagent";
-                ReagentDetailDTO details = instrumentClient.getReagentById(rId);
-                if (details != null) {
-                    if (details.getLotNumber() != null) {
-                        lotNo = details.getLotNumber().getLotNumber();
-                    }
-                    if (details.getName() != null) {
-                        name = details.getName();
-                    }
-                }
-                usage.setReagentName(name);
-                usage.setReagentLot(lotNo);
-
-                reagentList.add(usage);
-            }
-        }
+        
 
         result.setReagentsUsed(reagentList);
 
