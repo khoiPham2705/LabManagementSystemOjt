@@ -83,6 +83,13 @@ spring:
           filters:
             - StripPrefix=2 # /api/instruments/reagents/** -> /reagents/**
 
+        - id: instrument-blood-analyses-route
+          uri: lb://INSTRUMENT-SERVICE
+          predicates:
+            - Path=/api/instruments/blood-analyses/**
+          filters:
+            - StripPrefix=2
+
         # Instrument Service - Catalog Numbers
         - id: instrument-catalogs-route
           uri: lb://INSTRUMENT-SERVICE
