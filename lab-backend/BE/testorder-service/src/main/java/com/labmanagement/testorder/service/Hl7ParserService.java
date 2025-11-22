@@ -141,7 +141,7 @@ public class Hl7ParserService {
                                                 .collect(Collectors.joining("|")); 
                         
 
-                        if (fullComment.startsWith("REAGENT_NAME:")) {
+                        if (fullComment.startsWith("REAGENT_NAME:") || fullComment.startsWith("REAGENT_ID:")) {
                             ReagentUsageDTO reagentDto = parseReagentFromNTE(fullComment);
                             if (reagentDto != null) {
                                 parsedReagents.add(reagentDto);
@@ -170,7 +170,15 @@ public class Hl7ParserService {
     private ReagentUsageDTO parseReagentFromNTE(String nteComment) {
         try {
             Map<String, String> parts = new HashMap<>();
-            String[] tokens = nteComment.split("(\\||\\\\F\\\\)");
+
+
+            String cleanComment = nteComment
+                                    .replace("\\E\\F\\E\\", "|") 
+                                    .replace("\\F\\", "|")      
+                                    .replace("\\", "|");         
+
+            // 2. Cắt chuỗi bằng dấu '|'
+            String[] tokens = cleanComment.split("\\|");
 
             for (String part : tokens) {
                 String[] kv = part.split(":", 2); 
@@ -179,8 +187,9 @@ public class Hl7ParserService {
                 }
             }
             
-            String name = parts.get("REAGENT_NAME");
-            String lot = parts.get("LOT");
+            String id = parts.get("REAGENT_ID");    
+            String name = parts.get("REAGENT_NAME"); 
+            String lot = parts.get("LOT");           
             String unit = parts.get("UNIT");
             
             Double qty = 1.0;
@@ -191,14 +200,13 @@ public class Hl7ParserService {
                 } catch (NumberFormatException e) { }
             }
 
-            if (name != null && !name.isBlank()) {
+            if ((id != null && !id.isBlank()) || (name != null && !name.isBlank())) {
                 ReagentUsageDTO dto = new ReagentUsageDTO();
                 
-               
+                dto.setReagentId(id);     
                 dto.setReagentName(name); 
-                dto.setReagentId(name);  
                 
-                dto.setReagentLot(lot);
+                dto.setReagentLot(lot != null ? lot : "Unknown");
                 dto.setQuantityUsed(qty);
                 dto.setUnitOfMeasure(unit);
                 
