@@ -10,7 +10,7 @@ public class BloodAnalysisInputDTO {
     @Schema(description = "Test order ID", example = "651234abcd1234abcd5678ef")
     private String orderId;
     
-    @Schema(description = "Type of test being performed", example = "GLUCOSE")
+    @Schema(description = "Type of test being performed", example = "MCV")
     private String testType;
     
     @Schema(description = "Test result value", example = "95.5")

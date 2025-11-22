@@ -2,7 +2,10 @@ package com.labmanagement.warehouse.client;
 
 import com.labmanagement.warehouse.dto.*;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
@@ -14,12 +17,22 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 @Component
 public class InstrumentClient {
 
-    private static final String INSTRUMENT_SERVICE_BASE_URL = "lb://INSTRUMENT-SERVICE";
+    private static final String INSTRUMENT_SERVICE_BASE_URL = "lb://instrument-service";
     private final WebClient webClient;
 
     public InstrumentClient(WebClient.Builder webClientBuilder) {
         this.webClient = webClientBuilder
                 .baseUrl(INSTRUMENT_SERVICE_BASE_URL)
+                                .filter((request, next) -> {
+                    var auth = SecurityContextHolder.getContext().getAuthentication();
+                    if (auth != null && auth.getCredentials() instanceof String jwt) {
+                        ClientRequest authenticatedRequest = ClientRequest.from(request)
+                                .header("Authorization", "Bearer " + jwt)
+                                .build();
+                        return next.exchange(authenticatedRequest);
+                    }
+                    return next.exchange(request);
+                })
                 .build();
     }
 

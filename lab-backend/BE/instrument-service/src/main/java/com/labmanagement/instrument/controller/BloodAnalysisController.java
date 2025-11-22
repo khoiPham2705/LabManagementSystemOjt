@@ -8,13 +8,13 @@ import com.labmanagement.instrument.dto.RawResultRequest;
 import com.labmanagement.instrument.service.BloodAnalysisService;
 import com.labmanagement.instrument.service.Hl7BuilderService;
 
-// import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
-// import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-// import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-// import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,16 +25,16 @@ import jakarta.validation.Valid;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/instrument")
+@RequestMapping("/blood-analyses")
 @Validated
 @Slf4j
-// @SecurityScheme(
-//     name = "bearerAuth",
-//     type = SecuritySchemeType.HTTP,
-//     scheme = "bearer",
-//     bearerFormat = "JWT"
-// )
-// @SecurityRequirement(name = "bearerAuth")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class BloodAnalysisController {
 
     private final Hl7BuilderService hl7BuilderService;
@@ -49,8 +49,8 @@ public class BloodAnalysisController {
         this.bloodAnalysisService = bloodAnalysisService;
     }
 
-    @PostMapping("/blood-analysis")
-    // @PreAuthorize("hasAuthority('CREATE_BLOOD_ANALYSIS')")
+    @PostMapping
+    @PreAuthorize("hasAuthority('CREATE_BLOOD-ANALYSIS')")
     public ResponseEntity<?> ingestBloodAnalysis(@Valid @RequestBody BloodAnalysisInputDTO input) {
         try {
             // Use provided orderId as orderCode (no test-order lookup here)

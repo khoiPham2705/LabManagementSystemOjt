@@ -3,7 +3,7 @@ package com.labmanagement.instrument.client;
 import com.labmanagement.instrument.dto.*;
 import lombok.extern.slf4j.Slf4j;
 
-// import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -13,23 +13,23 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 @Slf4j
 @Component
 public class WarehouseClient {
-            private static final String WAREHOUSE_SERVICE_BASE_URL = "http://warehouse-service";
+            private static final String WAREHOUSE_SERVICE_BASE_URL = "lb://warehouse-service";
     private final WebClient webClient;
 
     public WarehouseClient(WebClient.Builder webClientBuilder) {
         this.webClient = webClientBuilder
                 .baseUrl(WAREHOUSE_SERVICE_BASE_URL)
-                // // Filter to automatically forward the JWT token from the SecurityContext
-                // .filter((request, next) -> {
-                //     var auth = SecurityContextHolder.getContext().getAuthentication();
-                //     if (auth != null && auth.getCredentials() instanceof String jwt) {
-                //         ClientRequest authenticatedRequest = ClientRequest.from(request)
-                //                 .header("Authorization", "Bearer " + jwt)
-                //                 .build();
-                //         return next.exchange(authenticatedRequest);
-                //     }
-                //     return next.exchange(request);
-                // })
+                // Filter to automatically forward the JWT token from the SecurityContext
+                .filter((request, next) -> {
+                    var auth = SecurityContextHolder.getContext().getAuthentication();
+                    if (auth != null && auth.getCredentials() instanceof String jwt) {
+                        ClientRequest authenticatedRequest = ClientRequest.from(request)
+                                .header("Authorization", "Bearer " + jwt)
+                                .build();
+                        return next.exchange(authenticatedRequest);
+                    }
+                    return next.exchange(request);
+                })
                 .build();
     }
 public InstrumentResponseDTO getInstrumentById(String id){

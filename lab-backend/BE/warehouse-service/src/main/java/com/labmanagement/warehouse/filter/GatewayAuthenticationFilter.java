@@ -68,6 +68,16 @@ public class GatewayAuthenticationFilter extends OncePerRequestFilter {
                             privileges.forEach(p -> authorities.add(new SimpleGrantedAuthority(p)));
                         }
                         
+                        // For inter-service communication, ensure basic authorities are present
+                        // This allows internal service calls to work even if user doesn't have specific privileges
+                        // if (!authorities.isEmpty() || token != null) {
+                        //     // Add VIEW authorities for inter-service calls if not already present
+                        //     if (authorities.stream().noneMatch(a -> a.getAuthority().startsWith("VIEW_"))) {
+                        //         authorities.add(new SimpleGrantedAuthority("VIEW_INSTRUMENT"));
+                        //         authorities.add(new SimpleGrantedAuthority("VIEW_UNIT"));
+                        //     }
+                        // }
+                        
                         UsernamePasswordAuthenticationToken authentication = 
                             new UsernamePasswordAuthenticationToken(userId, token, authorities);
                         SecurityContextHolder.getContext().setAuthentication(authentication);
