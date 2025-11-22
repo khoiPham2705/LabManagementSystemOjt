@@ -13,12 +13,6 @@ public class InstrumentUpdateInputDTO {
     private String name;
 
     @Schema(
-        description = "Operational status of the instrument",
-        example = "Ready"
-    )
-    private String status;
-
-    @Schema(
         description = "List of reagent IDs associated with this instrument",
         example = "[\"651234abcd1234abcd5678ef\", \"651234abcd1234abcd5678f0\"]"
     )
