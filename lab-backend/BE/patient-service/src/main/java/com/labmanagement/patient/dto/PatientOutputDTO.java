@@ -31,7 +31,6 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 @Schema(description = "Patient Data Transfer Object used for responses")
 public class PatientOutputDTO {
     
-    private String patientId;
 
     private String patientId;
 
