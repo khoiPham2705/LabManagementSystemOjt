@@ -314,7 +314,6 @@ private void validateReagentIdsExist(List<String> reagentIds, Map<String, String
     // Create a new instrument
     public InstrumentOutputDTO createInstrument(InstrumentInputDTO input) {
         Map<String, String> errors = new HashMap<>();
-        // validateMode(input.getStatus(), errors);
         validateInstrumentCreation(input, errors);
 
         String userId = getAuthenticatedUser();
@@ -322,10 +321,12 @@ private void validateReagentIdsExist(List<String> reagentIds, Map<String, String
             // Use 'createdBy' as the field name for the error key
             throw new InstrumentValidationException("Validation failed", Map.of("createdBy", USER_REQUIRED_ERROR));
         }
-String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
+        
+        String initialStatus = input.getStatus() != null && !input.getStatus().trim().isEmpty() ? input.getStatus() : "Ready";
         if (!errors.isEmpty()) {
             throw new InstrumentValidationException("Validation failed", errors);
         }
+        
         Instrument instrument = Instrument.builder()
                 .instrumentCode(generateInstrumentCode())
                 .name(input.getName())
@@ -498,7 +499,6 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
         }
 
     String name = StringUtils.hasText(data.getName()) ? data.getName().trim() : null;
-    String status = StringUtils.hasText(data.getStatus()) ? data.getStatus().trim() : null;
 
     List<String> cleanedReagentIds = (data.getReagentIds() == null) ? null :
         data.getReagentIds().stream()
@@ -512,7 +512,6 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
 
     boolean noFieldsProvided =
         !StringUtils.hasText(name) &&
-        !StringUtils.hasText(status) &&
         (cleanedReagentIds == null || cleanedReagentIds.isEmpty()) &&
         (cleanedConfigIds == null || cleanedConfigIds.isEmpty());
 
@@ -521,24 +520,14 @@ public Page<InstrumentOutputDTO> searchAndSortInstruments(String searchTerm, Str
     }
 
         // Name uniqueness check and update
-    if (StringUtils.hasText(name)) {
-        if (!name.equals(originalName)) {
-            Optional<Instrument> duplicate = instrumentRepository.findByNameAndIsDeletedFalse(name);
-            if (duplicate.isPresent()) {
-                errors.put("name", NAME_DUPLICATE_ERROR);
-            } else {
-                instrument.setName(name);
-            }
+    if (name != null && StringUtils.hasText(name) && !name.equals(originalName)) {
+        Optional<Instrument> duplicate = instrumentRepository.findByNameAndIsDeletedFalse(name);
+        if (duplicate.isPresent()) {
+            errors.put("name", NAME_DUPLICATE_ERROR);
+        } else {
+            instrument.setName(name);
         }
     }
-        // Status validation and update
-    // if (StringUtils.hasText(status)) {
-    //     if (!VALID_MODES.contains(status)) {
-    //         errors.put("status", "Status can only be one of these 3: " + String.join(", ", VALID_MODES));
-    //     } else {
-    //         instrument.setStatus(status);
-    //     }
-    // }
 
         // Reagent IDs validation and update
     if (cleanedReagentIds != null) {
