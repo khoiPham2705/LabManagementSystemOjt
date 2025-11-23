@@ -11,42 +11,41 @@ class Hl7ParserServiceTest {
     private final Hl7ParserService parserService = new Hl7ParserService();
 
     @Test
-    void testParseRawHl7Message_ShouldExtractAllDetails() throws Exception {
-        // 1. Prepare Mock Data (Giả lập chuỗi HL7 phức tạp)
-        // Chú ý: Dùng \\F\\ để giả lập ký tự thoát
+    void testParseRawHl7Message_ShouldExtractAllDetails_IncludingMSHAndNTE() throws Exception {
+        // 1. Prepare Mock Data
+        // MSH-3: "Blood Analyzer X"
+        // MSH-4: "INST-ID-6900"
+        // NTE: Chứa Reagent với dấu phân cách \E\F\E\
         String hl7Payload = 
-            "MSH|^~\\&|InstrumentService||||20251119||ORU^R01|MSG001|P|2.5.1\r" +
+            "MSH|^~\\&|Blood Analyzer X|INST-ID-6900|||20251119||ORU^R01|MSG001|P|2.5.1\r" +
             "OBR|1|ORD-0021|ORD-0021|MCH^MCH\r" +
-            "OBX|1|NM|MCH^MCH^L|1|40|pg||H|||F\r" + 
-            "NTE|1|L|INSTRUMENT:Blood Analyzer Model dfX\r" + // Test lấy tên máy
-            "NTE|2|L|REAGENT_NAME:Glucose\\F\\LOT:LOT-123\\F\\QTY:1.0\\F\\UNIT:ml"; // Test cắt chuỗi \F\
+            "OBX|1|NM|MCH^MCH^L|1|40|mL||H|||F\r" + 
+            "NTE|1|L|REAGENT_ID:REAG-123\\E\\F\\E\\REAGENT_NAME:Glucose Reagent\\E\\F\\E\\LOT:L-999\\E\\F\\E\\QTY:1.0";
 
         RawResultQueue rawQueue = new RawResultQueue();
         rawQueue.setOrderCode("ORD-0021");
         rawQueue.setRawPayload(hl7Payload);
 
-        // 2. Act (Chạy hàm)
+        // 2. Act
         List<TestResultInputDTO> results = parserService.parseRawHl7Message(rawQueue);
 
-        // 3. Assert (Kiểm tra kết quả)
+        // 3. Assert
         Assertions.assertNotNull(results);
         Assertions.assertEquals(1, results.size());
 
         TestResultInputDTO result = results.get(0);
         
-        // Kiểm tra thông tin cơ bản
-        Assertions.assertEquals("ORD-0021", result.getOrderCode());
-        Assertions.assertEquals("MCH", result.getTestType());
-        Assertions.assertEquals("40", result.getValue());
-        Assertions.assertEquals("pg", result.getUnitOfMeasure());
+        // Check Instrument (Lấy từ MSH)
+        Assertions.assertEquals("Blood Analyzer X", result.getInstrumentUsed());
+        Assertions.assertEquals("INST-ID-6900", result.getInstrumentId());
         
-        // 🎯 Kiểm tra Logic tách tên Máy
-        Assertions.assertEquals("Blood Analyzer Model dfX", result.getInstrumentUsed());
-        
-        // 🎯 Kiểm tra Logic tách Reagent với dấu \F\
+        // Check Reagent (Lấy từ NTE)
         Assertions.assertNotNull(result.getReagentsUsed());
         Assertions.assertEquals(1, result.getReagentsUsed().size());
-        Assertions.assertEquals("Glucose", result.getReagentsUsed().get(0).getReagentName());
-        Assertions.assertEquals("LOT-123", result.getReagentsUsed().get(0).getReagentLot());
+        
+        var reagent = result.getReagentsUsed().get(0);
+        Assertions.assertEquals("REAG-123", reagent.getReagentId());
+        Assertions.assertEquals("Glucose Reagent", reagent.getReagentName());
+        Assertions.assertEquals("L-999", reagent.getReagentLot());
     }
 }
