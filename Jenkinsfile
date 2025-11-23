@@ -18,7 +18,7 @@ pipeline {
         DOCKER_REGISTRY = 'docker.io/minh3'
         DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
         GIT_CREDENTIALS_ID = 'gitlab-credentials'
-        MAVEN_OPTS = '-Dmaven.repo.local=/var/jenkins_home/.m2/repository'
+        MAVEN_OPTS = '-Dmaven.repo.local=/var/jenkins_home/.m2/repository -Dmaven.artifact.threads=1'
         // Enable Docker BuildKit for faster builds
         DOCKER_BUILDKIT = '1'
     }
@@ -47,8 +47,8 @@ pipeline {
                 dir('lab-backend/BE') {
                     script {
                         echo 'Building all microservices with Maven...'
-                        // Use parallel threads for faster Maven build
-                        sh 'mvn clean install -DskipTests -T 4'
+                        // Build sequentially to avoid lock contention
+                        sh 'mvn clean install -DskipTests'
                     }
                 }
             }
@@ -82,7 +82,7 @@ pipeline {
                     script {
                         echo 'Running unit tests for backend services...'
                         // Continue even if tests fail (fix tests later)
-                        sh 'mvn test -T 4 || true'
+                        sh 'mvn test || true'
                     }
                 }
             }
