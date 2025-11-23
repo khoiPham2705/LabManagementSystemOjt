@@ -28,54 +28,52 @@ class TestOrderServiceTest {
     @Mock private Hl7ParserService hl7ParserService;
     @Mock private TestResultService testResultService;
     @Mock private PatientServiceClient patientServiceClient;
+    @Mock private ReportService reportService;
     
+    // ⛔ ĐÃ XÓA: @Mock private AuditService auditService;
+
     @InjectMocks
     private TestOrderService testOrderService;
 
     @Test
-    void testReviewOrderWithHl7_ShouldReplaceOldResults() throws Exception {
+    void testReviewOrderWithHl7_Success() throws Exception {
         // 1. Arrange
         String orderId = "ORDER-ID-1";
         String payload = "Dummy HL7";
         
-        // Giả lập Order cũ (đã Completed)
-        TestOrder existingOrder = new TestOrder();
-        existingOrder.setOrderCode("ORD-001");
-        existingOrder.setStatus("Completed");
-        existingOrder.setTestResultIds(new ArrayList<>(List.of("RES-OLD-1", "RES-OLD-2")));
+        TestOrder order = new TestOrder();
+        order.setOrderCode("ORD-001");
+        order.setStatus("Completed");
+        order.setTestResultIds(new ArrayList<>(List.of("OLD-RES-1")));
+
+        when(testOrderRepository.findByIdAndIsDeletedFalse(orderId)).thenReturn(Optional.of(order));
+        when(hl7ParserService.extractOrderCode(payload)).thenReturn("ORD-001");
         
-        when(testOrderRepository.findByIdAndIsDeletedFalse(orderId)).thenReturn(Optional.of(existingOrder));
-        
-        // Giả lập Parser
-        when(hl7ParserService.extractOrderCode(payload)).thenReturn("ORD-001"); // Khớp order code
-        
-        // Giả lập kết quả mới từ HL7
         TestResultInputDTO newDto = new TestResultInputDTO();
         newDto.setTestType("WBC");
         when(hl7ParserService.parseRawHl7Message(any())).thenReturn(List.of(newDto));
 
-        // Giả lập lưu kết quả mới
         TestResult newResultEntity = new TestResult();
-        newResultEntity.setId("RES-NEW-1");
-        when(testResultService.saveNewResult(eq(newDto), anyString(), any())).thenReturn(newResultEntity);
+        newResultEntity.setId("NEW-RES-1");
         
-        // Giả lập lưu Order
-        when(testOrderRepository.save(any(TestOrder.class))).thenAnswer(i -> i.getArgument(0));
+        // Mock saveNewResult (3 tham số)
+        when(testResultService.saveNewResult(eq(newDto), anyString(), eq(order))).thenReturn(newResultEntity);
+        
+        when(testOrderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         // 2. Act
-        TestOrderOutputDTO output = testOrderService.reviewOrderWithHl7(orderId, payload, "doctor", "Reviewed");
+        TestOrderOutputDTO result = testOrderService.reviewOrderWithHl7(orderId, payload, "doctor", "Reviewed");
 
         // 3. Assert
+        // Kiểm tra xóa kết quả cũ
+        verify(testResultRepository, times(1)).deleteAllById(List.of("OLD-RES-1"));
         
-        // ✅ Kiểm tra xem đã gọi lệnh xóa các kết quả cũ chưa
-        verify(testResultRepository, times(1)).deleteAllById(List.of("RES-OLD-1", "RES-OLD-2"));
-        
-        // ✅ Kiểm tra xem đã lưu kết quả mới chưa
+        // Kiểm tra lưu kết quả mới
         verify(testResultService, times(1)).saveNewResult(any(), any(), any());
         
-        // ✅ Kiểm tra xem Order có được cập nhật ID mới không
-        assertEquals(1, output.getTestResultIds().size());
-        assertEquals("RES-NEW-1", output.getTestResultIds().get(0));
-        assertEquals("Reviewed", output.getStatus());
+        // Kiểm tra cập nhật ID vào Order
+        assertEquals(1, result.getTestResultIds().size());
+        assertEquals("NEW-RES-1", result.getTestResultIds().get(0));
+        assertEquals("Reviewed", result.getStatus());
     }
 }

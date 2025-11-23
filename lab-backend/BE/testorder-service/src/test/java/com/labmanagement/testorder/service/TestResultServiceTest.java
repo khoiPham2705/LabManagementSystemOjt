@@ -14,7 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,59 +24,64 @@ class TestResultServiceTest {
 
     @Mock private TestResultRepository testResultRepository;
     @Mock private TestOrderRepository testOrderRepository;
-    @Mock private InstrumentServiceClient instrumentClient;
+    @Mock private InstrumentServiceClient instrumentClient; // Client duy nhất
     @Mock private FlaggingService flaggingService;
-    // Các mock khác không quan trọng trong test case này có thể bỏ qua hoặc mock leniency
+    
+    // ⛔ ĐÃ XÓA: AuditService, InventoryServiceClient
 
     @InjectMocks
     private TestResultService testResultService;
 
     @Test
-    void testSaveNewResult_ShouldLookupIdAndAutoFillReagents() {
-        // 1. Arrange (Chuẩn bị dữ liệu vào)
+    void testSaveNewResult_ShouldAutoFillReagents_WhenInstrumentFoundById() {
+        // 1. Arrange
         TestResultInputDTO input = new TestResultInputDTO();
         input.setOrderCode("ORD-001");
         input.setTestType("MCV");
         input.setValue("85");
-        input.setInstrumentUsed("Blood Analyzer X"); // Tên máy từ HL7
+        input.setInstrumentId("INST-001"); // HL7 gửi ID
+        input.setInstrumentUsed("Analyzer X");
+        input.setReagentsUsed(null); // Không gửi Reagent -> Cần Auto-fill
         
-        TestOrder mockOrder = new TestOrder(); // Order giả để truyền vào
+        TestOrder mockOrder = new TestOrder();
 
-        // --- Mocking Instrument Client ---
-        // Giả lập: Tìm thấy máy có ID và 1 Reagent ID
+        // Mock 1: Tìm máy theo ID -> Trả về cấu hình có Reagent ID
         InstrumentResponseDTO mockInstrument = new InstrumentResponseDTO();
-        mockInstrument.setId("INST-ID-123");
-        mockInstrument.setName("Blood Analyzer X");
+        mockInstrument.setId("INST-001");
         mockInstrument.setReagentIds(List.of("REAG-ID-999")); 
         
-        when(instrumentClient.findInstrumentByName("Blood Analyzer X")).thenReturn(mockInstrument);
+        when(instrumentClient.getInstrumentById("INST-001")).thenReturn(mockInstrument);
         
-        // --- Mocking Reagent Detail (Gọi sang Kho) ---
+        // Mock 2: Lấy chi tiết thuốc thử (Số Lot) bằng InstrumentClient
         ReagentDetailDTO mockReagentDetail = new ReagentDetailDTO();
-        ReagentDetailDTO.LotNumberObj mockLot = new ReagentDetailDTO.LotNumberObj();
-        mockLot.setLotNumber("LOT-ABC");
-        mockReagentDetail.setLotNumber(mockLot);
+        mockReagentDetail.setName("Glucose Auto");
+        ReagentDetailDTO.LotNumberObj lotObj = new ReagentDetailDTO.LotNumberObj();
+        lotObj.setLotNumber("LOT-AUTO-1");
+        mockReagentDetail.setLotNumber(lotObj);
         
-        when(instrumentClient.getReagentById("REAG-ID-999")).thenReturn(mockReagentDetail);
+        when(instrumentClient.getReagentById("REAG-ID-999")).thenReturn(mockReagentDetail); 
 
-        // --- Mocking Repository ---
+        // Mock 3: Save DB
         when(testResultRepository.save(any(TestResult.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // 2. Act (Chạy hàm)
-        TestResult savedResult = testResultService.saveNewResult(input, "user-test", mockOrder);
+        // 2. Act
+        TestResult result = testResultService.saveNewResult(input, "user-test", mockOrder);
 
-        // 3. Assert (Kiểm tra logic)
-        assertNotNull(savedResult);
+        // 3. Assert
+        assertNotNull(result);
+        assertEquals("INST-001", result.getInstrumentId());
         
-        // ✅ Kiểm tra xem Tên máy đã được đổi thành ID chưa (hoặc giữ cả 2 tùy logic của bạn)
-        assertEquals("INST-ID-123", savedResult.getInstrumentId()); 
-        assertEquals("Blood Analyzer X", savedResult.getInstrumentUsed());
+        // Kiểm tra Auto-fill
+        assertNotNull(result.getReagentsUsed());
+        assertEquals(1, result.getReagentsUsed().size());
         
-        // ✅ Kiểm tra xem Reagent có được tự động thêm vào không
-        assertEquals(1, savedResult.getReagentsUsed().size());
-        assertEquals("REAG-ID-999", savedResult.getReagentsUsed().get(0).getReagentId());
+        var savedReagent = result.getReagentsUsed().get(0);
+        assertEquals("REAG-ID-999", savedReagent.getReagentId());
+        assertEquals("Glucose Auto", savedReagent.getReagentName()); 
+        assertEquals("LOT-AUTO-1", savedReagent.getReagentLot());
         
-        // ✅ Kiểm tra xem có lấy được số Lot từ kho không
-        assertEquals("LOT-ABC", savedResult.getReagentsUsed().get(0).getReagentLot());
+        // Verify
+        verify(instrumentClient, times(1)).getInstrumentById("INST-001");
+        verify(instrumentClient, times(1)).getReagentById("REAG-ID-999");
     }
 }
