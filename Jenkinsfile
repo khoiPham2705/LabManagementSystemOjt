@@ -11,8 +11,6 @@ pipeline {
         DOCKER_REGISTRY = 'docker.io/minh3'
         DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
         GIT_CREDENTIALS_ID = 'gitlab-credentials'
-        SONARQUBE_SERVER = 'SonarQube'
-        SONARQUBE_TOKEN = credentials('sonarqube-token')
     }
     
     stages {
@@ -77,6 +75,9 @@ pipeline {
         }
         
         stage('Code Quality Analysis') {
+            when {
+                expression { return false } // Disabled - configure SonarQube first
+            }
             parallel {
                 stage('SonarQube - Backend') {
                     steps {
@@ -117,6 +118,9 @@ pipeline {
         }
         
         stage('Quality Gate') {
+            when {
+                expression { return false } // Disabled - configure SonarQube first
+            }
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
@@ -302,9 +306,6 @@ pipeline {
         failure {
             echo 'Pipeline failed!'
             // Send failure notifications
-        }
-        always {
-            cleanWs()
         }
     }
 }
