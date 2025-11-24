@@ -21,9 +21,6 @@ public class PatientService {
     @Autowired
     private PatientRepository patientRepository;
 
-    
-
-    
 
     /**
      * Create new patient
