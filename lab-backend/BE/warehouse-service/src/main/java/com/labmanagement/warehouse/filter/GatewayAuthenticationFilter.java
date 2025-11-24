@@ -87,8 +87,19 @@ public class GatewayAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } else {
-            // Use Gateway headers
+            // Use Gateway headers and try to extract token for inter-service calls
+            String token = extractToken(request);
             GatewayUserUtil.setAuthentication(request);
+            
+            // If token exists, update authentication to include it as credential
+            if (token != null) {
+                var auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null) {
+                    UsernamePasswordAuthenticationToken newAuth = 
+                        new UsernamePasswordAuthenticationToken(auth.getPrincipal(), token, auth.getAuthorities());
+                    SecurityContextHolder.getContext().setAuthentication(newAuth);
+                }
+            }
         }
         
         filterChain.doFilter(request, response);

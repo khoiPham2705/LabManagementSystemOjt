@@ -11,6 +11,6 @@ import lombok.NoArgsConstructor;
 public class ReagentResponseDTO {
     private String id;
     private String name;
-
-
+    private String lotNumber;
+    private String lotNumberId;
 }

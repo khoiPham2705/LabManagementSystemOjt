@@ -3,9 +3,7 @@ package com.labmanagement.instrument.client;
 import com.labmanagement.instrument.dto.*;
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.ClientRequest;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
@@ -19,18 +17,7 @@ public class TestOrderClient {
     public TestOrderClient(WebClient.Builder webClientBuilder) {
         this.webClient = webClientBuilder
                 .baseUrl(TEST_ORDER_SERVICE_BASE_URL)
-                                .filter((request, next) -> {
-                    var auth = SecurityContextHolder.getContext().getAuthentication();
-                    if (auth != null && auth.getCredentials() instanceof String jwt) {
-                        ClientRequest authenticatedRequest = ClientRequest.from(request)
-                                .header("Authorization", "Bearer " + jwt)
-                                .build();
-                        return next.exchange(authenticatedRequest);
-                    }
-                    return next.exchange(request);
-                })
                 .build();
-
     }
 
         public TestOrderResponseDTO getTestOrderById(String testorderId) {

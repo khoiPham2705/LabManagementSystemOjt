@@ -19,10 +19,4 @@ public class WarehouseApplication {
         SpringApplication.run(WarehouseApplication.class, args);
         System.out.println(" Warehouse Service is running...");
     }
-
-    @Bean
-    @LoadBalanced
-    public WebClient.Builder loadBalancedWebClientBuilder() {
-        return WebClient.builder();
-    }
 }

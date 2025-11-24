@@ -65,12 +65,14 @@ public class BloodAnalysisController {
             String unitOfMeasure = saved.getUnitOfMeasure();
             Double qty = saved.getQuantityUsed();
 
-            // If reagents exist, include first reagent name and ID
+            // If reagents exist, include first reagent name, ID, and lotNumberId
             String reagentName = null;
             String reagentId = null;
+            String reagentLotNumberId = null;
             if (saved.getReagentsUsed() != null && !saved.getReagentsUsed().isEmpty()) {
                 reagentName = saved.getReagentsUsed().get(0).getName();
                 reagentId = saved.getReagentsUsed().get(0).getId();
+                reagentLotNumberId = saved.getReagentsUsed().get(0).getLotNumberId();
             }
 
             String hl7 = hl7BuilderService.buildOruFromBloodAnalysis(
@@ -81,6 +83,7 @@ public class BloodAnalysisController {
                     instrumentUsed != null ? instrumentUsed : saved.getInstrumentId(),
                     reagentName,
                     reagentId,
+                    reagentLotNumberId,
                     qty,
                     unitOfMeasure
             );

@@ -27,6 +27,7 @@ public class Hl7BuilderService {
                                             String instrumentUsed,
                                             String reagentUsed,
                                             String reagentId,
+                                            String reagentLotNumberId,
                                             Double quantityUsed,
                                             String unitOfMeasure) throws Exception {
 
@@ -89,11 +90,13 @@ public class Hl7BuilderService {
             
             String qty = quantityUsed != null ? String.valueOf(quantityUsed) : "";
             String reagentIdValue = reagentId != null ? reagentId : "";
+            String lotNumberId = reagentLotNumberId != null ? reagentLotNumberId : "Unknown";
             
-            // Include REAGENT_ID in the NTE comment using HL7 field separator (\F\)
-            String comment = String.format("REAGENT_ID:%s\\F\\REAGENT_NAME:%s\\F\\QTY:%s\\F\\UNIT:%s", 
+            // Include REAGENT_ID and LOT_NUMBER_ID in the NTE comment using HL7 field separator (\F\)
+            String comment = String.format("REAGENT_ID:%s\\F\\REAGENT_NAME:%s\\F\\LOT_NUMBER_ID:%s\\F\\QTY:%s\\F\\UNIT:%s", 
                                             reagentIdValue,
-                                            reagentUsed, 
+                                            reagentUsed,
+                                            lotNumberId,
                                             qty, 
                                             unitOfMeasure == null ? "" : unitOfMeasure);
             

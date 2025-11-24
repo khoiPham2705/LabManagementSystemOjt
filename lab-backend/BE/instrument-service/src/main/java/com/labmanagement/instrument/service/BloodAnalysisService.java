@@ -208,6 +208,8 @@ if (orderDetails.getTestTypes() == null && orderDetails.getOrderId() == null) {
                     ReagentResponseDTO reagentResponse = ReagentResponseDTO.builder()
                             .id(selectedReagent.getId())
                             .name(selectedReagent.getName())
+                            .lotNumber(selectedReagent.getLotNumber() != null ? selectedReagent.getLotNumber().getLotNumber() : null)
+                            .lotNumberId(selectedReagent.getLotNumberId())
                             .build();
                     
                     analysisBuilder.reagentsUsed(List.of(reagentResponse));
@@ -234,6 +236,8 @@ if (orderDetails.getTestTypes() == null && orderDetails.getOrderId() == null) {
                         .map(r -> ReagentResponseDTO.builder()
                                 .id(r.getId())
                                 .name(r.getName())
+                                .lotNumber(r.getLotNumber() != null ? r.getLotNumber().getLotNumber() : null)
+                                .lotNumberId(r.getLotNumberId())
                                 .build())
                         .collect(Collectors.toList());
 

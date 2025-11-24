@@ -19,9 +19,4 @@ public class InstrumentApplication {
         SpringApplication.run(InstrumentApplication.class, args);
         System.out.println(" Instrument Service is running...");
     }
-        @Bean
-    @LoadBalanced
-    public WebClient.Builder loadBalancedWebClientBuilder() {
-        return WebClient.builder();
-    }
 }

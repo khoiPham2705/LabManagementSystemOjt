@@ -189,7 +189,7 @@ public class Hl7ParserService {
             
             String id = parts.get("REAGENT_ID");    
             String name = parts.get("REAGENT_NAME"); 
-            String lot = parts.get("LOT");           
+            String lot = parts.get("LOT_NUMBER_ID");           
             String unit = parts.get("UNIT");
             
             Double qty = 1.0;

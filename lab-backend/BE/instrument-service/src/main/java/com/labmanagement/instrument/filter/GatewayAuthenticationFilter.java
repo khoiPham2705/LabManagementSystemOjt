@@ -81,17 +81,20 @@ public class GatewayAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } else {
-            // Log incoming privilege header for debugging
-            String privilegesHeader = request.getHeader("X-User-Privileges");
-            logger.info("Incoming X-User-Privileges header: {}", privilegesHeader);
-            
-            // Use Gateway headers
+            // Use Gateway headers and try to extract token for inter-service calls
+            String token = extractToken(request);
             GatewayUserUtil.setAuthentication(request);
+            
+            // If token exists, update authentication to include it as credential
+            if (token != null) {
+                var auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth != null) {
+                    UsernamePasswordAuthenticationToken newAuth = 
+                        new UsernamePasswordAuthenticationToken(auth.getPrincipal(), token, auth.getAuthorities());
+                    SecurityContextHolder.getContext().setAuthentication(newAuth);
+                }
+            }
         }
-
-        // Log resulting authentication (if any)
-        logger.info("SecurityContext authentication present: {}", 
-            (org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication() != null));
         
         filterChain.doFilter(request, response);
     }

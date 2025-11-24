@@ -16,6 +16,8 @@ import com.labmanagement.testorder.dto.InstrumentResponseDTO;
 // Kafka/Event Imports
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.beans.factory.annotation.Value;
 
 import jakarta.annotation.PostConstruct;
 import org.springframework.http.HttpStatus;
@@ -48,7 +50,8 @@ public class TestResultService {
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final FlaggingService flaggingService;
     private final Hl7ParserService hl7ParserService;
-    private final InstrumentServiceClient instrumentClient;
+    private final WebClient warehouseClient;
+    private final WebClient instrumentClient;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -63,7 +66,9 @@ public class TestResultService {
             KafkaTemplate<String, String> kafkaTemplate,
             FlaggingService flaggingService,
             Hl7ParserService hl7ParserService,
-            InstrumentServiceClient instrumentClient) {
+            WebClient.Builder webClientBuilder,
+            @Value("${services.warehouse-service.url}") String warehouseUrl,
+            @Value("${services.instrument-service.url}") String instrumentUrl) {
         this.testResultRepository = testResultRepository;
         this.testOrderRepository = testOrderRepository;
         this.rawResultQueueRepository = rawResultQueueRepository;
@@ -71,7 +76,8 @@ public class TestResultService {
         this.kafkaTemplate = kafkaTemplate;
         this.flaggingService = flaggingService;
         this.hl7ParserService = hl7ParserService;
-        this.instrumentClient = instrumentClient;
+        this.warehouseClient = webClientBuilder.clone().baseUrl(warehouseUrl).build();
+        this.instrumentClient = webClientBuilder.clone().baseUrl(instrumentUrl).build();
     }
 
     public void saveRawResultToQueueAndProcess(RawResultInputDTO dto, String userId) throws Exception {
@@ -322,9 +328,44 @@ public class TestResultService {
 
         InstrumentResponseDTO instrumentInfo = null;
         if (hl7InstId != null && !hl7InstId.isBlank()) {
-            instrumentInfo = instrumentClient.getInstrumentById(hl7InstId);
+            try {
+                instrumentInfo = warehouseClient.get()
+                        .uri("/instruments/" + hl7InstId)
+                        .retrieve()
+                        .bodyToMono(InstrumentResponseDTO.class)
+                        .block();
+            } catch (Exception e) {
+                System.err.println("Error fetching instrument by ID: " + hl7InstId);
+            }
         } else if (hl7InstName != null) {
-            instrumentInfo = instrumentClient.findInstrumentByName(hl7InstName);
+            // Find by name - search and filter
+            try {
+                Map response = warehouseClient.get()
+                        .uri(uriBuilder -> uriBuilder.path("/instruments")
+                                .queryParam("search", hl7InstName)
+                                .queryParam("page", 0)
+                                .queryParam("size", 100)
+                                .build())
+                        .retrieve()
+                        .bodyToMono(Map.class)
+                        .block();
+                
+                if (response != null && response.get("content") instanceof List) {
+                    List<Map> instruments = (List<Map>) response.get("content");
+                    instrumentInfo = instruments.stream()
+                            .filter(inst -> hl7InstName.trim().equalsIgnoreCase((String) inst.get("name")))
+                            .findFirst()
+                            .map(inst -> {
+                                InstrumentResponseDTO instrumentDto = new InstrumentResponseDTO();
+                                instrumentDto.setId((String) inst.get("id"));
+                                instrumentDto.setName((String) inst.get("name"));
+                                return instrumentDto;
+                            })
+                            .orElse(null);
+                }
+            } catch (Exception e) {
+                System.err.println("Error finding instrument by name: " + hl7InstName);
+            }
             if (instrumentInfo != null)
                 result.setInstrumentId(instrumentInfo.getId());
         }
@@ -348,8 +389,11 @@ public class TestResultService {
                    
                     if ((currentLot == null || "Unknown".equals(currentLot)) && r.getReagentId() != null) {
                         try {
-
-                            ReagentDetailDTO details = instrumentClient.getReagentById(r.getReagentId());
+                            ReagentDetailDTO details = instrumentClient.get()
+                                    .uri("/reagents/" + r.getReagentId())
+                                    .retrieve()
+                                    .bodyToMono(ReagentDetailDTO.class)
+                                    .block();
                             if (details != null && details.getLotNumber() != null) {
                                 currentLot = details.getLotNumber().getLotNumber(); 
                             }
