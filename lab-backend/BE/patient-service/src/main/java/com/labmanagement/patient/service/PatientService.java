@@ -21,10 +21,9 @@ public class PatientService {
     @Autowired
     private PatientRepository patientRepository;
 
-    @Autowired
-    private AuditService auditService;
+    
 
-    private static final String MODULE = "patient";
+    
 
     /**
      * Create new patient
@@ -63,7 +62,7 @@ public class PatientService {
      * Get all active patients
      */
     public List<PatientOutputDTO> getAllPatients() {
-        auditService.recordAccess(MODULE, "anonymous", "view list", "Viewed all patients");
+        
 
         return patientRepository.findAllByIsDeletedFalse()
                 .stream()
@@ -78,8 +77,7 @@ public class PatientService {
         return patientRepository.findByIdAndIsDeletedFalse(id)
                 .map(patient -> {
 
-                    auditService.recordAccess(MODULE, userId, "view detail",
-                            "User viewed detail of patient: " + patient.getPatientCode());
+                    
 
                     return mapToOutputDTO(patient);
                 })
@@ -145,8 +143,7 @@ public class PatientService {
 
         Patient savedPatient = patientRepository.save(patient);
 
-        auditService.recordAccess(MODULE, "anonymous", "update",
-                "Updated patient record for: " + savedPatient.getPatientCode());
+        
 
         return savedPatient;
     }
@@ -172,12 +169,7 @@ public class PatientService {
 
         patientRepository.save(patient);
 
-        auditService.recordAccess(
-                MODULE,
-                userId,
-                "delete",
-                "Soft deleted patient record for: " + patient.getPatientCode());
-
+       
     }
 
     /**
