@@ -7,6 +7,11 @@ pipeline {
             choices: ['ALL', 'eureka-server', 'api-gateway', 'iam-service', 'warehouse-service', 'instrument-service', 'monitoring-service', 'patient-service', 'testorder-service'],
             description: 'Select which service to test (ALL = test all services)'
         )
+        string(
+            name: 'DOCKER_HUB_USERNAME',
+            defaultValue: 'minh3',
+            description: 'Docker Hub username (change this for your own account)'
+        )
     }
     
     // Optimize: Keep workspace for faster subsequent builds
@@ -23,7 +28,7 @@ pipeline {
     }
     
     environment {
-        DOCKER_REGISTRY = 'docker.io/minh3'
+        DOCKER_REGISTRY = "docker.io/${params.DOCKER_HUB_USERNAME}"
         DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
         GIT_CREDENTIALS_ID = 'gitlab-credentials'
         MAVEN_OPTS = '-Dmaven.repo.local=/var/jenkins_home/.m2/repository -Dmaven.artifact.threads=1'
