@@ -17,12 +17,10 @@ import java.util.List;
 public class FlaggingService {
 
     private final FlaggingRuleRepository ruleRepository;
-    private final AuditService auditService;
 
     @Autowired
-    public FlaggingService(FlaggingRuleRepository ruleRepository, AuditService auditService) {
+    public FlaggingService(FlaggingRuleRepository ruleRepository) {
         this.ruleRepository = ruleRepository;
-        this.auditService = auditService;
     }
 
   
@@ -88,8 +86,7 @@ public class FlaggingService {
 
         FlaggingRule savedRule = ruleRepository.save(rule);
 
-        auditService.recordAccess("flagging-admin", userId, "create_rule",
-                "Created new flagging rule for: " + savedRule.getTestType());
+       
 
         return savedRule;
     }
@@ -101,7 +98,6 @@ public class FlaggingService {
       
         ruleRepository.delete(rule);
 
-        auditService.recordAccess("flagging-admin", userId, "delete_rule",
-                "Deleted flagging rule: " + rule.getTestType() + " (ID: " + id + ")");
+        
     }
 }
