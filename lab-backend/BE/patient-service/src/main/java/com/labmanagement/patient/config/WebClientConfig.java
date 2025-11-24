@@ -31,24 +31,24 @@ public class WebClientConfig {
     private ExchangeFilterFunction jwtTokenForwardingFilter() {
         return ExchangeFilterFunction.ofRequestProcessor(clientRequest -> {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            
+
             if (authentication != null && authentication.isAuthenticated()) {
                 // Get user ID from authentication principal
                 String userId = authentication.getPrincipal().toString();
-                
+
                 // Get JWT token from credentials (if available)
                 Object credentials = authentication.getCredentials();
                 String jwtToken = credentials != null ? credentials.toString() : null;
-                
+
                 // Add headers for downstream services
                 ClientRequest newRequest = ClientRequest.from(clientRequest)
                         .header("X-User-ID", userId)
                         .header("Authorization", jwtToken != null ? "Bearer " + jwtToken : "")
                         .build();
-                
+
                 return Mono.just(newRequest);
             }
-            
+
             return Mono.just(clientRequest);
         });
     }

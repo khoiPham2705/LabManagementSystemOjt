@@ -31,17 +31,17 @@ public class WebClientConfig {
     private ExchangeFilterFunction jwtTokenForwardingFilter() {
         return ExchangeFilterFunction.ofRequestProcessor(clientRequest -> {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            
+
             if (authentication != null && authentication.getCredentials() instanceof String) {
                 String token = (String) authentication.getCredentials();
-                
+
                 ClientRequest newRequest = ClientRequest.from(clientRequest)
                         .header("Authorization", "Bearer " + token)
                         .build();
-                
+
                 return Mono.just(newRequest);
             }
-            
+
             return Mono.just(clientRequest);
         });
     }

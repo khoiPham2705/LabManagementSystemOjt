@@ -7,11 +7,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
-
 @Slf4j
 @Component
 public class TestOrderClient {
-        private static final String TEST_ORDER_SERVICE_BASE_URL = "lb://test-order-service";
+    private static final String TEST_ORDER_SERVICE_BASE_URL = "lb://test-order-service";
     private final WebClient webClient;
 
     public TestOrderClient(WebClient.Builder webClientBuilder) {
@@ -20,7 +19,7 @@ public class TestOrderClient {
                 .build();
     }
 
-        public TestOrderResponseDTO getTestOrderById(String testorderId) {
+    public TestOrderResponseDTO getTestOrderById(String testorderId) {
         try {
             log.info("Fetching test order details from Test order Service for ID: {}", testorderId);
 
@@ -39,7 +38,7 @@ public class TestOrderClient {
         }
     }
 
-            public WebClient getClient() {
+    public WebClient getClient() {
         return webClient;
     }
 }

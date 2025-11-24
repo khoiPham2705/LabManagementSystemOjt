@@ -349,7 +349,7 @@ public class TestResultService {
                         .retrieve()
                         .bodyToMono(Map.class)
                         .block();
-                
+
                 if (response != null && response.get("content") instanceof List) {
                     List<Map> instruments = (List<Map>) response.get("content");
                     instrumentInfo = instruments.stream()
@@ -385,30 +385,27 @@ public class TestResultService {
                         usage.setUnitOfMeasure(r.getUnitOfMeasure());
 
                         String currentLot = r.getReagentLot();
-                    
-                   
-                    if ((currentLot == null || "Unknown".equals(currentLot)) && r.getReagentId() != null) {
-                        try {
-                            ReagentDetailDTO details = instrumentClient.get()
-                                    .uri("/reagents/" + r.getReagentId())
-                                    .retrieve()
-                                    .bodyToMono(ReagentDetailDTO.class)
-                                    .block();
-                            if (details != null && details.getLotNumber() != null) {
-                                currentLot = details.getLotNumber().getLotNumber(); 
+
+                        if ((currentLot == null || "Unknown".equals(currentLot)) && r.getReagentId() != null) {
+                            try {
+                                ReagentDetailDTO details = instrumentClient.get()
+                                        .uri("/reagents/" + r.getReagentId())
+                                        .retrieve()
+                                        .bodyToMono(ReagentDetailDTO.class)
+                                        .block();
+                                if (details != null && details.getLotNumber() != null) {
+                                    currentLot = details.getLotNumber().getLotNumber();
+                                }
+                            } catch (Exception e) {
+                                System.err.println("Failed to fetch Lot for Reagent: " + r.getReagentId());
                             }
-                        } catch (Exception e) {
-                            System.err.println("Failed to fetch Lot for Reagent: " + r.getReagentId());
                         }
-                    }
-                    
-                    usage.setReagentLot(currentLot);
+
+                        usage.setReagentLot(currentLot);
                         return usage;
                     })
                     .collect(Collectors.toList());
         }
-
-        
 
         result.setReagentsUsed(reagentList);
 

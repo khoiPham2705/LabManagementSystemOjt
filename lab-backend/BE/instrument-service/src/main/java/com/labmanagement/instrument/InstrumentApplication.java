@@ -10,7 +10,7 @@ import org.springframework.data.mongodb.config.EnableMongoAuditing;
 import org.springframework.web.reactive.function.client.WebClient;
 
 @SpringBootApplication
-@EnableMongoAuditing  
+@EnableMongoAuditing
 @EnableDiscoveryClient
 @EnableFeignClients(basePackages = "com.labmanagement.instrument.client")
 public class InstrumentApplication {
