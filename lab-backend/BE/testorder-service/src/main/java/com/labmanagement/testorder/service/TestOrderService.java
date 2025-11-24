@@ -55,7 +55,6 @@ public class TestOrderService {
     private final TestOrderRepository testOrderRepository;
     private final PatientServiceClient patientServiceClient;
     private final TestResultRepository testResultRepository;
-    private final AuditService auditService;
     private final ReportService reportService;
     private final TestResultService testResultService;
     private final Hl7ParserService hl7ParserService;
@@ -67,7 +66,6 @@ public class TestOrderService {
     public TestOrderService(TestOrderRepository testOrderRepository,
             PatientServiceClient patientServiceClient,
             TestResultRepository testResultRepository,
-            AuditService auditService,
             ReportService reportService,
             TestResultService testResultService,
             Hl7ParserService hl7ParserService,
@@ -75,7 +73,6 @@ public class TestOrderService {
         this.testOrderRepository = testOrderRepository;
         this.patientServiceClient = patientServiceClient;
         this.testResultRepository = testResultRepository;
-        this.auditService = auditService;
         this.reportService = reportService;
         this.testResultService = testResultService;
         this.hl7ParserService = hl7ParserService;
@@ -272,7 +269,7 @@ public class TestOrderService {
             int limit,
             String userId) {
 
-        auditService.recordAccess("testorder", userId, "view list", "User viewed the list of test order");
+        
 
         List<TestOrder> orders = testOrderRepository.findAll()
                 .stream()
@@ -356,8 +353,7 @@ public class TestOrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Test Order not found or already deleted."));
 
-        auditService.recordAccess("testorder", userId, "view detail",
-                "User viewed detail of order: " + order.getOrderCode());
+       
 
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -485,8 +481,7 @@ public class TestOrderService {
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode())
                 .orElse(null);
 
-        auditService.recordAccess("testorder", userId, "modify",
-                "Modified fields: " + String.join(", ", changedFields) + " for order: " + order.getOrderCode());
+        
 
         return mapToOutputDTO(savedOrder, livePatient);
     }
@@ -516,8 +511,7 @@ public class TestOrderService {
 
         testOrderRepository.save(order);
 
-        auditService.recordAccess("testorder", userId, "delete",
-                "Soft deleted Test Order: " + order.getOrderCode());
+        
     }
 
     public TestOrderOutputDTO reviewOrderWithHl7(String orderId, String rawPayload, String userId, String newStatus) {
@@ -585,9 +579,7 @@ public class TestOrderService {
 
         TestOrder savedOrder = testOrderRepository.save(order);
 
-        auditService.recordAccess("test-order-review", userId, "review_with_hl7",
-                String.format("Order %s corrected with new HL7. Deleted %d old results, added %d new results.",
-                        order.getOrderCode(), oldResultIds.size(), newResultIds.size()));
+        
 
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(savedOrder, livePatient);
@@ -624,9 +616,7 @@ public class TestOrderService {
         order.getComments().add(newComment);
         testOrderRepository.save(order);
 
-        auditService.recordAccess("test-order-comment", userId, "add_comment",
-                String.format("Added comment %s to Order %s. (Parent: %s)",
-                        newComment.getCommentId(), order.getOrderCode(), newComment.getParentId()));
+        
 
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
@@ -647,9 +637,7 @@ public class TestOrderService {
         commentToModify.setMessage(newMessage);
         testOrderRepository.save(order);
 
-        auditService.recordAccess("test-order-comment", userId, "modify_comment",
-                String.format("Modified comment %s on Order %s. New message: '%s'",
-                        commentId, order.getOrderCode(), newMessage));
+        
 
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
@@ -682,10 +670,7 @@ public class TestOrderService {
         if (removed) {
             testOrderRepository.save(order);
 
-            auditService.recordAccess("test-order-comment", userId, "delete_comment",
-                    String.format("Deleted comment %s (Message: '%s') and %d replies from Order %s.",
-                            commentId, commentToDelete.getMessage(), commentsToRemove.size() - 1,
-                            order.getOrderCode()));
+           
         }
     }
 
@@ -709,8 +694,7 @@ public class TestOrderService {
         String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
         String filename = "Test_Orders_Export_" + timestamp + ".xlsx";
 
-        auditService.recordAccess("test-order-report", userId, "export_excel_download",
-                "User downloaded Excel export for " + orderIdsToExport.size() + " orders.");
+        
 
         return Map.of(
                 "filename", filename,

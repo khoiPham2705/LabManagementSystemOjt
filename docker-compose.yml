@@ -10,7 +10,7 @@ services:
   eureka-server:
     # NOTE: Assuming you have a folder named 'eureka-server' with a Dockerfile
     build:
-      context: ../../eureka-server
+      context: ./lab-backend/BE/eureka-server
       dockerfile: Dockerfile
       args:
         JAR_FILE: eureka-server-0.0.1-SNAPSHOT.jar # Verify JAR name
@@ -30,7 +30,7 @@ services:
   api-gateway:
     # NOTE: Assuming you have a folder named 'api-gateway' with a Dockerfile
     build:
-      context: ../../api-gateway
+      context: ./lab-backend/BE/api-gateway
       dockerfile: Dockerfile
       args:
         JAR_FILE: api-gateway-0.0.1-SNAPSHOT.jar # Verify JAR name
@@ -49,7 +49,7 @@ services:
   # 3. IAM Service (Port 5000) - With Audit Logging
   iam-service:
     build:
-      context: ../../iam-service
+      context: ./lab-backend/BE/iam-service
       dockerfile: Dockerfile
       args:
         JAR_FILE: iam-service-0.0.1-SNAPSHOT.jar
@@ -62,7 +62,7 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     volumes:
       # Mount logs directory để Logstash có thể đọc audit logs
-      - ../../iam-service/logs:/app/logs
+      - ./lab-backend/BE/iam-service/logs:/app/logs
     depends_on:
       - eureka-server
     networks:
@@ -71,7 +71,7 @@ services:
   # 4. Instrument Service (Port 8082) - NEW SERVICE
   instrument-service:
     build:
-      context: ../../instrument-service
+      context: ./lab-backend/BE/instrument-service
       dockerfile: Dockerfile
       args:
         JAR_FILE: instrument-service-0.0.1-SNAPSHOT.jar # Verify JAR name
@@ -93,7 +93,7 @@ services:
   # 5. Warehouse Service (Port 8083)
   warehouse-service:
     build:
-      context: ../../warehouse-service
+      context: ./lab-backend/BE/warehouse-service
       dockerfile: Dockerfile
       args:
         JAR_FILE: warehouse-service-0.0.1-SNAPSHOT.jar # Verify JAR name
@@ -117,7 +117,7 @@ services:
   # 6. Patient Service (Port 8081)
   patient-service:
     build:
-      context: ../../patient-service
+      context: ./lab-backend/BE/patient-service
       dockerfile: Dockerfile
       args:
         JAR_FILE: patient-service-0.0.1-SNAPSHOT.jar
@@ -142,7 +142,7 @@ services:
   # 7. Test Order Service (Port 5003)
   testorder-service:
     build:
-      context: ../../testorder-service
+      context: ./lab-backend/BE/testorder-service
       dockerfile: Dockerfile
       args:
         JAR_FILE: testorder-service-0.0.1-SNAPSHOT.jar
@@ -223,9 +223,9 @@ services:
       - "5044:5044"
     volumes:
       # Mount logstash config
-      - ./logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - ./lab-backend/BE/devops/docker/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
       # Mount IAM logs directory (đọc từ host)
-      - ../../iam-service/logs:/logs/iam-service:ro
+      - ./lab-backend/BE/iam-service/logs:/logs/iam-service:ro
     depends_on:
       - elasticsearch
     networks:
@@ -236,7 +236,7 @@ services:
   # Monitoring Service - REST API để frontend lấy logs
   monitoring-service:
     build:
-      context: ../../monitoring-service
+      context: ./lab-backend/BE/monitoring-service
       dockerfile: Dockerfile
       args:
         JAR_FILE: monitoring-0.0.1-SNAPSHOT.jar
@@ -257,3 +257,17 @@ services:
       - elasticsearch
     networks:
       - lab-net
+
+  # Frontend React Application (Vite)
+  # frontend:
+  #   build:
+  #     context: ./web
+  #     dockerfile: Dockerfile
+  #   container_name: lab-frontend
+  #   restart: always
+  #   ports:
+  #     - "5173:80"  # Map host 5173 to container 80 (nginx)
+  #   depends_on:
+  #     - api-gateway
+  #   networks:
+  #     - lab-net
