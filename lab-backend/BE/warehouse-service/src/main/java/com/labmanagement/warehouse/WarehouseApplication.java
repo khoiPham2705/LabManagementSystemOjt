@@ -10,7 +10,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 // import org.springframework.cloud.openfeign.*;
 
 @SpringBootApplication
-@EnableMongoAuditing  //Enables @CreatedDate and @LastModifiedDate in your model
+@EnableMongoAuditing // Enables @CreatedDate and @LastModifiedDate in your model
 @EnableDiscoveryClient
 // @EnableFeignClients(basePackages = "com.labmanagement.warehouse.client")
 public class WarehouseApplication {
@@ -18,11 +18,5 @@ public class WarehouseApplication {
     public static void main(String[] args) {
         SpringApplication.run(WarehouseApplication.class, args);
         System.out.println(" Warehouse Service is running...");
-    }
-
-    @Bean
-    @LoadBalanced
-    public WebClient.Builder loadBalancedWebClientBuilder() {
-        return WebClient.builder();
     }
 }

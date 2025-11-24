@@ -10,7 +10,7 @@ import org.springframework.data.mongodb.config.EnableMongoAuditing;
 import org.springframework.web.reactive.function.client.WebClient;
 
 @SpringBootApplication
-@EnableMongoAuditing  
+@EnableMongoAuditing
 @EnableDiscoveryClient
 @EnableFeignClients(basePackages = "com.labmanagement.instrument.client")
 public class InstrumentApplication {
@@ -18,10 +18,5 @@ public class InstrumentApplication {
     public static void main(String[] args) {
         SpringApplication.run(InstrumentApplication.class, args);
         System.out.println(" Instrument Service is running...");
-    }
-        @Bean
-    @LoadBalanced
-    public WebClient.Builder loadBalancedWebClientBuilder() {
-        return WebClient.builder();
     }
 }

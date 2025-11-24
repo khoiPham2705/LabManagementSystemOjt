@@ -267,11 +267,6 @@ public class UserService {
      */
     public UserDTO getUserById(String id, String ipAddress, String userAgent) {
         UserDTO result = getUserById(id);
-        
-        // Log audit event
-        logAuditEvent("VIEW_USER_DETAIL", id, "USER", 
-                     "Viewed user: " + result.getEmail(), ipAddress, userAgent);
-        
         return result;
     }
     
