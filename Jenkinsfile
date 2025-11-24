@@ -401,6 +401,37 @@ pipeline {
             }
         }
         
+        stage('Cleanup Local Images') {
+            steps {
+                script {
+                    echo 'Cleaning up old Docker images to save disk space...'
+                    
+                    // Remove old build-specific tags (keep latest)
+                    def services = [
+                        'eureka-server',
+                        'api-gateway',
+                        'iam-service',
+                        'warehouse-service',
+                        'instrument-service',
+                        'monitoring-service',
+                        'patient-service',
+                        'testorder-service'
+                    ]
+                    
+                    services.each { service ->
+                        // Remove the specific build tag (already pushed to Docker Hub)
+                        sh "docker rmi ${DOCKER_REGISTRY}/${service}:${BUILD_TAG} || true"
+                    }
+                    
+                    // Clean up dangling images (untagged layers)
+                    sh 'docker image prune -f'
+                    
+                    // Show remaining disk usage
+                    sh 'docker system df'
+                }
+            }
+        }
+        
         stage('Deploy to Development') {
             when {
                 branch 'develop'
