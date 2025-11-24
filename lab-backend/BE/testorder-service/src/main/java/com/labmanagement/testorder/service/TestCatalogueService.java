@@ -7,12 +7,14 @@ import com.labmanagement.testorder.dto.TestCatalogueDTO;
 // import com.labmanagement.testorder.service.AuditService; 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
 
 @Service
+@Transactional
 public class TestCatalogueService {
 
     private final TestCatalogueRepository catalogueRepository;
@@ -31,17 +33,19 @@ public class TestCatalogueService {
      * Tạo mã Test Catalogue Code (TC-XXX) tự động tăng.
      */
     public String generateNextCatalogueCode() {
-        // Tìm bản ghi cuối cùng dựa trên 'testCode'
         Optional<TestCatalogue> latest = catalogueRepository.findTopByOrderByTestCodeDesc();
         String prefix = "TC-"; 
         int nextNumber = 1;
         
         if (latest.isPresent() && latest.get().getTestCode() != null) {
-            try {
-                String latestCode = latest.get().getTestCode();
-                String numberPart = latestCode.replace(prefix, "");
-                nextNumber = Integer.parseInt(numberPart) + 1;
-            } catch (NumberFormatException ignored) {
+            String code = latest.get().getTestCode();
+            if (code.startsWith(prefix)) {
+                try {
+                    String numberPart = code.substring(prefix.length());
+                    nextNumber = Integer.parseInt(numberPart) + 1;
+                } catch (NumberFormatException ignored) {
+
+                }
             }
         }
         return String.format("%s%03d", prefix, nextNumber); 
@@ -54,6 +58,7 @@ public class TestCatalogueService {
     /**
      * Lấy tất cả các loại xét nghiệm đang hoạt động (cho UI dropdown).
      */
+    @Transactional(readOnly = true)
     public List<TestCatalogue> getAllActiveTests() {
         return catalogueRepository.findAllByActiveTrue();
     }

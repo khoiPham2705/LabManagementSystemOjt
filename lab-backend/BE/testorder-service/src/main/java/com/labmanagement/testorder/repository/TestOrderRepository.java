@@ -1,6 +1,9 @@
 package com.labmanagement.testorder.repository;
 
 import com.labmanagement.testorder.model.TestOrder;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
@@ -11,6 +14,8 @@ import java.util.Date;
 public interface TestOrderRepository extends MongoRepository<TestOrder, String> {
 
     Optional<TestOrder> findTopByOrderByOrderCodeDesc();
+    
+    Page<TestOrder> findByIsDeletedFalse(Pageable pageable);
     
     Optional<TestOrder> findByIdAndIsDeletedFalse(String id);
     
@@ -26,7 +31,7 @@ public interface TestOrderRepository extends MongoRepository<TestOrder, String> 
 
     long countByStatusAndIsDeletedFalse(String status);
 
-  
+    
     long countByIsDeletedFalse();
 
 

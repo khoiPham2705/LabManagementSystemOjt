@@ -9,15 +9,12 @@ import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.dto.TestProcessDetailDTO;
-import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
 import com.labmanagement.testorder.dto.TestResultInputDTO;
-import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.model.TestResult;
 import com.labmanagement.testorder.dto.CommentCreateDTO;
 import com.labmanagement.testorder.dto.CommentUpdateDTO;
-import com.labmanagement.testorder.service.Hl7ParserService;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -25,16 +22,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.Objects;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.kafka.core.KafkaTemplate;
 
-import jakarta.annotation.PostConstruct;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+
 
 import java.util.HashMap;
 import java.util.Map;
@@ -48,8 +43,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.Comparator;
+import org.springframework.data.domain.Sort;
 
 @Service
+@Transactional
 public class TestOrderService {
 
     private final TestOrderRepository testOrderRepository;
@@ -115,14 +112,16 @@ public class TestOrderService {
         String prefix = "ORD-";
         int nextNumber = 1;
         if (latest.isPresent() && latest.get().getOrderCode() != null) {
+        String code = latest.get().getOrderCode();
+        if (code.startsWith(prefix)) { 
             try {
-                String latestCode = latest.get().getOrderCode();
-                String numberPart = latestCode.replace(prefix, "");
-
+                String numberPart = code.substring(prefix.length());
                 nextNumber = Integer.parseInt(numberPart) + 1;
             } catch (NumberFormatException ignored) {
+
             }
         }
+    }
         return String.format("%s%04d", prefix, nextNumber);
     }
 
@@ -134,14 +133,14 @@ public class TestOrderService {
         String email = livePatientData != null ? livePatientData.getEmail() : null;
 
         List<TestResult> actualResults = (order.getTestResultIds() == null || order.getTestResultIds().isEmpty())
-        ? Collections.emptyList()
-        : testResultRepository.findAllById(order.getTestResultIds());
+                ? Collections.emptyList()
+                : testResultRepository.findAllById(order.getTestResultIds());
 
         List<TestProcessDetailDTO> processDetails = new ArrayList<>();
 
         if (order.getTestTypes() != null) {
             for (String requiredTest : order.getTestTypes()) {
-                
+
                 // Tìm xem test này đã có kết quả chưa?
                 Optional<TestResult> match = actualResults.stream()
                         .filter(r -> r.getTestType().equalsIgnoreCase(requiredTest))
@@ -156,7 +155,7 @@ public class TestOrderService {
                             .orderCode(order.getOrderCode())
                             .createdAt(order.getCreatedAt()) // Vẫn hiện ngày tạo
                             .createdBy(order.getCreatedBy())
-                            
+
                             // Dữ liệu kết quả
                             .resultId(res.getId())
                             .value(res.getValue())
@@ -175,7 +174,7 @@ public class TestOrderService {
                             .orderCode(order.getOrderCode())
                             .createdAt(order.getCreatedAt())
                             .createdBy(order.getCreatedBy())
-                            
+
                             // Các trường kết quả để null
                             .value(null)
                             .flag(null)
@@ -198,7 +197,6 @@ public class TestOrderService {
 
                 .testDetails(processDetails)
 
-
                 .comments(order.getComments())
 
                 .patientPhone(phone)
@@ -216,6 +214,10 @@ public class TestOrderService {
 
         Optional<PatientSummaryDTO> patientOpt = patientServiceClient.getPatientByCode(dto.getPatientCode());
         Optional<MedicalRecordDetailsDTO> mrDetailsOpt = Optional.empty();
+
+        if (patientOpt.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "{patientCode=Patient not found}");
+        }
 
         if (dto.getMedicalRecordCode() != null && !dto.getMedicalRecordCode().isBlank()) {
             try {
@@ -260,91 +262,30 @@ public class TestOrderService {
     }
 
     public Page<TestOrderOutputDTO> getAllTestOrder(
-            String search,
-            String sortBy,
-            String sortOrder,
-            Date startDate,
-            Date endDate,
-            int page,
-            int limit,
-            String userId) {
+            String search, String sortBy, String sortOrder,
+            Date startDate, Date endDate, int page, int limit, String userId) {
 
-        
+        Sort.Direction direction = "desc".equalsIgnoreCase(sortOrder) ? Sort.Direction.DESC : Sort.Direction.ASC;
+        String sortField = (sortBy != null && !sortBy.isEmpty()) ? sortBy : "createdAt";
+        Pageable pageable = PageRequest.of(page > 0 ? page - 1 : 0, limit, Sort.by(direction, sortField));
 
-        List<TestOrder> orders = testOrderRepository.findAll()
-                .stream()
+        Page<TestOrder> pageResult = testOrderRepository.findByIsDeletedFalse(pageable);
+
+        List<TestOrderOutputDTO> dtoList = pageResult.getContent().stream()
                 .filter(r -> !r.getIsDeleted())
-                .toList();
 
-        if (search != null && !search.isBlank()) {
-            String lower = search.toLowerCase();
-            orders = orders.stream()
-                    .filter(r -> (r.getOrderCode() != null && r.getOrderCode().toLowerCase().contains(lower)) ||
-                            (r.getPatientName() != null && r.getPatientName().toLowerCase().contains(lower)))
-                    .toList();
-        }
-
-        if (startDate != null || endDate != null) {
-            orders = orders.stream().filter(r -> {
-                Date c = r.getCreatedAt();
-                return (startDate == null || !c.before(startDate))
-                        && (endDate == null || !c.after(endDate));
-            }).toList();
-        }
-
-        Comparator<TestOrder> comparator;
-        switch (sortBy) {
-            case "orderCode" -> comparator = Comparator.comparing(TestOrder::getOrderCode,
-                    Comparator.nullsLast(String::compareToIgnoreCase));
-
-            case "patientCode" -> comparator = Comparator.comparing(TestOrder::getPatientCode,
-                    Comparator.nullsLast(String::compareToIgnoreCase));
-
-            case "patientName" -> comparator = Comparator.comparing(TestOrder::getPatientName,
-                    Comparator.nullsLast(String::compareToIgnoreCase));
-
-            case "status" -> comparator = Comparator.comparing(TestOrder::getStatus,
-                    Comparator.nullsLast(String::compareToIgnoreCase));
-
-            case "createdAt" ->
-                comparator = Comparator.comparing(TestOrder::getCreatedAt, Comparator.nullsLast(Date::compareTo));
-            default ->
-                comparator = Comparator.comparing(TestOrder::getCreatedAt, Comparator.nullsLast(Date::compareTo));
-        }
-
-        if ("desc".equalsIgnoreCase(sortOrder))
-            comparator = comparator.reversed();
-        orders = orders.stream().sorted(comparator).toList();
-
-        if (orders.isEmpty()) {
-
-        }
-
-        int start = Math.min((page - 1) * limit, orders.size());
-        int end = Math.min(start + limit, orders.size());
-        List<TestOrder> paged = orders.subList(start, end);
-
-        List<TestOrderOutputDTO> dtoList = paged.stream()
                 .map(order -> {
                     PatientSummaryDTO livePatient = null;
                     try {
+                        livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+                    } catch (Exception ex) {
 
-                        livePatient = patientServiceClient.getPatientByCode(order.getPatientCode())
-                                .orElse(null);
-                    } catch (RuntimeException ex) {
-
-                        System.err.println(
-                                "Error fetching live data for order " + order.getOrderCode() + ": " + ex.getMessage());
-
-                        livePatient = null;
                     }
-
                     return mapToOutputDTO(order, livePatient);
                 })
                 .toList();
 
-        Pageable pageable = PageRequest.of(page - 1, limit);
-        return new PageImpl<>(dtoList, pageable, orders.size());
+        return new PageImpl<>(dtoList, pageable, pageResult.getTotalElements());
     }
 
     public TestOrderOutputDTO getDetailedTestOrder(String id, String userId) {
@@ -352,8 +293,6 @@ public class TestOrderService {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Test Order not found or already deleted."));
-
-       
 
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -481,8 +420,6 @@ public class TestOrderService {
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode())
                 .orElse(null);
 
-        
-
         return mapToOutputDTO(savedOrder, livePatient);
     }
 
@@ -511,7 +448,6 @@ public class TestOrderService {
 
         testOrderRepository.save(order);
 
-        
     }
 
     public TestOrderOutputDTO reviewOrderWithHl7(String orderId, String rawPayload, String userId, String newStatus) {
@@ -579,8 +515,6 @@ public class TestOrderService {
 
         TestOrder savedOrder = testOrderRepository.save(order);
 
-        
-
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(savedOrder, livePatient);
     }
@@ -616,8 +550,6 @@ public class TestOrderService {
         order.getComments().add(newComment);
         testOrderRepository.save(order);
 
-        
-
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
     }
@@ -636,8 +568,6 @@ public class TestOrderService {
         String newMessage = dto.getMessage();
         commentToModify.setMessage(newMessage);
         testOrderRepository.save(order);
-
-        
 
         PatientSummaryDTO livePatient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
         return mapToOutputDTO(order, livePatient);
@@ -670,7 +600,6 @@ public class TestOrderService {
         if (removed) {
             testOrderRepository.save(order);
 
-           
         }
     }
 
@@ -693,8 +622,6 @@ public class TestOrderService {
 
         String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
         String filename = "Test_Orders_Export_" + timestamp + ".xlsx";
-
-        
 
         return Map.of(
                 "filename", filename,
@@ -731,20 +658,21 @@ public class TestOrderService {
 
     private void publishMedicalRecordUpdateEvent(String medicalRecordCode, String newTestOrderId) {
         if (medicalRecordCode == null || medicalRecordCode.isBlank()) {
-            return; 
+            return;
         }
-        
+
         try {
             Map<String, String> eventPayload = new HashMap<>();
             eventPayload.put("medicalRecordCode", medicalRecordCode);
             eventPayload.put("newTestOrderId", newTestOrderId);
-            
+
             String jsonPayload = objectMapper.writeValueAsString(eventPayload);
-            
+
             kafkaTemplate.send(MR_UPDATE_TOPIC, medicalRecordCode, jsonPayload);
-            
+
         } catch (Exception e) {
-            System.err.println("CRITICAL: Failed to send Kafka message for MR update (MRCode: " + medicalRecordCode + "): " + e.getMessage());
+            System.err.println("CRITICAL: Failed to send Kafka message for MR update (MRCode: " + medicalRecordCode
+                    + "): " + e.getMessage());
         }
     }
 
