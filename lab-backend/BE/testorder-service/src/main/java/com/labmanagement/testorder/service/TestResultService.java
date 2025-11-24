@@ -342,6 +342,23 @@ public class TestResultService {
                         usage.setReagentLot(r.getReagentLot());
                         usage.setQuantityUsed(r.getQuantityUsed());
                         usage.setUnitOfMeasure(r.getUnitOfMeasure());
+
+                        String currentLot = r.getReagentLot();
+                    
+                   
+                    if ((currentLot == null || "Unknown".equals(currentLot)) && r.getReagentId() != null) {
+                        try {
+
+                            ReagentDetailDTO details = instrumentClient.getReagentById(r.getReagentId());
+                            if (details != null && details.getLotNumber() != null) {
+                                currentLot = details.getLotNumber().getLotNumber(); 
+                            }
+                        } catch (Exception e) {
+                            System.err.println("Failed to fetch Lot for Reagent: " + r.getReagentId());
+                        }
+                    }
+                    
+                    usage.setReagentLot(currentLot);
                         return usage;
                     })
                     .collect(Collectors.toList());
