@@ -2,7 +2,7 @@ package com.labmanagement.testorder.service;
 
 import com.labmanagement.testorder.model.RawResultQueue;
 import com.labmanagement.testorder.dto.TestResultInputDTO;
-import com.labmanagement.testorder.dto.ReagentUsageDTO; // (Cần DTO này)
+import com.labmanagement.testorder.dto.ReagentUsageDTO; 
 
 // Import HAPI HL7
 import ca.uhn.hl7v2.DefaultHapiContext;
