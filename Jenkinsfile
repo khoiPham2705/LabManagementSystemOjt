@@ -1,6 +1,14 @@
 pipeline {
     agent any
     
+    parameters {
+        choice(
+            name: 'TEST_SERVICE',
+            choices: ['ALL', 'eureka-server', 'api-gateway', 'iam-service', 'warehouse-service', 'instrument-service', 'monitoring-service', 'patient-service', 'testorder-service'],
+            description: 'Select which service to test (ALL = test all services)'
+        )
+    }
+    
     // Optimize: Keep workspace for faster subsequent builds
     options {
         buildDiscarder(logRotator(numToKeepStr: '10'))
@@ -77,18 +85,126 @@ pipeline {
             when {
                 expression { env.BACKEND_CHANGED == 'true' || currentBuild.number == 1 }
             }
-            steps {
-                dir('lab-backend/BE') {
-                    script {
-                        echo 'Running unit tests for backend services...'
-                        // Continue even if tests fail (fix tests later)
-                        sh 'mvn test || true'
+            parallel {
+                stage('Test Eureka Server') {
+                    when {
+                        expression { params.TEST_SERVICE == 'ALL' || params.TEST_SERVICE == 'eureka-server' }
+                    }
+                    steps {
+                        dir('lab-backend/BE/eureka-server') {
+                            sh 'mvn test || true'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'lab-backend/BE/eureka-server/target/surefire-reports/*.xml'
+                        }
                     }
                 }
-            }
-            post {
-                always {
-                    junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml'
+                stage('Test API Gateway') {
+                    when {
+                        expression { params.TEST_SERVICE == 'ALL' || params.TEST_SERVICE == 'api-gateway' }
+                    }
+                    steps {
+                        dir('lab-backend/BE/api-gateway') {
+                            sh 'mvn test || true'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'lab-backend/BE/api-gateway/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('Test IAM Service') {
+                    when {
+                        expression { params.TEST_SERVICE == 'ALL' || params.TEST_SERVICE == 'iam-service' }
+                    }
+                    steps {
+                        dir('lab-backend/BE/iam-service') {
+                            sh 'mvn test || true'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'lab-backend/BE/iam-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('Test Warehouse Service') {
+                    when {
+                        expression { params.TEST_SERVICE == 'ALL' || params.TEST_SERVICE == 'warehouse-service' }
+                    }
+                    steps {
+                        dir('lab-backend/BE/warehouse-service') {
+                            sh 'mvn test || true'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'lab-backend/BE/warehouse-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('Test Instrument Service') {
+                    when {
+                        expression { params.TEST_SERVICE == 'ALL' || params.TEST_SERVICE == 'instrument-service' }
+                    }
+                    steps {
+                        dir('lab-backend/BE/instrument-service') {
+                            sh 'mvn test || true'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'lab-backend/BE/instrument-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('Test Monitoring Service') {
+                    when {
+                        expression { params.TEST_SERVICE == 'ALL' || params.TEST_SERVICE == 'monitoring-service' }
+                    }
+                    steps {
+                        dir('lab-backend/BE/monitoring-service') {
+                            sh 'mvn test || true'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'lab-backend/BE/monitoring-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('Test Patient Service') {
+                    when {
+                        expression { params.TEST_SERVICE == 'ALL' || params.TEST_SERVICE == 'patient-service' }
+                    }
+                    steps {
+                        dir('lab-backend/BE/patient-service') {
+                            sh 'mvn test || true'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'lab-backend/BE/patient-service/target/surefire-reports/*.xml'
+                        }
+                    }
+                }
+                stage('Test Order Service') {
+                    when {
+                        expression { params.TEST_SERVICE == 'ALL' || params.TEST_SERVICE == 'testorder-service' }
+                    }
+                    steps {
+                        dir('lab-backend/BE/testorder-service') {
+                            sh 'mvn test || true'
+                        }
+                    }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'lab-backend/BE/testorder-service/target/surefire-reports/*.xml'
+                        }
+                    }
                 }
             }
         }
