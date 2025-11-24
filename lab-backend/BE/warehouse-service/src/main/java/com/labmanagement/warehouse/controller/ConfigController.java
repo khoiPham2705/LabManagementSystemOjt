@@ -28,18 +28,27 @@ import com.labmanagement.warehouse.service.ConfigService;
 import com.labmanagement.warehouse.util.ConfigValidationException;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 
 @RestController
 @RequestMapping("/configs")
 @Tag(name = "Configs", description = "CRUD operations for system configuration settings")
-// @SecurityRequirement(name = "bearerAuth")
+@SecurityScheme(
+    name = "bearerAuth",
+    type = SecuritySchemeType.HTTP,
+    scheme = "bearer",
+    bearerFormat = "JWT"
+)
+@SecurityRequirement(name = "bearerAuth")
 public class ConfigController {
 
      @Autowired
@@ -119,7 +128,7 @@ public class ConfigController {
                     content = @Content(schema = @Schema(implementation = ConfigOutputDTO.class)))
     })
     @GetMapping
-    // @PreAuthorize("hasAuthority('VIEW_CONFIG')")
+    @PreAuthorize("hasAuthority('VIEW_CONFIG')")
     public ResponseEntity<?> getAllReagents(
         @RequestParam(required = false) String searchTerm,
             @RequestParam(defaultValue = "0") int page,
