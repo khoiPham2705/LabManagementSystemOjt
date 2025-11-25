@@ -4,6 +4,7 @@ import type {
   T_ConfigProps,
   T_Instrument,
   T_InstrumentConfig,
+  T_InstrumentModeProps,
   T_InstrumentProps,
 } from "./type";
 
@@ -26,6 +27,14 @@ export default class WarehouseProvider
     props: T_InstrumentProps
   ): Promise<{ message: string }> {
     const res = await this.requester.patch("/instruments/" + id, props);
+    return res.data;
+  }
+
+  async changeInstrumentMode(
+    id: string,
+    props: T_InstrumentModeProps
+  ): Promise<{ message: string }> {
+    const res = await this.requester.post(`/instruments/${id}/change-mode`, props);
     return res.data;
   }
 
