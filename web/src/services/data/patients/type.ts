@@ -47,7 +47,7 @@ export type T_MedicalRecordProp = {
 
 export interface I_PatientService {
   getPatientFromId(id: string): Promise<T_PatientDetails>;
-  getPatientFromId(code: string): Promise<T_PatientDetails>;
+  getPatientFromCode(code: string): Promise<T_PatientDetails>;
   getAllPatients(): Promise<T_PatientDetails[]>;
 
   createPatient(props: T_PatientProps): Promise<T_GenericRes>;

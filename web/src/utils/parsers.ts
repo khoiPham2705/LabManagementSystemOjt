@@ -10,20 +10,17 @@ import parsePhoneNumber from "libphonenumber-js/min";
  * @returns A string containing the error message
  */
 export function parseErrorMessage(error: unknown): string {
-  // Handle Axios-specific errors
-  if (axios.isAxiosError(error)) {
+  if (axios.isAxiosError(error) || error instanceof AxiosError) {
     const axiosError = error as AxiosError<{
       message?: string;
       error?: string;
       errors?: string[];
     }>;
 
-    // Server responded with an error status (4xx, 5xx)
     if (axiosError.response) {
       const status = axiosError.response.status;
       const data = axiosError.response.data;
 
-      // Try to extract error message from response data
       if (data) {
         if (typeof data === "string") {
           return `Request failed (${status}): ${data}`;
@@ -39,7 +36,6 @@ export function parseErrorMessage(error: unknown): string {
         }
       }
 
-      // Default status-based messages
       switch (status) {
         case 400:
           return "Bad Request: The request was invalid";
@@ -66,7 +62,6 @@ export function parseErrorMessage(error: unknown): string {
       }
     }
 
-    // Request was made but no response received (network error)
     if (axiosError.request) {
       if (axiosError.code === "ECONNABORTED") {
         return "Request timeout: The request took too long to complete";
@@ -86,23 +81,19 @@ export function parseErrorMessage(error: unknown): string {
       return "Network error: No response received from server";
     }
 
-    // Error in request setup
     if (axiosError.message) {
       return `Request setup error: ${axiosError.message}`;
     }
   }
 
-  // Handle standard Error objects (runtime errors)
   if (error instanceof Error) {
     return `Runtime error: ${error.message}`;
   }
 
-  // Handle string errors
   if (typeof error === "string") {
     return error;
   }
 
-  // Fallback for unknown error types
   return "An unexpected error occurred";
 }
 

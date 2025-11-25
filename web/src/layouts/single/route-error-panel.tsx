@@ -20,7 +20,7 @@ export default function RouteErrorPanel() {
   let stack = message;
 
   if ("stack" in error) {
-    stack = error.stack;
+    stack = JSON.stringify(error, null, 4);
   }
 
   function copyStack() {
@@ -34,24 +34,26 @@ export default function RouteErrorPanel() {
 
   return (
     <div className="w-full h-full flex aictr jcctr coll gap-16 animate-fade-in">
-      <div className="flex coll gap-8">
-        <Icon name="error" size="5rem" />
-        <div className="flex aictr coll gap-2">
-          <div className="text-xl">An error has occured</div>
-          <div>We are sorry for the inconvenience! Please try again later!</div>
+      {showMore || (
+        <div className="flex coll gap-8">
+          <Icon name="error" size="5rem" />
+          <div className="flex aictr coll gap-2">
+            <div className="text-xl">An error has occured</div>
+            <div>We are sorry for the inconvenience! Please try again later!</div>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex aictr coll gap-4 w-full">
         <div className="text-base-content/50">
           Timestamp: {timestamp.toLocaleString()}
         </div>
-        <div className="text-md bg-base-300 py-4 px-8 rounded-field max-w-7/10 overflow-hidden">
+        <div className="py-4 px-8 rounded-field shadow-xl bg-base-200 max-w-8/10 max-h-120 flex-1 overflow-y-auto">
           <pre
             className="w-full text-ellipsis overflow-hidden"
             style={{ whiteSpace: showMore ? "pre-wrap" : "nowrap" }}
           >
-            {stack}
+            {showMore ? stack : message}
           </pre>
         </div>
         <div className="link link-hover" onClick={toggle}>

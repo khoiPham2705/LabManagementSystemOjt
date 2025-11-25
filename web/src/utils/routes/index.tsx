@@ -13,6 +13,7 @@ import LoadingPanel from "@layouts/single/loading-panel";
 import RouteErrorPanel from "@layouts/single/route-error-panel";
 
 import type { T_Context, T_Data, T_ElementProps, T_Loader } from "./type";
+import { AxiosError } from "axios";
 
 const RELOAD_PREFIX = "-RELOAD";
 
