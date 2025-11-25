@@ -66,21 +66,7 @@ export default function EditInstrumentsPanel(props: { values: T_Instrument | nul
       />
 
       <div className="p-8 *:my-8 **:[.field]:h-14">
-        <div className="flex aicrtr gap-4">
-          <Input label="Instrument Name" className="flex-1" {...form.register("name")} />
-          <Select
-            label="Status"
-            className="w-64!"
-            disableSearch
-            options={[
-              { value: "Ready", name: "Ready" },
-              { value: "Inactive", name: "Inactive" },
-              { value: "Maintainance", name: "Maintainance" },
-              { value: "In-use", name: "In-use" },
-            ]}
-            {...form.register("status")}
-          />
-        </div>
+        <Input label="Instrument Name" className="flex-1" {...form.register("name")} />
 
         <AsyncSelect
           label="Reagent"

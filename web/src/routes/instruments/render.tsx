@@ -19,6 +19,7 @@ import CreateConfigPanel from "./panels/create-config";
 import EditConfigPanel from "./panels/edit-config";
 import CreateInstrumentsPanel from "./panels/create-instrument";
 import EditInstrumentsPanel from "./panels/edit-instrument";
+import { useAppData } from "@services/data/context";
 
 const parseNull = (s: string | null) => (s && s !== "null" ? s : "System");
 
@@ -31,6 +32,7 @@ function format(...params: Parameters<typeof fm>) {
 }
 
 export function InstrumentsRender() {
+  const { auth } = useAppData();
   const data = useRouteData<T_Instrument[]>();
 
   const { query, setQuery, delaying, debouncedQuery } = useQuery(300);
@@ -98,7 +100,7 @@ export function InstrumentsRender() {
                   return (
                     <>
                       {item.instrumentCode}
-                      <InstrumentStatusBadge status={item.status} />
+                      <InstrumentStatusBadge item={item} />
                     </>
                   );
                 },
@@ -113,7 +115,11 @@ export function InstrumentsRender() {
                     <div>
                       <sub className="text-base-content/65">ID: {item.id}</sub>
                       <div className="font-bold">{item.name}</div>
-                      {!actionBy || <div>Created by: {actionBy}</div>}
+                      {!actionBy || (
+                        <div>
+                          Created by: {auth.getUserCached(actionBy)?.fullName || "System"}
+                        </div>
+                      )}
                     </div>
                   );
                 },
@@ -145,7 +151,7 @@ export function InstrumentsRender() {
                   return (
                     <div>
                       <div>
-                        {actionBy}
+                        {auth.getUserCached(actionBy)?.fullName || "System"}
                         {" @ "}{" "}
                         {format(item.lastModeChange.time, "MM/dd/yyyy - hh:mm:ss")}
                       </div>
