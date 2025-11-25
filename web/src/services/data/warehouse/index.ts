@@ -21,8 +21,11 @@ export default class WarehouseProvider
     return res.data;
   }
 
-  async editInstrument(props: T_InstrumentProps): Promise<{ message: string }> {
-    const res = await this.requester.patch("/instrument", props);
+  async editInstrument(
+    id: string,
+    props: T_InstrumentProps
+  ): Promise<{ message: string }> {
+    const res = await this.requester.patch("/instruments/" + id, props);
     return res.data;
   }
 

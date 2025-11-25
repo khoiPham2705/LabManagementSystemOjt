@@ -13,7 +13,7 @@ import { getResError, parseErrorMessage } from "@utils/parsers";
 import { useMedicalRecordForm } from "../../hooks/forms/use-medical-record";
 import { AsyncSelect } from "@components/custom/async-select";
 
-export default function CreateMedicalRecordPanel() {
+export default function CreateMedicalRecordPanel(props: { patientCode?: string }) {
   const toaster = useToaster();
   const { patients } = useAppData();
 
@@ -21,6 +21,12 @@ export default function CreateMedicalRecordPanel() {
   const panel = useSlidePanel();
 
   const form = useMedicalRecordForm({
+    defaultValues: {
+      patientCode: props.patientCode ?? "",
+      visitDate: "",
+      diagnosis: "",
+      clinicalNotes: "",
+    },
     async handleSubmit(value) {
       try {
         await patients.createMedicalRecord(value);

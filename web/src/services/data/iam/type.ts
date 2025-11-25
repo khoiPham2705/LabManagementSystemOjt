@@ -74,7 +74,7 @@ export type T_EditUserProps = {
 };
 
 export type T_CreateUserProps = {
-  password: string;
+  // password: string;
   fullName: string;
   dateOfBirth: string;
   gender: string;

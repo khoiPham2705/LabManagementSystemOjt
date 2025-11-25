@@ -17,7 +17,6 @@ export function getDefaultValueFromUser(user: T_UserDetails): T_CreateUserProps 
     address: user.address,
 
     email: user.email,
-    password: "********",
     role: user.role?.id ?? "",
   };
 }

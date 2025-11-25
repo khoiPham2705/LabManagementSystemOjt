@@ -66,7 +66,10 @@ export default function PatientDetails() {
     }
 
     setMedicalRecords({ type: "loading", data: null });
-    medical_records.getMedicalRecordsFromPatient(code).then(handleSuccess).catch(handleError);
+    medical_records
+      .getMedicalRecordsFromPatient(code)
+      .then(handleSuccess)
+      .catch(handleError);
 
     return () => {
       request.valid = false;
@@ -147,6 +150,7 @@ export default function PatientDetails() {
           <MedicalRecordsDisplay
             records={medicalRecords.data ?? []}
             type={medicalRecords.type}
+            defaultPatientCode={info.patientCode}
           />
         </div>
       </div>

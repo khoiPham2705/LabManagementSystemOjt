@@ -17,7 +17,6 @@ const defaultValues: T_CreateUserProps = {
   phoneNumber: "",
   address: "",
   email: "",
-  password: "",
   role: "",
 };
 
@@ -31,7 +30,6 @@ export function useCreateUserForm(props: I_FormSubmitCallback<T_CreateUserProps>
       identifyNumber: [validateNotEmpty("Identify number")],
       dateOfBirth: [validateNotEmpty("Date of Birth")],
       email: [validateNotEmpty("Email address")],
-      password: [validateNotEmpty("Password")],
       gender: [validateNotEmpty("Gender")],
       role: [validateNotEmpty("User Role")],
     },
