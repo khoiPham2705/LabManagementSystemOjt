@@ -20,6 +20,8 @@ import type {
 export default class IAMService extends StatusableService implements I_IAMService {
   user: T_UserBasic | null = null;
 
+  private cachedUser: T_UserDetails[] = [];
+
   constructor(serverOrigin: string) {
     super(serverOrigin);
     this.authState = "INITIAL";
@@ -48,7 +50,7 @@ export default class IAMService extends StatusableService implements I_IAMServic
 
   getFullUrl(path: string) {
     // Ensure consistent path formatting
-    return path.startsWith('/') ? path : '/' + path;
+    return path.startsWith("/") ? path : "/" + path;
   }
 
   isAuthorized(): boolean {
@@ -120,6 +122,11 @@ export default class IAMService extends StatusableService implements I_IAMServic
     return res.data;
   }
 
+  getUserCached(id: string) {
+    const user = this.cachedUser.find((u) => u.id === id);
+    return user ?? null;
+  }
+
   async getUser(id: string) {
     const res = await this.requester.get<{ data: T_UserDetails }>("/users/" + id);
     return res.data.data;
@@ -131,6 +138,9 @@ export default class IAMService extends StatusableService implements I_IAMServic
     const res = await this.requester.get<{ data: T_Page<T_UserDetails> }>(
       "/users/query?size=100"
     );
+
+    this.cachedUser = res.data.data.content;
+
     return res.data.data;
   }
 

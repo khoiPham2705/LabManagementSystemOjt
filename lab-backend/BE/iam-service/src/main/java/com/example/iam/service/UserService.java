@@ -54,7 +54,7 @@ public class UserService {
     // Validation Constants
     private static final String NAME_PATTERN = "^[a-zA-Z\\s]+$";
     private static final String EMAIL_PATTERN = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}$";
-    private static final String PASSWORD_PATTERN = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_\\-+={}\\[\\]|\\\\:;\"'<>,.?/~`]).{8,}$";
+    private static final String PASSWORD_PATTERN = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[!@#$%^&*()_+={}\\[\\],.?~]).{8,}$";
     private static final String IDENTIFY_NUMBER_PATTERN = "^\\d{9,12}$";
     private static final String PHONE_NUMBER_PATTERN = "^(\\+84|0)\\d{9,10}$";
     
@@ -212,7 +212,7 @@ public class UserService {
         String lowercase = "abcdefghijklmnopqrstuvwxyz";
         String uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         String digits = "0123456789";
-        String specialChars = "!@#$%^&*()_-+={}[]|\\:;\"'<>,.?/~`";
+        String specialChars = "!@#$%^&*()_+={}[],.?~";
         
         java.security.SecureRandom random = new java.security.SecureRandom();
         StringBuilder password = new StringBuilder(12);

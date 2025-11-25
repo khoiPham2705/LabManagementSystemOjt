@@ -58,7 +58,9 @@ export function Select(props: T_SelectOptions) {
   }
 
   function optionSelect(value: string) {
-    return () => __setValue(value);
+    return () => {
+      __setValue(value);
+    };
   }
 
   function handleOpen() {
@@ -119,7 +121,7 @@ export function Select(props: T_SelectOptions) {
             const selected = value === __value;
 
             const CLSS = [
-              "rounded-field btn btn-primary btn-ghost w-full h-9 my-[1px] field",
+              "rounded-field btn btn-primary btn-ghost w-full h-9 my-[1px] field flex",
             ];
 
             if (selected) {
