@@ -30,7 +30,7 @@ export default class PatientsService
   }
 
   async editMedicalRecord(id: string, props: T_MedicalRecordProp): Promise<T_GenericRes> {
-    const data = await this.requester.post("../medical-records/" + id, props);
+    const data = await this.requester.put("../medical-records/" + id, props);
     return data.data;
   }
 
