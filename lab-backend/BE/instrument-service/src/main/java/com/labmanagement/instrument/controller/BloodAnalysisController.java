@@ -1,6 +1,6 @@
 package com.labmanagement.instrument.controller;
 
-import com.labmanagement.instrument.client.TestOrderFeignClient;
+// import com.labmanagement.instrument.client.TestOrderFeignClient;
 import com.labmanagement.instrument.client.WarehouseClient;
 import com.labmanagement.instrument.dto.BloodAnalysisInputDTO;
 import com.labmanagement.instrument.dto.BloodAnalysisOutputDTO;
@@ -32,15 +32,16 @@ import java.util.Map;
 @SecurityRequirement(name = "bearerAuth")
 public class BloodAnalysisController {
 
-    private final Hl7BuilderService hl7BuilderService;
-    private final TestOrderFeignClient testOrderFeignClient;
+    // private final Hl7BuilderService hl7BuilderService;
+    // private final TestOrderFeignClient testOrderFeignClient;
     private final BloodAnalysisService bloodAnalysisService;
 
-    public BloodAnalysisController(Hl7BuilderService hl7BuilderService,
-            TestOrderFeignClient testOrderFeignClient,
+    public BloodAnalysisController(
+            // Hl7BuilderService hl7BuilderService,
+            // TestOrderFeignClient testOrderFeignClient,
             BloodAnalysisService bloodAnalysisService) {
-        this.hl7BuilderService = hl7BuilderService;
-        this.testOrderFeignClient = testOrderFeignClient;
+        // this.hl7BuilderService = hl7BuilderService;
+        // this.testOrderFeignClient = testOrderFeignClient;
         this.bloodAnalysisService = bloodAnalysisService;
     }
 
@@ -48,46 +49,10 @@ public class BloodAnalysisController {
     @PreAuthorize("hasAuthority('CREATE_BLOOD-ANALYSIS')")
     public ResponseEntity<?> ingestBloodAnalysis(@Valid @RequestBody BloodAnalysisInputDTO input) {
         try {
-            // Use provided orderId as orderCode (no test-order lookup here)
-            String orderCode = input.getOrderId();
-
-            // First: validate and persist the blood analysis; this will fetch the canonical
-            // orderCode
             BloodAnalysisOutputDTO saved = bloodAnalysisService.recordBloodAnalysis(input);
 
-            // Use saved DTO values for HL7 building (ensures correct orderCode and enriched
-            // names)
-            String instrumentUsed = saved.getInstrumentUsed();
-            String instrumentId = saved.getInstrumentId();
-            String unitOfMeasure = saved.getUnitOfMeasure();
-            Double qty = saved.getQuantityUsed();
 
-            // If reagents exist, include first reagent name, ID, and lotNumberId
-            String reagentName = null;
-            String reagentId = null;
-            String reagentLotNumberId = null;
-            if (saved.getReagentsUsed() != null && !saved.getReagentsUsed().isEmpty()) {
-                reagentName = saved.getReagentsUsed().get(0).getName();
-                reagentId = saved.getReagentsUsed().get(0).getId();
-                reagentLotNumberId = saved.getReagentsUsed().get(0).getLotNumberId();
-            }
-
-            String hl7 = hl7BuilderService.buildOruFromBloodAnalysis(
-                    saved.getOrderCode(),
-                    saved.getTestType(),
-                    saved.getValue(),
-                    instrumentId,
-                    instrumentUsed != null ? instrumentUsed : saved.getInstrumentId(),
-                    reagentName,
-                    reagentId,
-                    reagentLotNumberId,
-                    qty,
-                    unitOfMeasure);
-
-            RawResultRequest req = new RawResultRequest(hl7);
-            Map<String, Object> resp = testOrderFeignClient.ingestRawResult(req);
-
-            return ResponseEntity.status(HttpStatus.ACCEPTED).body(resp);
+            return ResponseEntity.status(HttpStatus.CREATED).body(saved);
         } catch (com.labmanagement.instrument.util.BloodAnalysisValidationException ve) {
             // Return validation errors to client (bad request)
             log.warn("Validation failed for blood analysis input: {}", ve.getErrors());
