@@ -4,7 +4,7 @@ import com.labmanagement.patient.dto.ActiveOrderCheckDTO;
 import com.labmanagement.patient.dto.TestResultDetailDTO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatus;
+
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
@@ -13,7 +13,7 @@ import org.springframework.web.reactive.function.client.ClientResponse;
 
 import java.util.List;
 import java.util.Collections;
-import java.util.stream.Collectors; 
+
 
 @Component
 public class TestOrderServiceClient {

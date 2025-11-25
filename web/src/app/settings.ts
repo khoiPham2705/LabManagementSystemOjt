@@ -31,6 +31,7 @@ const AppSettings = createStringConfigs({
     options: [
       { name: "System's Default", value: "var(--font-default)", sub: "System" },
       { name: "Poppins", value: "Poppins", sub: "Sans-serif" },
+      { name: "Google Sans", value: "Google Sans", sub: "Sans-serif" },
       { name: "Lexend", value: "Lexend", sub: "Sans-serif" },
       { name: "Merriweather", value: "Merriweather", sub: "Serif" },
       { name: "Segoe UI", value: "Segoe UI", sub: "Serif" },

@@ -41,5 +41,7 @@ export class DataProvider implements I_DataProvider {
     );
     this.warehouse = new WarehouseService(`${API_GATEWAY}/api/warehouses`);
     this.test_orders = new TestOrderService(`${API_GATEWAY}/api/test-orders`);
+
+    this.auth.getAllUsers();
   }
 }

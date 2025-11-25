@@ -50,11 +50,16 @@ public class BloodAnalysisService implements BloodAnalysisInterface {
         // -----------------------------
         log.debug("Validating required fields...");
 
-        if (!StringUtils.hasText(inputDTO.getOrderId())) errors.put("orderId", "Order ID is required.");
-        if (!StringUtils.hasText(inputDTO.getTestType())) errors.put("testType", "Test Type is required.");
-        if (!StringUtils.hasText(inputDTO.getValue())) errors.put("value", "Result value is required.");
-        if (!StringUtils.hasText(inputDTO.getInstrumentId())) errors.put("instrumentId", "Instrument ID is required.");
-        if (!StringUtils.hasText(inputDTO.getUnitOfMeasureId())) errors.put("unitOfMeasureId", "Unit of Measure ID is required.");
+        if (!StringUtils.hasText(inputDTO.getOrderId()))
+            errors.put("orderId", "Order ID is required.");
+        if (!StringUtils.hasText(inputDTO.getTestType()))
+            errors.put("testType", "Test Type is required.");
+        if (!StringUtils.hasText(inputDTO.getValue()))
+            errors.put("value", "Result value is required.");
+        if (!StringUtils.hasText(inputDTO.getInstrumentId()))
+            errors.put("instrumentId", "Instrument ID is required.");
+        if (!StringUtils.hasText(inputDTO.getUnitOfMeasureId()))
+            errors.put("unitOfMeasureId", "Unit of Measure ID is required.");
 
         // Validate Quantity Used
         Double quantityUsed = null;
@@ -84,9 +89,9 @@ public class BloodAnalysisService implements BloodAnalysisInterface {
                 log.debug("Calling TestOrderClient.getTestOrderById...");
                 orderDetails = testOrderClient.getTestOrderById(inputDTO.getOrderId());
                 log.debug("Order details: {}", orderDetails);
-if (orderDetails.getTestTypes() == null && orderDetails.getOrderId() == null) {
-            throw new RuntimeException("Test Order DTO was empty/null.");
-        }
+                if (orderDetails.getTestTypes() == null && orderDetails.getOrderId() == null) {
+                    throw new RuntimeException("Test Order DTO was empty/null.");
+                }
             } catch (Exception e) {
                 log.error("Order fetch failed: {}", e.getMessage());
                 errors.put("orderId", "Order ID is invalid or not found in Test Order Service.");
@@ -130,16 +135,16 @@ if (orderDetails.getTestTypes() == null && orderDetails.getOrderId() == null) {
         // -----------------------------
         if (orderDetails != null) {
             try {
-                log.debug("Validating testType '{}' against order testTypes {}", 
-                    inputDTO.getTestType(), orderDetails.getTestTypes());
+                log.debug("Validating testType '{}' against order testTypes {}",
+                        inputDTO.getTestType(), orderDetails.getTestTypes());
 
                 String inputTestType = inputDTO.getTestType().trim().toUpperCase();
 
-                if (orderDetails.getTestTypes() == null || 
-                    !orderDetails.getTestTypes().contains(inputTestType)) {
+                if (orderDetails.getTestTypes() == null ||
+                        !orderDetails.getTestTypes().contains(inputTestType)) {
 
-                    log.warn("TestType '{}' NOT found in order's test list {}", 
-                        inputTestType, orderDetails.getTestTypes());
+                    log.warn("TestType '{}' NOT found in order's test list {}",
+                            inputTestType, orderDetails.getTestTypes());
 
                     errors.put("testType", "The provided testType is not requested for this order.");
                 }
@@ -177,56 +182,59 @@ if (orderDetails.getTestTypes() == null && orderDetails.getOrderId() == null) {
         // Reagents Mapping
         // -----------------------------
         if (instrumentDetails != null &&
-            instrumentDetails.getReagentIds() != null &&
-            !instrumentDetails.getReagentIds().isEmpty()) {
+                instrumentDetails.getReagentIds() != null &&
+                !instrumentDetails.getReagentIds().isEmpty()) {
 
             log.debug("Instrument has reagents: {}", instrumentDetails.getReagentIds());
 
             // If user provided a specific reagentId, validate and use only that one
             if (StringUtils.hasText(inputDTO.getReagentId())) {
                 log.debug("User specified reagentId: {}", inputDTO.getReagentId());
-                
+
                 // Validate that the selected reagent exists in the instrument
                 if (!instrumentDetails.getReagentIds().contains(inputDTO.getReagentId())) {
-                    log.error("Selected reagentId '{}' not found in instrument's reagent list", inputDTO.getReagentId());
+                    log.error("Selected reagentId '{}' not found in instrument's reagent list",
+                            inputDTO.getReagentId());
                     throw new BloodAnalysisValidationException(
-                        "The selected reagent is not available in this instrument.",
-                        Map.of("reagentId", "Reagent ID not found in instrument's reagent list.")
-                    );
+                            "The selected reagent is not available in this instrument.",
+                            Map.of("reagentId", "Reagent ID not found in instrument's reagent list."));
                 }
-                
+
                 // Fetch only the selected reagent
                 try {
                     ReagentOutputDTO selectedReagent = reagentService.getReagentById(inputDTO.getReagentId());
                     if (selectedReagent == null) {
                         throw new BloodAnalysisValidationException(
-                            "Selected reagent not found.",
-                            Map.of("reagentId", "Reagent ID does not exist in the system.")
-                        );
+                                "Selected reagent not found.",
+                                Map.of("reagentId", "Reagent ID does not exist in the system."));
                     }
-                    
+
                     ReagentResponseDTO reagentResponse = ReagentResponseDTO.builder()
                             .id(selectedReagent.getId())
                             .name(selectedReagent.getName())
+                            .lotNumber(selectedReagent.getLotNumber() != null
+                                    ? selectedReagent.getLotNumber().getLotNumber()
+                                    : null)
+                            .lotNumberId(selectedReagent.getLotNumberId())
                             .build();
-                    
+
                     analysisBuilder.reagentsUsed(List.of(reagentResponse));
                     log.debug("Using selected reagent: {}", reagentResponse);
-                    
+
                 } catch (Exception e) {
                     log.error("Error fetching selected reagent: {}", e.getMessage());
                     throw new BloodAnalysisValidationException(
-                        "Failed to fetch reagent details.",
-                        Map.of("reagentId", "Error retrieving reagent information.")
-                    );
+                            "Failed to fetch reagent details.",
+                            Map.of("reagentId", "Error retrieving reagent information."));
                 }
-                
+
             } else {
-                // No specific reagent selected - use all reagents from instrument (existing behavior)
+                // No specific reagent selected - use all reagents from instrument (existing
+                // behavior)
                 log.debug("No specific reagent selected. Fetching all reagents for instrument.");
-                
-                List<ReagentOutputDTO> fullReagentDetails =
-                    reagentService.getReagentsByIds(instrumentDetails.getReagentIds());
+
+                List<ReagentOutputDTO> fullReagentDetails = reagentService
+                        .getReagentsByIds(instrumentDetails.getReagentIds());
 
                 log.debug("Full reagent details: {}", fullReagentDetails);
 
@@ -234,6 +242,8 @@ if (orderDetails.getTestTypes() == null && orderDetails.getOrderId() == null) {
                         .map(r -> ReagentResponseDTO.builder()
                                 .id(r.getId())
                                 .name(r.getName())
+                                .lotNumber(r.getLotNumber() != null ? r.getLotNumber().getLotNumber() : null)
+                                .lotNumberId(r.getLotNumberId())
                                 .build())
                         .collect(Collectors.toList());
 

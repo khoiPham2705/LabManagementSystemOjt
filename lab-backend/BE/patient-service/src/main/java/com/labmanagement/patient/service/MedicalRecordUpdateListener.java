@@ -4,7 +4,6 @@ import com.labmanagement.patient.model.MedicalRecord;
 import com.labmanagement.patient.repository.MedicalRecordRepository;
 import com.labmanagement.patient.dto.MedicalRecordEventPayload;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.kafka.annotation.KafkaListener;

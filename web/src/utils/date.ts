@@ -1,8 +1,12 @@
 import { format as dateFnsFormat, formatDistanceStrict as fnsFDS } from "date-fns";
 
 export function format(date: string | Date, formatStr?: string) {
-  formatStr = formatStr || "MM/dd/yyyy - hh:mm:ss";
-  return dateFnsFormat(date, formatStr);
+  try {
+    formatStr = formatStr || "MM/dd/yyyy - hh:mm:ss";
+    return dateFnsFormat(date, formatStr);
+  } catch {
+    return "-";
+  }
 }
 
 export { compareAsc, isValid, formatDistanceStrict } from "date-fns";

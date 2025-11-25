@@ -28,12 +28,7 @@ import java.util.Map;
 @RequestMapping("/blood-analyses")
 @Validated
 @Slf4j
-@SecurityScheme(
-    name = "bearerAuth",
-    type = SecuritySchemeType.HTTP,
-    scheme = "bearer",
-    bearerFormat = "JWT"
-)
+@SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 @SecurityRequirement(name = "bearerAuth")
 public class BloodAnalysisController {
 
@@ -42,8 +37,8 @@ public class BloodAnalysisController {
     private final BloodAnalysisService bloodAnalysisService;
 
     public BloodAnalysisController(Hl7BuilderService hl7BuilderService,
-                                   TestOrderFeignClient testOrderFeignClient,
-                                   BloodAnalysisService bloodAnalysisService) {
+            TestOrderFeignClient testOrderFeignClient,
+            BloodAnalysisService bloodAnalysisService) {
         this.hl7BuilderService = hl7BuilderService;
         this.testOrderFeignClient = testOrderFeignClient;
         this.bloodAnalysisService = bloodAnalysisService;
@@ -56,21 +51,25 @@ public class BloodAnalysisController {
             // Use provided orderId as orderCode (no test-order lookup here)
             String orderCode = input.getOrderId();
 
-            // First: validate and persist the blood analysis; this will fetch the canonical orderCode
+            // First: validate and persist the blood analysis; this will fetch the canonical
+            // orderCode
             BloodAnalysisOutputDTO saved = bloodAnalysisService.recordBloodAnalysis(input);
 
-            // Use saved DTO values for HL7 building (ensures correct orderCode and enriched names)
+            // Use saved DTO values for HL7 building (ensures correct orderCode and enriched
+            // names)
             String instrumentUsed = saved.getInstrumentUsed();
             String instrumentId = saved.getInstrumentId();
             String unitOfMeasure = saved.getUnitOfMeasure();
             Double qty = saved.getQuantityUsed();
 
-            // If reagents exist, include first reagent name and ID
+            // If reagents exist, include first reagent name, ID, and lotNumberId
             String reagentName = null;
             String reagentId = null;
+            String reagentLotNumberId = null;
             if (saved.getReagentsUsed() != null && !saved.getReagentsUsed().isEmpty()) {
                 reagentName = saved.getReagentsUsed().get(0).getName();
                 reagentId = saved.getReagentsUsed().get(0).getId();
+                reagentLotNumberId = saved.getReagentsUsed().get(0).getLotNumberId();
             }
 
             String hl7 = hl7BuilderService.buildOruFromBloodAnalysis(
@@ -81,9 +80,9 @@ public class BloodAnalysisController {
                     instrumentUsed != null ? instrumentUsed : saved.getInstrumentId(),
                     reagentName,
                     reagentId,
+                    reagentLotNumberId,
                     qty,
-                    unitOfMeasure
-            );
+                    unitOfMeasure);
 
             RawResultRequest req = new RawResultRequest(hl7);
             Map<String, Object> resp = testOrderFeignClient.ingestRawResult(req);
@@ -93,24 +92,20 @@ public class BloodAnalysisController {
             // Return validation errors to client (bad request)
             log.warn("Validation failed for blood analysis input: {}", ve.getErrors());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
-                "status", 400,
-                "message", ve.getMessage(),
-                "errors", ve.getErrors()
-            ));
+                    "status", 400,
+                    "message", ve.getMessage(),
+                    "errors", ve.getErrors()));
         } catch (IllegalArgumentException iae) {
             // e.g., invalid object id format
             log.warn("Invalid input: {}", iae.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
-                "status", 400,
-                "message", iae.getMessage()
-            ));
+                    "status", 400,
+                    "message", iae.getMessage()));
         } catch (Exception e) {
             log.error("Failed to build HL7 or call test-order service", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                "status", 500,
-                "message", "Failed to process blood analysis: " + e.getMessage()
-            ));
+                    "status", 500,
+                    "message", "Failed to process blood analysis: " + e.getMessage()));
         }
     }
 }
-

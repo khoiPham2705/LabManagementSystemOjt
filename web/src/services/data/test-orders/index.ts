@@ -13,15 +13,13 @@ export default class TestOrderService
   cachedCatalogues: T_CatalogueDetails[] = [];
 
   async getAllTestOrders(): Promise<T_TestOrderDetails[]> {
-    const data = await this.requester.get<{ records: T_TestOrderDetails[] }>(
-      ""
-    );
+    const data = await this.requester.get<{ records: T_TestOrderDetails[] }>("");
 
     return data.data.records;
   }
 
   async getTestOrder(id: string): Promise<T_TestOrderDetails> {
-    const data = await this.requester.get<T_TestOrderDetails>("/test-orders/" + id);
+    const data = await this.requester.get<T_TestOrderDetails>("/" + id);
     return data.data;
   }
 

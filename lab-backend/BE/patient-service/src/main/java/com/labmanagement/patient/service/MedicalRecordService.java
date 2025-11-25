@@ -38,8 +38,7 @@ public class MedicalRecordService {
     @Autowired
     private PatientRepository patientRepository;
 
-    @Autowired
-    private AuditService auditService;
+    
 
     @Autowired
     private TestOrderServiceClient testOrderServiceClient;
@@ -88,11 +87,7 @@ public class MedicalRecordService {
             int limit,
             String userId) {
 
-        auditService.recordAccess(
-                "medical-records",
-                userId,
-                "view list",
-                "User viewed the list of medical records");
+        
 
         List<MedicalRecord> records = recordRepository.findAll()
                 .stream()
@@ -178,8 +173,7 @@ public class MedicalRecordService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Medical record not found or already deleted."));
 
-        auditService.recordAccess("medical-records", userId, "view detail",
-                "User viewed detail of record: " + record.getMedicalRecordCode());
+        
 
         Patient patient = patientRepository.findByPatientCode(record.getPatientCode())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
@@ -288,9 +282,7 @@ public class MedicalRecordService {
         history.setChangedFields(changedFields);
         record.getUpdateHistory().add(history);
 
-        auditService.recordAccess("medical-records", userId, "update",
-                "Modified fields: " + String.join(", ", changedFields) + " for record: "
-                        + record.getMedicalRecordCode());
+        
 
         return recordRepository.save(record);
     }
@@ -337,8 +329,7 @@ public class MedicalRecordService {
 
         recordRepository.save(record);
 
-        auditService.recordAccess("medical-records", userId, "delete",
-                "Soft deleted record: " + record.getMedicalRecordCode());
+        
     }
 
     public MedicalRecordOutputDTO getMedicalRecordByCode(String code) {

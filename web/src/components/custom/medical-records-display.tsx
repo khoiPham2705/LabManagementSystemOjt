@@ -1,7 +1,6 @@
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 
-import { Icon } from "@components/icons/google";
 import { MyTable } from "@components/shared/tables";
 import { Button } from "@components/shared/buttons";
 
@@ -22,6 +21,8 @@ import EditMedicalRecordPanel from "@layouts/slide-panels/edit-medical-record";
 export function MedicalRecordsDisplay(props: {
   records: T_MedicalRecord[];
   type?: string;
+
+  defaultPatientCode?: string;
 }) {
   const location = useLocation();
 
@@ -142,9 +143,6 @@ export function MedicalRecordsDisplay(props: {
                         <br />
 
                         <div className="flex aictr gap-2">
-                          <div className="btn btn-sm">
-                            View test results ({i.testResultIds.length} test)
-                          </div>
                           <div className="btn btn-sm" onClick={() => setCurrent(i)}>
                             Edit info
                           </div>
@@ -168,7 +166,7 @@ export function MedicalRecordsDisplay(props: {
       </div>
 
       <SlidePanelWrapper controller={createPanel}>
-        <CreateMedicalRecordPanel />
+        <CreateMedicalRecordPanel patientCode={props.defaultPatientCode} />
       </SlidePanelWrapper>
 
       <SlidePanelWrapper controller={editPanel}>

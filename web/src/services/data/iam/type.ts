@@ -74,7 +74,7 @@ export type T_EditUserProps = {
 };
 
 export type T_CreateUserProps = {
-  password: string;
+  // password: string;
   fullName: string;
   dateOfBirth: string;
   gender: string;
@@ -122,6 +122,7 @@ export interface I_IAMService extends StatusableService {
   getMe(): Promise<T_UserBasic>;
 
   getUser(id: string): Promise<T_UserDetails>;
+  getUserCached(id: string): T_UserDetails | null;
 
   isAuthorized(): boolean;
 
