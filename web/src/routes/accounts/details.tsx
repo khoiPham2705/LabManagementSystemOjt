@@ -30,7 +30,7 @@ export default function AccountInfoDetails() {
           <Button icon="edit" onClick={toggleEdit}>
             Edit Info
           </Button>
-          <Button className="btn-error" icon="person_remove">
+          <Button className="btn-error" icon="person_remove" disabled>
             Remove User
           </Button>
         </div>

@@ -54,7 +54,7 @@ export type T_InstrumentProps = {
 export interface I_WarehouseService extends StatusableService {
   getAllInstruments(): Promise<T_Instrument[]>;
   createInstrument(props: T_InstrumentProps): Promise<{ message: string }>;
-  editInstrument(props: T_InstrumentProps): Promise<{ message: string }>;
+  editInstrument(id: string, props: T_InstrumentProps): Promise<{ message: string }>;
 
   getAllConfigs(): Promise<T_InstrumentConfig[]>;
   createConfig(props: T_ConfigProps): Promise<T_InstrumentConfig>;

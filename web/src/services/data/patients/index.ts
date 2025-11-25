@@ -25,12 +25,12 @@ export default class PatientsService
   }
 
   async createMedicalRecord(props: T_MedicalRecordProp): Promise<T_GenericRes> {
-    const data = await this.requester.post("/medical-records", props);
+    const data = await this.requester.post("../medical-records", props);
     return data.data;
   }
 
   async editMedicalRecord(id: string, props: T_MedicalRecordProp): Promise<T_GenericRes> {
-    const data = await this.requester.post("/medical-records/" + id, props);
+    const data = await this.requester.post("../medical-records/" + id, props);
     return data.data;
   }
 
@@ -40,12 +40,12 @@ export default class PatientsService
   }
 
   async getPatientFromCode(code: string): Promise<T_PatientDetails> {
-    const data = await this.requester.get<T_PatientDetails>("/patients/code/" + code);
+    const data = await this.requester.get<T_PatientDetails>("/code/" + code);
     return data.data;
   }
 
   async getPatientFromId(id: string): Promise<T_PatientDetails> {
-    const data = await this.requester.get<T_PatientDetails>("/patients/" + id);
+    const data = await this.requester.get<T_PatientDetails>("/" + id);
     return data.data;
   }
 

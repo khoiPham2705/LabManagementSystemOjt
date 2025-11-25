@@ -119,12 +119,12 @@ export default function CreateUserForm() {
           {...form.register("role")}
         />
 
-        <Input
+        {/* <Input
           {...form.register("password")}
           label="Password"
           icon="password"
           type="password"
-        />
+        /> */}
 
         <div className="mt-8" style={{ gridColumn: "1 / -1" }}>
           <Button

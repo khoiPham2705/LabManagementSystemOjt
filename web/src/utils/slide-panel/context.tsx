@@ -105,7 +105,7 @@ function ChildrenWrapper(props: React.PropsWithChildren<{ defaultWidth?: string 
         transition: "background-color 0.3s",
         pointerEvents: rendering ? "auto" : "none",
       }}
-      onClick={closePanel}
+      // onClick={closePanel}
     >
       <div
         className={CLSS.panel}

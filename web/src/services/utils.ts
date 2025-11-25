@@ -1,5 +1,6 @@
 import { EventEmitter } from "events";
 import axios, { AxiosError, type AxiosInstance } from "axios";
+import { setupCache } from "axios-cache-interceptor";
 
 import type { I_StatusableService, T_ServiceStatus, T_Subscription } from "./data/type";
 
@@ -32,8 +33,10 @@ export class CustomRequesterService extends EmittableService {
       responseType: "json",
     });
 
+    setupCache(requester, { ttl: 3000 });
+
     // Remove trailing slash if baseURL has one to avoid double slashes
-    if (requester.defaults.baseURL?.endsWith('/')) {
+    if (requester.defaults.baseURL?.endsWith("/")) {
       requester.defaults.baseURL = requester.defaults.baseURL.slice(0, -1);
     }
 
@@ -45,9 +48,9 @@ export class CustomRequesterService extends EmittableService {
         const token = getToken();
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
-          console.log('[Auth] Token added to request:', config.url);
+          console.log("[Auth] Token added to request:", config.url);
         } else {
-          console.warn('[Auth] No token found in cookie for request:', config.url);
+          console.warn("[Auth] No token found in cookie for request:", config.url);
         }
         return config;
       },
@@ -62,10 +65,10 @@ export class CustomRequesterService extends EmittableService {
   private getTokenFromCookie(): string | null {
     const name = "token=";
     const decodedCookie = decodeURIComponent(document.cookie);
-    const ca = decodedCookie.split(';');
+    const ca = decodedCookie.split(";");
     for (let i = 0; i < ca.length; i++) {
       let c = ca[i];
-      while (c.charAt(0) === ' ') {
+      while (c.charAt(0) === " ") {
         c = c.substring(1);
       }
       if (c.indexOf(name) === 0) {

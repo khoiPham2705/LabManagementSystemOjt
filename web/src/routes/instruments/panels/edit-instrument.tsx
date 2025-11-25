@@ -30,13 +30,15 @@ export default function EditInstrumentsPanel(props: { values: T_Instrument | nul
       status: props.values?.status ?? "",
     },
     async handleSubmit(value) {
+      if (!props.values) return;
+
       try {
-        await warehouse.createInstrument({
+        await warehouse.editInstrument(props.values.id, {
           ...value,
           reagentIds: [value.reagentIds] as any,
           configurations: [value.configurations] as any,
         });
-        toaster.success("New config created sucessfully");
+        toaster.success("Edit instrument sucessfully");
 
         panel.close();
         route.loadData(true);

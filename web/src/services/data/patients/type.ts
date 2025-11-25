@@ -52,4 +52,10 @@ export interface I_PatientService {
 
   createPatient(props: T_PatientProps): Promise<T_GenericRes>;
   editPatient(id: string, props: T_PatientProps): Promise<T_GenericRes>;
+  getPatientFromCode(code: string): Promise<T_PatientDetails>;
+
+  getMedicalRecords(): Promise<T_MedicalRecord[]>;
+  createMedicalRecord(props: T_MedicalRecordProp): Promise<T_GenericRes>;
+  editMedicalRecord(id: string, props: T_MedicalRecordProp): Promise<T_GenericRes>;
+  getMedicalRecordsFromPatient(code: string): Promise<T_MedicalRecord[]>;
 }
