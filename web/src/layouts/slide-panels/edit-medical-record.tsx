@@ -33,7 +33,7 @@ export default function EditMedicalRecordPanel(props: { value: T_MedicalRecord |
     async handleSubmit(value) {
       try {
         if (!props.value) return;
-        await patients.editMedicalRecord(props.value.medicalRecordCode, value);
+        await patients.editMedicalRecord(props.value.medicalRecordId, value);
 
         toaster.success("Medical record saved successfully");
 

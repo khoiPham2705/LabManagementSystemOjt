@@ -23,6 +23,7 @@ export type T_PatientProps = {
 
 export type T_MedicalRecord = {
   medicalRecordCode: string;
+  medicalRecordId: string;
   patientCode: string;
   fullName: string;
   visitDate: string;
