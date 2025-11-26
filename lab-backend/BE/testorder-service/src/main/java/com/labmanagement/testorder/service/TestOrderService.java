@@ -10,6 +10,7 @@ import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.dto.TestProcessDetailDTO;
 import com.labmanagement.testorder.dto.TestResultInputDTO;
+import com.labmanagement.testorder.dto.TestResultOutputDTO;
 import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.model.TestResult;
@@ -28,8 +29,6 @@ import java.util.Objects;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.kafka.core.KafkaTemplate;
-
-
 
 import java.util.HashMap;
 import java.util.Map;
@@ -112,16 +111,16 @@ public class TestOrderService {
         String prefix = "ORD-";
         int nextNumber = 1;
         if (latest.isPresent() && latest.get().getOrderCode() != null) {
-        String code = latest.get().getOrderCode();
-        if (code.startsWith(prefix)) { 
-            try {
-                String numberPart = code.substring(prefix.length());
-                nextNumber = Integer.parseInt(numberPart) + 1;
-            } catch (NumberFormatException ignored) {
+            String code = latest.get().getOrderCode();
+            if (code.startsWith(prefix)) {
+                try {
+                    String numberPart = code.substring(prefix.length());
+                    nextNumber = Integer.parseInt(numberPart) + 1;
+                } catch (NumberFormatException ignored) {
 
+                }
             }
         }
-    }
         return String.format("%s%04d", prefix, nextNumber);
     }
 
@@ -455,22 +454,22 @@ public class TestOrderService {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
 
-        if (!List.of("Completed", "Reviewed", "AI Reviewed").contains(order.getStatus())) {
+        if (!List.of("Completed", "Reviewed", "AI Reviewed", "Processing").contains(order.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Order must be in 'Completed', 'Reviewed', or 'AI Reviewed' status to be corrected.");
+                    "Order status is not valid for review operation.");
         }
 
         String codeFromHl7;
         try {
             codeFromHl7 = hl7ParserService.extractOrderCode(rawPayload);
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not extract Order Code from new HL7.", e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid HL7 content: " + e.getMessage());
         }
 
         if (!codeFromHl7.equals(order.getOrderCode())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    String.format("HL7 mismatch. Order is %s, but HL7 payload is for %s.", order.getOrderCode(),
-                            codeFromHl7));
+                    String.format("HL7 Order Code (%s) does not match the current Order (%s).",
+                            codeFromHl7, order.getOrderCode()));
         }
 
         RawResultQueue tempQueueMessage = new RawResultQueue();
@@ -485,30 +484,39 @@ public class TestOrderService {
                     "Failed to parse new HL7 payload: " + e.getMessage(), e);
         }
 
-        List<String> oldResultIds = order.getTestResultIds() != null ? new ArrayList<>(order.getTestResultIds())
-                : new ArrayList<>();
+        List<String> updatedResultIds = new ArrayList<>(
+                order.getTestResultIds() != null ? order.getTestResultIds() : new ArrayList<>());
+        boolean hasChanges = false;
 
-        if (!oldResultIds.isEmpty()) {
-            testResultRepository.deleteAllById(oldResultIds);
-        }
-
-        List<String> newResultIds = new ArrayList<>();
         for (TestResultInputDTO dto : newResultDTOs) {
-            dto.setOrderCode(order.getOrderCode());
+            try {
 
-            TestResult savedResult = testResultService.saveNewResult(dto, userId, order);
-            newResultIds.add(savedResult.getId());
+                dto.setOrderCode(order.getOrderCode());
+
+                TestResultOutputDTO savedResult = testResultService.processAndSaveResult(dto, userId);
+
+                if (!updatedResultIds.contains(savedResult.getId())) {
+                    updatedResultIds.add(savedResult.getId());
+                }
+                hasChanges = true;
+
+            } catch (IllegalArgumentException e) {
+                System.out.println("Review skip: " + e.getMessage());
+            }
         }
 
-        order.setTestResultIds(newResultIds);
+        if (!hasChanges) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "No valid results found in HL7 to update (maybe Test Types didn't match Order).");
+        }
+
         order.setStatus(newStatus);
-        order.setUpdatedBy(userId);
-        order.setUpdatedAt(new Date());
 
         TestOrder.UpdateHistory history = new TestOrder.UpdateHistory();
         history.setUpdatedBy(userId);
-        history.setUpdatedAt(order.getUpdatedAt());
-        history.setChangedFields(List.of("status", "testResultIds_corrected"));
+        history.setUpdatedAt(new Date());
+        history.setChangedFields(List.of("status", "results_reviewed_via_hl7"));
+
         if (order.getUpdateHistory() == null)
             order.setUpdateHistory(new ArrayList<>());
         order.getUpdateHistory().add(history);
