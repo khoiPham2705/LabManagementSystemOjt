@@ -10,24 +10,18 @@ import java.util.Optional;
 @Repository
 public interface TestCatalogueRepository extends MongoRepository<TestCatalogue, String> {
 
-    /**
-     * Lấy tất cả các loại xét nghiệm đang hoạt động (cho UI dropdown).
-     */
+    
     List<TestCatalogue> findAllByActiveTrue();
 
-    /**
-     * Tìm một loại xét nghiệm bằng mã code (để validation).
-     */
+    
     Optional<TestCatalogue> findByTestCodeAndActiveTrue(String testCode);
     
-    /**
-     * Tìm một loại xét nghiệm bằng tên đầy đủ (để tránh trùng lặp khi tạo mới).
-     */
-    Optional<TestCatalogue> findByFullNameAndActiveTrue(String fullName); // Đã sửa (bỏ ActiveTrue để check trùng lặp tốt hơn)
+    
+    Optional<TestCatalogue> findByFullNameAndActiveTrue(String fullName); 
 
-    /**
-     * 💡 HÀM MỚI: Tìm bản ghi có testCode lớn nhất (ví dụ: TC-009) 
-     * để hỗ trợ logic generateNextCatalogueCode (ví dụ: TC-010).
-     */
+  
     Optional<TestCatalogue> findTopByOrderByTestCodeDesc();
+
+    Optional<TestCatalogue> findByAbbreviationAndActiveTrue(String abbreviation);
+
 }
