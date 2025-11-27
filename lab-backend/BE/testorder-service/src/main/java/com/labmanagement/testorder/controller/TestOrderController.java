@@ -223,6 +223,20 @@ public class TestOrderController {
         }
     }
 
+    @PatchMapping("/{id}/review")
+    @PreAuthorize("hasAuthority('UPDATE_TEST_ORDER')")
+    @Operation(summary = "Manual Review: Approve results or make minor adjustments")
+    public ResponseEntity<TestOrderOutputDTO> reviewTestOrder(
+            @PathVariable String id,
+            @RequestBody @Valid TestResultReviewDTO dto) {
+        
+        String userId = GatewayUserUtil.getCurrentUserId(); 
+        
+        TestOrderOutputDTO updatedOrder = testOrderService.reviewResultsManual(id, dto, userId);
+        
+        return ResponseEntity.ok(updatedOrder);
+    }
+
     @Operation(summary = "Review and finalize a completed test order", description = "Updates order status from COMPLETED to REVIEWED, allowing minor result adjustments.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Order status updated to Reviewed."),
@@ -466,5 +480,25 @@ public class TestOrderController {
         }
     }
 
+    @Operation(summary = "Send PDF report to Patient's Email", tags = "Reporting")
+    @PostMapping("/{id}/email-patient")
+    @PreAuthorize("hasAuthority('VIEW_TEST_ORDER')") 
+    public ResponseEntity<?> sendEmailToPatient(@PathVariable String id) {
+        try {
+            String userId = GatewayUserUtil.getCurrentUserId();
+            
+            testOrderService.emailReportToPatient(id, userId);
+            
+            return ResponseEntity.ok(Map.of(
+                "status", 200, 
+                "message", "Email sent successfully to patient."
+            ));
+
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("message", "Error sending email: " + e.getMessage()));
+        }
+    }
 
 }

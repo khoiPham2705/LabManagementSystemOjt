@@ -9,8 +9,10 @@ import com.labmanagement.testorder.dto.TestOrderInputDTO;
 import com.labmanagement.testorder.dto.TestOrderOutputDTO;
 import com.labmanagement.testorder.dto.TestOrderUpdateDTO;
 import com.labmanagement.testorder.dto.TestProcessDetailDTO;
+import com.labmanagement.testorder.dto.TestResultAdjustmentDTO;
 import com.labmanagement.testorder.dto.TestResultInputDTO;
 import com.labmanagement.testorder.dto.TestResultOutputDTO;
+import com.labmanagement.testorder.dto.TestResultReviewDTO;
 import com.labmanagement.testorder.dto.MedicalRecordDetailsDTO;
 import com.labmanagement.testorder.dto.PatientSummaryDTO;
 import com.labmanagement.testorder.model.TestResult;
@@ -55,6 +57,7 @@ public class TestOrderService {
     private final TestResultService testResultService;
     private final Hl7ParserService hl7ParserService;
     private final KafkaTemplate<String, String> kafkaTemplate;
+    private final EmailService emailService;
 
     private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled",
             "Reviewed", "AI Reviewed");
@@ -65,7 +68,8 @@ public class TestOrderService {
             ReportService reportService,
             TestResultService testResultService,
             Hl7ParserService hl7ParserService,
-            KafkaTemplate<String, String> kafkaTemplate) {
+            KafkaTemplate<String, String> kafkaTemplate,
+            EmailService emailService) {
         this.testOrderRepository = testOrderRepository;
         this.patientServiceClient = patientServiceClient;
         this.testResultRepository = testResultRepository;
@@ -73,6 +77,7 @@ public class TestOrderService {
         this.testResultService = testResultService;
         this.hl7ParserService = hl7ParserService;
         this.kafkaTemplate = kafkaTemplate;
+        this.emailService = emailService;
     }
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -149,6 +154,7 @@ public class TestOrderService {
                     // === TRƯỜNG HỢP: ĐÃ CÓ KẾT QUẢ ===
                     TestResult res = match.get();
                     processDetails.add(TestProcessDetailDTO.builder()
+                            
                             .testType(requiredTest)
                             .status("Completed")
                             .orderCode(order.getOrderCode())
@@ -581,6 +587,90 @@ public class TestOrderService {
         return mapToOutputDTO(order, livePatient);
     }
 
+    @Transactional
+    public TestOrderOutputDTO reviewResultsManual(String orderId, TestResultReviewDTO dto, String userId) {
+
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+        if (!List.of("Completed", "Reviewed", "AI Reviewed", "Processing").contains(order.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Order is not ready for review (must be Completed/Processing).");
+        }
+
+        List<String> changedFields = new ArrayList<>();
+        boolean dataChanged = false;
+
+        if (dto.getAdjustments() != null && !dto.getAdjustments().isEmpty()) {
+
+            List<TestResult> currentResults = (order.getTestResultIds() == null || order.getTestResultIds().isEmpty())
+                    ? new ArrayList<>()
+                    : testResultRepository.findAllById(order.getTestResultIds());
+
+            for (TestResultAdjustmentDTO adj : dto.getAdjustments()) {
+
+                Optional<TestResult> match = currentResults.stream()
+                        .filter(r -> r.getId().equals(adj.getResultId()))
+                        .findFirst();
+
+                if (match.isPresent()) {
+                    TestResult res = match.get();
+                    boolean rowChanged = false;
+
+                    if (adj.getNewValue() != null && !adj.getNewValue().equals(res.getValue())) {
+                        res.setValue(adj.getNewValue());
+                        rowChanged = true;
+                    }
+
+                    if (adj.getNewFlag() != null && !adj.getNewFlag().equals(res.getFlag())) {
+                        res.setFlag(adj.getNewFlag());
+                        rowChanged = true;
+                    }
+
+                    if (rowChanged) {
+                        res.setUpdatedBy(userId);
+                        res.setUpdatedAt(new Date());
+                        testResultRepository.save(res);
+                        dataChanged = true;
+                    }
+                }
+            }
+
+            if (dataChanged) {
+                changedFields.add("manual_result_adjustment");
+            }
+        }
+
+        String newStatus = "Reviewed";
+        if (newStatus != null && !newStatus.equals(order.getStatus())) {
+
+            if (!VALID_STATUSES.contains(newStatus)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review status provided.");
+            }
+
+            order.setStatus(newStatus);
+            changedFields.add("status");
+        }
+
+        if (!changedFields.isEmpty()) {
+            TestOrder.UpdateHistory history = new TestOrder.UpdateHistory();
+            history.setUpdatedBy(userId);
+            history.setUpdatedAt(new Date());
+            history.setChangedFields(changedFields);
+
+            if (order.getUpdateHistory() == null)
+                order.setUpdateHistory(new ArrayList<>());
+            order.getUpdateHistory().add(history);
+
+            order.setUpdatedBy(userId);
+            order.setUpdatedAt(new Date());
+            testOrderRepository.save(order);
+        }
+
+        PatientSummaryDTO patient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+        return mapToOutputDTO(order, patient);
+    }
+
     public void deleteComment(String orderId, String commentId, String userId) {
         TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
@@ -682,6 +772,45 @@ public class TestOrderService {
             System.err.println("CRITICAL: Failed to send Kafka message for MR update (MRCode: " + medicalRecordCode
                     + "): " + e.getMessage());
         }
+    }
+
+    @Transactional
+    public void emailReportToPatient(String orderId, String userId) {
+        
+        // 1. Lấy thông tin Order
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Test Order not found."));
+
+        if (!List.of("Completed", "Reviewed", "AI Reviewed").contains(order.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Order is not ready to be sent.");
+        }
+
+        // 2. Lấy thông tin Patient
+        PatientSummaryDTO patient = patientServiceClient.getPatientByCode(order.getPatientCode())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient data not found."));
+
+        // Validate Email
+        if (patient.getEmail() == null || patient.getEmail().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Patient does not have an email address.");
+        }
+
+        // 3. Tạo PDF (Tái sử dụng logic của ReportService)
+        byte[] pdfBytes = reportService.generatePdfReportBytes(order, patient);
+        
+        // 4. Chuẩn bị nội dung Email
+        String subject = "Kết quả xét nghiệm - " + order.getPatientName() + " [" + order.getOrderCode() + "]";
+        String body = "Kính chào " + order.getPatientName() + ",\n\n" +
+                      "Bệnh viện xin gửi ông/bà kết quả xét nghiệm đính kèm.\n" +
+                      "Mã hồ sơ: " + order.getMedicalRecordCode() + "\n" +
+                      "Ngày xét nghiệm: " + order.getCreatedAt() + "\n\n" +
+                      "Trân trọng,\nKhoa Xét Nghiệm.";
+
+        String filename = "Result_" + order.getOrderCode() + ".pdf";
+
+        // 5. Gửi
+        emailService.sendEmailWithAttachment(patient.getEmail(), subject, body, pdfBytes, filename);
+        
+     
     }
 
 }
