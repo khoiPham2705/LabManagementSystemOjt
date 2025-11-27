@@ -501,4 +501,21 @@ public class TestOrderController {
         }
     }
 
+    @PatchMapping("/{id}/ai-review")
+    @PreAuthorize("hasAuthority('UPDATE_TEST_ORDER')")
+    public ResponseEntity<?> aiReviewTestOrder(@PathVariable String id) {
+        try {
+            String userId = GatewayUserUtil.getCurrentUserId();
+            TestOrderOutputDTO updatedDTO = testOrderService.aiReviewResults(id, userId);
+            
+            return ResponseEntity.ok(Map.of(
+                "status", 200, 
+                "message", "AI Review completed successfully.", 
+                "data", updatedDTO
+            ));
+        } catch (Exception e) {
+             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
+        }
+    }
+
 }

@@ -58,6 +58,7 @@ public class TestOrderService {
     private final Hl7ParserService hl7ParserService;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final EmailService emailService;
+    private final GeminiServiceClient geminiService;
 
     private static final List<String> VALID_STATUSES = List.of("Pending", "Processing", "Completed", "Cancelled",
             "Reviewed", "AI Reviewed");
@@ -69,7 +70,8 @@ public class TestOrderService {
             TestResultService testResultService,
             Hl7ParserService hl7ParserService,
             KafkaTemplate<String, String> kafkaTemplate,
-            EmailService emailService) {
+            EmailService emailService,
+            GeminiServiceClient geminiService) {
         this.testOrderRepository = testOrderRepository;
         this.patientServiceClient = patientServiceClient;
         this.testResultRepository = testResultRepository;
@@ -78,6 +80,7 @@ public class TestOrderService {
         this.hl7ParserService = hl7ParserService;
         this.kafkaTemplate = kafkaTemplate;
         this.emailService = emailService;
+        this.geminiService = geminiService;
     }
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -145,34 +148,34 @@ public class TestOrderService {
         if (order.getTestTypes() != null) {
             for (String requiredTest : order.getTestTypes()) {
 
-                // Tìm xem test này đã có kết quả chưa?
+                /
                 Optional<TestResult> match = actualResults.stream()
                         .filter(r -> r.getTestType().equalsIgnoreCase(requiredTest))
                         .max(Comparator.comparing(TestResult::getCreatedAt));
 
                 if (match.isPresent()) {
-                    // === TRƯỜNG HỢP: ĐÃ CÓ KẾT QUẢ ===
+                   
                     TestResult res = match.get();
                     processDetails.add(TestProcessDetailDTO.builder()
                             
                             .testType(requiredTest)
                             .status("Completed")
                             .orderCode(order.getOrderCode())
-                            .createdAt(order.getCreatedAt()) // Vẫn hiện ngày tạo
+                            .createdAt(order.getCreatedAt()) 
                             .createdBy(order.getCreatedBy())
 
-                            // Dữ liệu kết quả
+                            
                             .resultId(res.getId())
                             .value(res.getValue())
                             .unitOfMeasure(res.getUnitOfMeasure())
                             .referenceRange(res.getReferenceRange())
                             .flag(res.getFlag())
                             .instrumentName(res.getInstrumentUsed())
-                            .runAt(res.getProcessedAt()) // Hoặc order.getRunAt()
+                            .runAt(res.getProcessedAt()) 
                             .runBy(order.getRunBy())
                             .build());
                 } else {
-                    // === TRƯỜNG HỢP: CHƯA CÓ KẾT QUẢ (PENDING) ===
+                   
                     processDetails.add(TestProcessDetailDTO.builder()
                             .testType(requiredTest)
                             .status("Pending")
@@ -180,7 +183,7 @@ public class TestOrderService {
                             .createdAt(order.getCreatedAt())
                             .createdBy(order.getCreatedBy())
 
-                            // Các trường kết quả để null
+                            
                             .value(null)
                             .flag(null)
                             .build());
@@ -810,7 +813,57 @@ public class TestOrderService {
         // 5. Gửi
         emailService.sendEmailWithAttachment(patient.getEmail(), subject, body, pdfBytes, filename);
         
-     
+    }
+
+    @Transactional
+    public TestOrderOutputDTO aiReviewResults(String orderId, String userId) {
+        // 1. Lấy Order và Kết quả
+        TestOrder order = testOrderRepository.findByIdAndIsDeletedFalse(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        
+        List<TestResult> results = testResultRepository.findAllById(order.getTestResultIds());
+        PatientSummaryDTO patient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
+
+        // 2. Xây dựng Prompt (Kịch bản cho AI)
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("Act as a Senior Laboratory Doctor. Analyze the following blood test results for a ");
+        prompt.append(order.getAge()).append(" year old ").append(order.getGender()).append(" patient.\n\n");
+        
+        prompt.append("Results:\n");
+        for (TestResult r : results) {
+            prompt.append("- ").append(r.getTestType()).append(": ")
+                  .append(r.getValue()).append(" ").append(r.getUnitOfMeasure())
+                  .append(" (Ref: ").append(r.getReferenceRange()).append(")");
+            if (r.getFlag() != null && !r.getFlag().equals("N")) {
+                prompt.append(" [FLAG: ").append(r.getFlag()).append("]");
+            }
+            prompt.append("\n");
+        }
+        
+        prompt.append("\nProvide a short summary (max 100 words) of the patient's health status and any potential diagnosis based ONLY on these values. Start with 'AI Analysis:'.");
+
+        // 3. Gọi Gemini
+        String aiAnalysis = geminiService.analyzeTestResults(prompt.toString());
+
+        // 4. Lưu kết quả phân tích (Ví dụ: Lưu vào Comment hoặc cập nhật trạng thái)
+        CommentEntry aiComment = new CommentEntry(aiAnalysis, "SYSTEM_AI");
+        if (order.getComments() == null) order.setComments(new ArrayList<>());
+        order.getComments().add(aiComment);
+        
+        // Đổi trạng thái
+        order.setStatus("AI Reviewed");
+        
+        // Update History
+        TestOrder.UpdateHistory history = new TestOrder.UpdateHistory();
+        history.setUpdatedBy(userId);
+        history.setUpdatedAt(new Date());
+        history.setChangedFields(List.of("status", "ai_analysis_added"));
+        if (order.getUpdateHistory() == null) order.setUpdateHistory(new ArrayList<>());
+        order.getUpdateHistory().add(history);
+
+        TestOrder savedOrder = testOrderRepository.save(order);
+        
+        return mapToOutputDTO(savedOrder, patient);
     }
 
 }
