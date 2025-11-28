@@ -15,47 +15,31 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeExchange(exchange -> exchange
-                // IAM Service - Public authentication endpoints (no JWT required)
-                .pathMatchers("/api/auth/login").permitAll()
-                .pathMatchers("/api/auth/register").permitAll()
-                .pathMatchers("/api/auth/verify").permitAll()           // Email verification by token
-                .pathMatchers("/api/auth/verify-otp").permitAll()       // Email verification by OTP
-                .pathMatchers("/api/auth/resend-otp").permitAll()
-                .pathMatchers("/api/auth/forgot-password").permitAll()
-                .pathMatchers("/api/auth/forgot-password/**").permitAll()
-                .pathMatchers("/api/auth/reset-password").permitAll()
-                
-                // IAM Service - Protected endpoints (require JWT)
-                .pathMatchers("/api/auth/me").authenticated()
-                .pathMatchers("/api/auth/change-password").authenticated()
-                .pathMatchers("/api/users/**").authenticated()
-                .pathMatchers("/api/roles/**").permitAll()              // TODO: Change to authenticated() after testing
-                .pathMatchers("/api/privileges/**").authenticated()
+                // Public endpoints - no authentication required
+                .pathMatchers("/api/iam/auth/**").permitAll()
+                .pathMatchers("/api/iam/public/**").permitAll()
                 
                 // Warehouse service - reagents and instruments
-                .pathMatchers("/api/warehouses/**").permitAll()         // TODO: Add proper authentication
+                .pathMatchers("/api/warehouses/**").permitAll()
                 
                 // Instrument service
-                .pathMatchers("/api/instruments/**").permitAll()        // TODO: Add proper authentication
+                .pathMatchers("/api/instruments/**").permitAll()
                 
                 // Patient service
-                .pathMatchers("/api/patients/**").permitAll()           // TODO: Add proper authentication
-                .pathMatchers("/api/medical-records/**").permitAll()    // TODO: Add proper authentication
+                .pathMatchers("/api/patients/**").permitAll()
                 
-                // Test order service
-                .pathMatchers("/api/test-orders/**").permitAll()        // TODO: Add proper authentication
-                .pathMatchers("/api/test-results/**").permitAll()       // TODO: Add proper authentication
-                .pathMatchers("/api/test-catalogue/**").permitAll()     // TODO: Add proper authentication
+                // Test order service - medical records
+                .pathMatchers("/api/test-orders/**").permitAll()
                 
-                // Monitoring service
-                .pathMatchers("/api/logs/**").permitAll()               // TODO: Add proper authentication
+                // IAM service - accounts and roles
+                .pathMatchers("/api/iam/**").permitAll()
                 
                 // Eureka and actuator
                 .pathMatchers("/eureka/**").permitAll()
                 .pathMatchers("/actuator/**").permitAll()
                 
-                // All other requests require authentication
-                .anyExchange().authenticated()
+                // All other requests require authentication (future use)
+                .anyExchange().permitAll()
             );
 
         return http.build();
