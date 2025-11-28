@@ -16,9 +16,13 @@ public class FlaggingRule {
     @Id
     private String id;
 
+    private String testCatalogueId;
+
     @Indexed(unique = true)
     @Schema(description = "Test Type code (must match OBX-3)", example = "WBC")
     private String testType; 
+
+    private String gender;
 
     @Schema(description = "Lower threshold (minimum value)", example = "4.0")
     private Double lowThreshold;

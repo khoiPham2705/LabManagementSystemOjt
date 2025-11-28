@@ -13,6 +13,9 @@ public interface FlaggingRuleRepository extends MongoRepository<FlaggingRule, St
     
     Optional<FlaggingRule> findByTestTypeAndActiveTrue(String testType);
     
+    Optional<FlaggingRule> findByTestCatalogueIdAndGenderAndActiveTrue(String testCatalogueId, String gender);
    
     List<FlaggingRule> findAllByActiveTrue();
+
+    Optional<FlaggingRule> findByTestCatalogueIdAndGenderIsNullAndActiveTrue(String testCatalogueId);
 }

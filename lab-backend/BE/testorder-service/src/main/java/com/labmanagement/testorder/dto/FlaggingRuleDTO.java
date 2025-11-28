@@ -12,8 +12,10 @@ import lombok.NoArgsConstructor;
 public class FlaggingRuleDTO {
 
     @NotBlank(message = "Test Type is required")
-    @Schema(description = "The specific Test Type code this rule applies to", example = "WBC")
+    @Schema(description = "The specific Test Type code this rule applies to", example = "string")
     private String testType;
+
+    private String gender;
 
     @NotNull(message = "Low threshold is required")
     @Schema(description = "Lower boundary of the normal range", example = "4.0")

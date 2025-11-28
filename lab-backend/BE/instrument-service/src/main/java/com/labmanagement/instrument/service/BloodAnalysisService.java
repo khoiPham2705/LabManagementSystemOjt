@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.util.stream.Collectors;
 import java.util.HashMap;
@@ -36,6 +38,15 @@ public class BloodAnalysisService implements BloodAnalysisInterface {
 
     @Autowired
     private ReagentService reagentService;
+
+    @Autowired
+    private Hl7BuilderService hl7BuilderService;
+
+    @Autowired
+    private KafkaTemplate<String, String> kafkaTemplate; 
+
+    @Value("${kafka.topic.raw-result:RAW_RESULT_TOPIC}") 
+    private String rawResultTopic;
 
     @Override
     public BloodAnalysisOutputDTO recordBloodAnalysis(BloodAnalysisInputDTO inputDTO) {
@@ -259,6 +270,45 @@ public class BloodAnalysisService implements BloodAnalysisInterface {
 
         BloodAnalysis savedAnalysis = bloodAnalysisRepository.save(analysis);
         log.info("Blood analysis saved with ID {}", savedAnalysis.getId());
+
+        try {
+            log.info("Kafka Publisher: Preparing HL7 message for Order {}", savedAnalysis.getOrderCode());
+
+            String rName = null;
+            String rId = null;
+            String rLot = null;
+            Double rQty = savedAnalysis.getQuantityUsed();
+
+            if (savedAnalysis.getReagentsUsed() != null && !savedAnalysis.getReagentsUsed().isEmpty()) {
+                ReagentResponseDTO r = savedAnalysis.getReagentsUsed().get(0);
+                rName = r.getName();
+                rId = r.getId();
+                rLot = r.getLotNumberId(); 
+            }
+
+
+            String hl7Message = hl7BuilderService.buildOruFromBloodAnalysis(
+                    savedAnalysis.getOrderCode(),
+                    savedAnalysis.getTestType(),
+                    savedAnalysis.getValue(),
+                    savedAnalysis.getInstrumentId(),
+                    savedAnalysis.getInstrumentUsed(),
+                    rName,
+                    rId,
+                    rLot,
+                    rQty,
+                    savedAnalysis.getUnit()
+            );
+
+            kafkaTemplate.send(rawResultTopic, savedAnalysis.getOrderCode(), hl7Message);
+            
+            log.info("✅ Kafka Publisher: HL7 message sent to topic '{}'", rawResultTopic);
+
+        } catch (Exception e) {
+            log.error("❌ Kafka Publisher Error: Failed to send HL7 for Order {}. Error: {}", 
+                      savedAnalysis.getOrderCode(), e.getMessage());
+            e.printStackTrace();
+        }
 
         // --------------------------------
         // 5. Convert to DTO
