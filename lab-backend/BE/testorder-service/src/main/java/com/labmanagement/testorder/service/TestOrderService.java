@@ -148,7 +148,7 @@ public class TestOrderService {
         if (order.getTestTypes() != null) {
             for (String requiredTest : order.getTestTypes()) {
 
-                /
+                
                 Optional<TestResult> match = actualResults.stream()
                         .filter(r -> r.getTestType().equalsIgnoreCase(requiredTest))
                         .max(Comparator.comparing(TestResult::getCreatedAt));
@@ -797,20 +797,26 @@ public class TestOrderService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Patient does not have an email address.");
         }
 
-        // 3. Tạo PDF (Tái sử dụng logic của ReportService)
+  
         byte[] pdfBytes = reportService.generatePdfReportBytes(order, patient);
         
-        // 4. Chuẩn bị nội dung Email
-        String subject = "Kết quả xét nghiệm - " + order.getPatientName() + " [" + order.getOrderCode() + "]";
-        String body = "Kính chào " + order.getPatientName() + ",\n\n" +
-                      "Bệnh viện xin gửi ông/bà kết quả xét nghiệm đính kèm.\n" +
-                      "Mã hồ sơ: " + order.getMedicalRecordCode() + "\n" +
-                      "Ngày xét nghiệm: " + order.getCreatedAt() + "\n\n" +
-                      "Trân trọng,\nKhoa Xét Nghiệm.";
+   
+        String patientNameSafe = order.getPatientName().replaceAll("[^a-zA-Z0-9]", "_");
+        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+        String filename = "Detail-" + patientNameSafe + "-" + timestamp + ".pdf";
 
-        String filename = "Result_" + order.getOrderCode() + ".pdf";
+    
+        String subject = "Test Results Notification - " + order.getPatientName() + " [" + order.getOrderCode() + "]";
+        
+        String body = "Dear " + order.getPatientName() + ",\n\n" +
+                      "Please find the attached PDF file containing your medical test results.\n\n" +
+                      "Medical Record Code: " + order.getMedicalRecordCode() + "\n" +
+                      "Test Date: " + order.getCreatedAt() + "\n\n" +
+                      "If you have any questions, please contact our support team.\n\n" +
+                      "Best regards,\n" +
+                      "Laboratory Department";
 
-        // 5. Gửi
+        // Send
         emailService.sendEmailWithAttachment(patient.getEmail(), subject, body, pdfBytes, filename);
         
     }
