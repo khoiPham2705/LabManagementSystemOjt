@@ -1,0 +1,1261 @@
+[{
+  "_id": {
+    "$oid": "68d7a4e2c1f4cacfc1b50523"
+  },
+  "fullName": "Admin",
+  "email": "admin@gmail.com",
+  "passwordHash": "$2b$10$jtTjFsZuDky3DwBegS0fEuwPxAbMyEdxbhlAKIpdDBtfyiNs2w3IC",
+  "identifyNumber": "09920300106",
+  "phoneNumber": "0833376105",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2001-05-09T00:00:00Z"
+  },
+  "address": "100 nam ki",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 2,
+  "lastLoginFailAt": {
+    "$date": "2025-11-25T07:12:38.610Z"
+  },
+  "lastLoginAt": {
+    "$date": "2025-10-13T15:12:37.344Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-08-27T08:48:34.434Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-25T07:12:38.611Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "68df40958ce475167e79f966"
+  },
+  "fullName": "James Fredrichson",
+  "email": "jamal.okoro@example.com",
+  "passwordHash": "$2b$10$1Iv1qvrRNowafEHJYeLj9eRYh2NrcLvVgGCUEVkwEto3DUqkhlqIG",
+  "identifyNumber": "055652525214",
+  "gender": "FEMALE",
+  "phoneNumber": "05665552525",
+  "dateOfBirth": {
+    "$date": "2001-10-13T00:00:00Z"
+  },
+  "address": "105 Hoang Hoa Tham",
+  "loginfailCount": 0,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-03T03:18:45.307Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-03T03:18:45.307Z"
+  },
+  "__v": 0,
+  "roleId": "68f10429304144f81774e48d"
+},{
+  "_id": {
+    "$oid": "68df43088ce475167e79fa4f"
+  },
+  "fullName": "John Chesse",
+  "email": "cena.john@example.com",
+  "passwordHash": "$2b$10$TH98BP9RCp/cRG7ynK6Fuua1z7/3Ln2h8mlO4quCaRgr6LYfTTgqG",
+  "identifyNumber": "054525555454",
+  "phoneNumber": "0545545212",
+  "gender": "FEMALE",
+  "dateOfBirth": {
+    "$date": "2003-03-20T00:00:00Z"
+  },
+  "address": "10Le Loi, Quan 3, TP HCM",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": true,
+  "deletedBy": "68ed2b26d6d7046f30d10a7b",
+  "deletedAt": {
+    "$date": "2025-11-10T17:47:20.206Z"
+  },
+  "createdAt": {
+    "$date": "2025-10-03T03:29:12.540Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-10T17:47:20.206Z"
+  }
+},{
+  "_id": {
+    "$oid": "68df43b58ce475167e79fa70"
+  },
+  "fullName": "tes",
+  "email": "testswagger@example.com",
+  "passwordHash": "$2b$10$HEp3tiE2ahSdRTKAeNKkAevY04m4A00urE3SgqdqDzaDuEr/82Noq",
+  "identifyNumber": "03950400100",
+  "gender": "MALE",
+  "phoneNumber": "0123456789",
+  "dateOfBirth": {
+    "$date": "2021-01-01T00:00:00Z"
+  },
+  "address": "1",
+  "loginfailCount": 1,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-03T03:32:05.586Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-06T11:00:17.702Z"
+  },
+  "__v": 0,
+  "lastLoginFailAt": {
+    "$date": "2025-10-06T01:35:43.599Z"
+  },
+  "passwordChangedAt": {
+    "$date": "2025-10-06T11:00:17.702Z"
+  },
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e475638af45d22c42db316"
+  },
+  "fullName": "Michael R. Jackson",
+  "email": "michael.r.jackson@gmail.com",
+  "passwordHash": "$2b$10$SKw.xZSQzVEWXXxcWsNAB.wk518Lp.54nBjjvL7IqtpUEY3rbAnGq",
+  "identifyNumber": "055625552241",
+  "gender": "MALE",
+  "phoneNumber": "0586254221",
+  "dateOfBirth": {
+    "$date": "2001-10-12T17:00:00Z"
+  },
+  "address": "admin@gmail.com",
+  "loginfailCount": 1,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:05:23.696Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-20T09:17:41.169Z"
+  },
+  "__v": 0,
+  "lastLoginFailAt": {
+    "$date": "2025-10-20T09:17:41.167Z"
+  },
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e475bd8af45d22c42db32d"
+  },
+  "fullName": "ThatOneDecember",
+  "email": "december.thatone@gmail.com",
+  "passwordHash": "$2b$10$h3BAQ.E6FRVwDR7ugObALu53O/GVVALAt7/SUkBPXIacne6Vv9U/W",
+  "identifyNumber": "054525221241",
+  "gender": "MALE",
+  "phoneNumber": "0855455255",
+  "dateOfBirth": {
+    "$date": "2001-06-11T17:00:00Z"
+  },
+  "address": "145 December Way, December Town, December City, December",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-10-20T15:41:41.073Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:06:53.373Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-20T15:41:41.079Z"
+  },
+  "__v": 0,
+  "lastLoginFailAt": null,
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e4773b8af45d22c42db35d"
+  },
+  "fullName": "James Fred",
+  "email": "fred.james@gmail.com",
+  "passwordHash": "$2b$10$BjazQfYs6Mk1hEX1Q5m63OZr4BAIRlaNLggMw55AuEnvmRlNWF8Qy",
+  "identifyNumber": "054852123253",
+  "gender": "MALE",
+  "phoneNumber": "0844525121",
+  "dateOfBirth": {
+    "$date": "1994-12-17T17:00:00Z"
+  },
+  "address": "129 Home Way, Home Town, City, Country",
+  "loginfailCount": 0,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:13:15.738Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T02:13:15.738Z"
+  },
+  "__v": 0,
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e477e78af45d22c42db367"
+  },
+  "fullName": "Preckon Brandon",
+  "email": "preckon.myspace@gmail.com",
+  "passwordHash": "$2b$10$pvCdpXuH9lcAd2vx5dxr4O26NIBKYXqWfyhurZLTZXFui9YanBjRS",
+  "identifyNumber": "056452234125",
+  "gender": "MALE",
+  "phoneNumber": "0452242158",
+  "dateOfBirth": {
+    "$date": "2005-08-20T17:00:00Z"
+  },
+  "address": "14 WayTown Road, Way Town, City Lane",
+  "loginfailCount": 0,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:16:07.019Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T02:16:07.019Z"
+  },
+  "__v": 0,
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e479558af45d22c42db389"
+  },
+  "fullName": "James Chen",
+  "email": "j.chen@example.com",
+  "passwordHash": "$2b$10$JpT7G.julK0MyfvdHZyfQOI15O.yyKEEMJUOa7T5/6whLqYbNQP1G",
+  "identifyNumber": "067823411289",
+  "gender": "MALE",
+  "phoneNumber": "0558123445",
+  "dateOfBirth": {
+    "$date": "1988-12-02T17:00:00Z"
+  },
+  "address": "789 Pine Road, Seattle, WA 98101",
+  "loginfailCount": 0,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:22:13.504Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T02:22:13.504Z"
+  },
+  "__v": 0,
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e479b98af45d22c42db38e"
+  },
+  "fullName": "Emily Rodriguez",
+  "email": "emily.r@example.com",
+  "passwordHash": "$2b$10$VDaU5agnhRUboHjLA0zx8eRN3yVfTi2768WXi37sNvALfCYpFKW/C",
+  "identifyNumber": "089234567123",
+  "gender": "FEMALE",
+  "phoneNumber": "0559234556",
+  "dateOfBirth": {
+    "$date": "1992-03-06T17:00:00Z"
+  },
+  "address": "321 Elm Street, Miami, FL 33101",
+  "loginfailCount": 0,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:23:53.273Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T02:23:53.273Z"
+  },
+  "__v": 0,
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e47b758af45d22c42db3df"
+  },
+  "fullName": "David Thompson",
+  "email": "david.thompson@example.com",
+  "passwordHash": "$2b$10$B9BVXsAU.qbUZxRCYXG.XupRLQ3Vq4ksWXtvfxDA.mGhhT7Z8ng3.",
+  "identifyNumber": "056734512890",
+  "gender": "MALE",
+  "phoneNumber": "0556345667",
+  "dateOfBirth": {
+    "$date": "1987-11-27T17:00:00Z"
+  },
+  "address": "654 Cedar Lane, Denver, CO 80202",
+  "loginfailCount": 0,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:31:17.428Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T02:31:17.428Z"
+  },
+  "__v": 0,
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e47c278af45d22c42db420"
+  },
+  "fullName": "Robert Kumar",
+  "email": "r.kumar@example.com",
+  "passwordHash": "$2b$10$l1p4Zk7CkdeXkxBNF6P9a.wWjOMD0JjF31EvX57cuq08qHO9Ve3XK",
+  "identifyNumber": "091234567845",
+  "gender": "MALE",
+  "phoneNumber": "0558567889",
+  "dateOfBirth": {
+    "$date": "1998-09-13T17:00:00Z"
+  },
+  "address": "147 Willow Drive, Portland, OR 97201",
+  "loginfailCount": 0,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:34:15.698Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T02:34:15.698Z"
+  },
+  "__v": 0,
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e47f988af45d22c42db435"
+  },
+  "fullName": "Amanda Lee",
+  "email": "amanda.lee@example.com",
+  "passwordHash": "$2b$10$rIuzMghIhsIoAgHlxhXQhuxjd9svnMRim2O9i9M2VEgtw8uK0Z5iu",
+  "identifyNumber": "082345678956",
+  "gender": "FEMALE",
+  "phoneNumber": "0559678990",
+  "dateOfBirth": {
+    "$date": "1991-02-20T17:00:00Z"
+  },
+  "address": "258 Spruce Court, Phoenix, AZ 85001",
+  "loginfailCount": 0,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T02:48:56.161Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T02:48:56.161Z"
+  },
+  "__v": 0,
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e48709c2541a5c14f5a728"
+  },
+  "fullName": "tttttttt",
+  "email": "thong@gmail.com",
+  "passwordHash": "$2b$10$JC5hzasB2cRze0QWcfk8W.udECo.nR64bf9igSCG0iq9geUMdbeeW",
+  "identifyNumber": "0127456789",
+  "gender": "MALE",
+  "phoneNumber": "0983123456",
+  "dateOfBirth": {
+    "$date": "1999-05-01T00:00:00Z"
+  },
+  "address": "Thu Duc, HCM",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-10-07T04:21:01.140Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T03:20:41.271Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T04:57:40.409Z"
+  },
+  "__v": 0,
+  "lastLoginFailAt": {
+    "$date": "2025-10-07T04:57:40.406Z"
+  },
+  "passwordChangedAt": {
+    "$date": "2025-10-07T04:36:49.364Z"
+  },
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e496e7ed65ec6ed092f234"
+  },
+  "fullName": "Stone Jackson",
+  "email": "jackson.stone@gmail.com",
+  "passwordHash": "$2b$10$jtTjFsZuDky3DwBegS0fEuwPxAbMyEdxbhlAKIpdDBtfyiNs2w3IC",
+  "identifyNumber": "056452241243",
+  "gender": "MALE",
+  "phoneNumber": "0544521254",
+  "dateOfBirth": {
+    "$date": "1995-12-09T17:00:00Z"
+  },
+  "address": "29A Jackson Road, Jackson Town, New York, USA",
+  "loginfailCount": 2,
+  "lastLoginAt": null,
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-07T04:28:23.840Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-07T04:42:39.498Z"
+  },
+  "__v": 0,
+  "lastLoginFailAt": {
+    "$date": "2025-10-07T04:42:39.498Z"
+  },
+  "roleId": "68dcec96ab506cfea0d7f52e"
+},{
+  "_id": {
+    "$oid": "68e49b29637bba7d094bd100"
+  },
+  "fullName": "Cheese Hamburger",
+  "email": "cheese.burger@gmail.com",
+  "passwordHash": "$2b$10$KyBEWMG2qb2dhWOe91eNo.2Nuq3AnIXZMYhX8KiiedBFxWC1SiKhq",
+  "identifyNumber": "054525452145",
+  "phoneNumber": "0844521521",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2001-09-14T00:00:00Z"
+  },
+  "address": "126 McDonalds, Austin, Texas, USA",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-11-27T05:55:49.338Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-07T04:46:33.193Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-27T05:55:49.356Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "68e4a3c3e35f821c94a43062"
+  },
+  "fullName": "user demo",
+  "email": "userdemo@gmail.com",
+  "passwordHash": "$2b$10$n7E3vP/7yWtV7OqgYFCQUu8PkcDMOLdZ43gHsWuQCl7qneFMQQUve",
+  "identifyNumber": "013123456782",
+  "phoneNumber": "0133338161",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2025-10-06T17:00:00Z"
+  },
+  "address": "string",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-10-07T06:52:59.413Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": true,
+  "deletedBy": "68ed2b26d6d7046f30d10a7b",
+  "deletedAt": {
+    "$date": "2025-10-22T01:52:39.584Z"
+  },
+  "createdAt": {
+    "$date": "2025-10-07T05:23:15.048Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-22T01:52:39.584Z"
+  }
+},{
+  "_id": {
+    "$oid": "68e4c2ba0d857b8179be19b8"
+  },
+  "fullName": "James Fredrichson",
+  "email": "james@gmail.com",
+  "passwordHash": "$2b$10$nsDTZTw40eZiF2mEdOhnBO35QiTOgmy/2HKXuv5RSJ5u5AujiAf4q",
+  "identifyNumber": "058255254212",
+  "phoneNumber": "0455251255",
+  "gender": "FEMALE",
+  "dateOfBirth": {
+    "$date": "2001-10-14T17:00:00Z"
+  },
+  "address": "123 Road Name, Town, City",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-07T07:35:22.094Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-28T04:53:21.688Z"
+  }
+},{
+  "_id": {
+    "$oid": "68e64580898e629c7367cabd"
+  },
+  "fullName": "Nguyen Van Banh",
+  "email": "nguyenvanb@example.com",
+  "passwordHash": "$2a$10$cvtCVewJLIfAqLelownrY.t.xeqjZyGwrBsVO/Ht1pOu7wo8c4N8u",
+  "identifyNumber": "0856252124",
+  "phoneNumber": "0389000000",
+  "gender": "FEMALE",
+  "dateOfBirth": {
+    "$date": "2005-03-19T17:00:00Z"
+  },
+  "address": "456 Le Loi, Quan 3, TP HCM",
+  "roleId": "68f10429304144f81774e48b",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "deletedAt": {
+    "$date": "2025-10-20T09:34:53.341Z"
+  },
+  "createdAt": {
+    "$date": "2025-10-08T11:05:36.707Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-29T09:00:08.797Z"
+  }
+},{
+  "_id": {
+    "$oid": "68ed2b26d6d7046f30d10a7b"
+  },
+  "fullName": "Nguyen Van Admin",
+  "email": "admin@example.com",
+  "passwordHash": "$2a$10$cvtCVewJLIfAqLelownrY.t.xeqjZyGwrBsVO/Ht1pOu7wo8c4N8u",
+  "identifyNumber": "123456789012",
+  "phoneNumber": "0901234567",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "1990-01-06T00:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-11-28T14:01:43.898Z"
+  },
+  "passwordChangedAt": {
+    "$date": "2025-10-22T01:48:28.204Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-01-10T00:00:00Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-28T14:01:43.922Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "68f055b9dc2be278bdfd4144"
+  },
+  "fullName": "admin",
+  "email": "admin4@gmail.com",
+  "passwordHash": "$2a$10$DlddaBDlzG5UB6v.Tm5QA.EP.OexbvebVvOm947LFFS0pteMpxlYW",
+  "identifyNumber": "03050400100",
+  "phoneNumber": "0123456189",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2003-11-26T17:00:00Z"
+  },
+  "address": "100 nam ki",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-10-16T05:28:24.107Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "createdAt": {
+    "$date": "2025-10-16T02:17:29.720Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-16T05:28:24.107Z"
+  }
+},{
+  "_id": {
+    "$oid": "68f1b83cc30092eed20bd6af"
+  },
+  "fullName": "McDondald",
+  "email": "readonly.mcdonald@email.com",
+  "passwordHash": "$2b$10$1IMMAF/QMsOTvuqTwxnoyursJIOHZSQ8mscGFS0XE/B3t.46BbHnm",
+  "identifyNumber": "065652523654",
+  "phoneNumber": "0912145678",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2003-03-30T17:00:00Z"
+  },
+  "address": "456 Le Loi, Quan 3, TP HCM",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-17T03:30:04.531Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-28T04:48:13.268Z"
+  }
+},{
+  "_id": {
+    "$oid": "68f602f6a4f028b1cc480107"
+  },
+  "fullName": "John Engineer",
+  "email": "john.e.valve@gmail.com",
+  "passwordHash": "$2b$10$nJD0eryxKSr12aNvWDHu1OCO3NwRKp8SflgOlCxFpLd9BUKsNB2FK",
+  "identifyNumber": "065584517252",
+  "phoneNumber": "0844525225",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2001-10-14T00:00:00Z"
+  },
+  "address": "24 Bright Mind St, Brain Town, Human Country",
+  "roleId": "68f10429304144f81774e48c",
+  "loginfailCount": 2,
+  "lastLoginFailAt": {
+    "$date": "2025-11-19T11:14:06.002Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-20T09:37:58.770Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-19T11:14:06.002Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "68f8440a7616970918cf7751"
+  },
+  "fullName": "Nguyen Van A",
+  "email": "user2@example.com",
+  "passwordHash": "$2a$10$TBQn6X1YBe58C/Ss0gY2FeaIojhVj2gczfHTLDkfr8IsVOUZYIWdS",
+  "identifyNumber": "123456789",
+  "phoneNumber": "0134578802",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2005-05-14T17:00:00Z"
+  },
+  "address": "123 Duong ABC, Quan 1, TP HCM",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": true,
+  "deletedBy": "68ed2b26d6d7046f30d10a7b",
+  "deletedAt": {
+    "$date": "2025-10-22T02:43:57.862Z"
+  },
+  "createdAt": {
+    "$date": "2025-10-22T02:40:10.702Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-22T02:43:57.862Z"
+  }
+},{
+  "_id": {
+    "$oid": "690069ff29e50d042ecf50eb"
+  },
+  "fullName": "Hamburger Cheese",
+  "email": "burger.cheese@gmail.com",
+  "passwordHash": "$2a$10$612KKPohXu9haCzTxdisBOBqle/GuyAEeAgo.AjdvVdFHDxSEzmie",
+  "identifyNumber": "054525252121",
+  "phoneNumber": "0844521552",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2006-06-05T00:00:00Z"
+  },
+  "address": "121 Cheese Way, Burger Town, United States of America",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-11-25T06:25:31.631Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-28T07:00:15.708Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-25T06:25:31.655Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "6901c4a3b1383832283b0cd4"
+  },
+  "fullName": "Tran Minh Thong",
+  "email": "a@gmail.com",
+  "passwordHash": "$2a$10$8Ap9ckE06AoXNg8NLvmclu4QxwBv/aTD1CH7sA9VKycAfgAtAvHT.",
+  "identifyNumber": "097162892",
+  "phoneNumber": "0987654321",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2000-01-28T00:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 2,
+  "lastLoginFailAt": {
+    "$date": "2025-11-18T11:55:41.540Z"
+  },
+  "lastLoginAt": {
+    "$date": "2025-11-18T11:46:17.398Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-29T07:39:15.566Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-18T11:55:41.565Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "6901cea2181ea43f1544a01d"
+  },
+  "fullName": "Tran Minh Thong",
+  "email": "b@gmail.com",
+  "passwordHash": "$2a$10$YAtuNNE5fDr9KYEEGvAac.NqPo0T64imdnChdBR9rW1bawRA9SpE6",
+  "identifyNumber": "097162893",
+  "phoneNumber": "0987654323",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2000-01-30T17:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-29T08:21:54.421Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-29T08:21:54.421Z"
+  }
+},{
+  "_id": {
+    "$oid": "6901d5b5373abb1dc6e6159d"
+  },
+  "fullName": "Tran Minh Chanh",
+  "email": "chinh.tranminh@gmail.com",
+  "passwordHash": "$2a$10$8aLnGJh4vnH8ou6NMuuWZuXlAlOUIh7Q5ZSNMMvnyWY16GzkWm0E6",
+  "identifyNumber": "097162193",
+  "phoneNumber": "0912345478",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "1995-03-20T00:00:00Z"
+  },
+  "address": "1000 Le Loi, Quan 3, TP HCM",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-10-29T08:54:37.103Z"
+  },
+  "isLocked": false,
+  "isActive": false,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-29T08:52:05.158Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-13T03:08:19.247Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "69020bb06df6462760568cef"
+  },
+  "fullName": "Nguyen Van Can",
+  "email": "C@example.com",
+  "passwordHash": "$2a$10$gEwbvrT4Ah9hxkesQWPyge65y3es9L7mAc0NHweOmYaAHdvkeONxq",
+  "identifyNumber": "123486789",
+  "phoneNumber": "0987652321",
+  "gender": "FEMALE",
+  "dateOfBirth": {
+    "$date": "2000-01-30T17:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-29T12:42:24.580Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-29T12:43:26.404Z"
+  }
+},{
+  "_id": {
+    "$oid": "6902c9978b288341ff89722d"
+  },
+  "fullName": "Nguyen Van A",
+  "email": "nguyenvana@example.com",
+  "passwordHash": "$2a$10$hZb6r7wB2Cn2.vTmcxyc8uS3MPRmWpRwSHTBMqdWYQ8t6wiPLUk7e",
+  "identifyNumber": "0938291828",
+  "phoneNumber": "0958291872",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2000-01-30T17:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "69005933a075e010f71a2537",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": false,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-30T02:12:39.408Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-04T03:56:29.770Z"
+  }
+},{
+  "_id": {
+    "$oid": "6902dd738b288341ff897230"
+  },
+  "fullName": "Pham Dinh Khoi",
+  "email": "khoipd@example.com",
+  "passwordHash": "$2a$10$C3XCd7Pu6TBnArGohtpWW.Vd0sVmoOJ4MILh0G0ici/77H.HOptj.",
+  "identifyNumber": "0939291828",
+  "phoneNumber": "0958291879",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2000-01-30T17:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": false,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-30T03:37:23.412Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-30T05:02:23.870Z"
+  }
+},{
+  "_id": {
+    "$oid": "6902dd9a8b288341ff897232"
+  },
+  "fullName": "Pham Dinh Khoi",
+  "email": "Khoi@example.com",
+  "passwordHash": "$2a$10$Ny2qpQ.8TwDOdUsOrHYxK.iMdq5zCa.98b17oCsFVNJKZKGnHi97.",
+  "identifyNumber": "0909291828",
+  "phoneNumber": "0958290879",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2000-01-31T00:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": false,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-30T03:38:02.416Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-30T03:38:02.416Z"
+  }
+},{
+  "_id": {
+    "$oid": "6902ddf68b288341ff897234"
+  },
+  "fullName": "Pham Dinh Thong",
+  "email": "Thong@example.com",
+  "passwordHash": "$2a$10$U6/55BjDCLhY5mK5u/28iOYSfOQOJeF8kijO6LPRmoYo8eRfmZEcG",
+  "identifyNumber": "0833376591",
+  "phoneNumber": "0958298879",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2000-01-31T00:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-10-30T03:39:34.467Z"
+  },
+  "updatedAt": {
+    "$date": "2025-10-30T03:40:17.766Z"
+  }
+},{
+  "_id": {
+    "$oid": "690d89d781638e4ee550cd0f"
+  },
+  "fullName": "test create",
+  "email": "TESTcreate@gmail.com",
+  "passwordHash": "$2a$10$MN9Fb5TRKszqOoS441bSgumYKpK69TVUXErBMrdVcL6kKkE/m03cG",
+  "identifyNumber": "039504002100",
+  "phoneNumber": "01323456799",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2003-11-26T17:00:00Z"
+  },
+  "address": "100 nam ki",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": false,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-07T05:55:34.993Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-07T05:55:34.993Z"
+  }
+},{
+  "_id": {
+    "$oid": "691225d8561d7a1305c653bf"
+  },
+  "fullName": "AnhA",
+  "email": "anha@example.com",
+  "passwordHash": "$2a$10$IsGip0GBUvnSsNpEo8N71eUj2nuqDTcH0lF2ChEdLjI7Y7ZX5x0rm",
+  "identifyNumber": "0113456789",
+  "phoneNumber": "0957654321",
+  "gender": "FEMALE",
+  "dateOfBirth": {
+    "$date": "1990-05-15T00:00:00Z"
+  },
+  "address": "123 Duong ABC, Quan 1, TP HCM",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-10T17:50:16.951Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-10T17:50:16.951Z"
+  }
+},{
+  "_id": {
+    "$oid": "6912bedd504eb802ff6c0363"
+  },
+  "fullName": "Tran Thi B",
+  "email": "testcreateusermoi@example.com",
+  "passwordHash": "$2a$10$Qo4XeinETKCUMCfMMVA/yeRSyMzGvzJcwIOYSr/hNP279oul7HZWK",
+  "identifyNumber": "0127486689",
+  "phoneNumber": "0987634321",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "1990-05-14T17:00:00Z"
+  },
+  "address": "123 Duong ABC, Quan 1, TP HCM",
+  "roleId": "68f10429304144f81774e48c",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-11T04:43:09.290Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-11T04:43:09.290Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "691c631c2cb84c3746741117"
+  },
+  "fullName": "Thong create",
+  "email": "iuh.thong1@gmail.com",
+  "passwordHash": "$2a$10$7gV1vzG0a/qFbz8ofPiUaesL08nS1GWx3nYVF/sLOOJd2CLOaxiQq",
+  "identifyNumber": "012208101039",
+  "phoneNumber": "0833376460",
+  "gender": "FEMALE",
+  "dateOfBirth": {
+    "$date": "2018-12-31T00:00:00Z"
+  },
+  "address": "30 Phan Dinh Phung",
+  "roleId": "69003ca1b684b84f87700614",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-18T12:14:20.994Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-18T12:14:20.994Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "691fdc4ab35f0849d3af3fe2"
+  },
+  "fullName": "Thong new",
+  "email": "thongnew@example.com",
+  "passwordHash": "$2a$10$R/gqi69OBidWR.uyIT74fueh3UjuuTJBTGqHnvxRmfp5SexIGzBee",
+  "identifyNumber": "084203001039",
+  "phoneNumber": "0839571041",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2022-02-12T00:00:00Z"
+  },
+  "address": "thong new",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-21T03:28:10.507Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-21T03:28:10.507Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "69218dad89dd9d40aa9b69e4"
+  },
+  "fullName": "Pham Dinh Khoi",
+  "email": "khoipham@gmail.com",
+  "passwordHash": "$2a$10$x15mNu2YEaO7UAA5GbPyp.ALgrBwL57vrj2Hn5ZxEkTNFxDPPwrcu",
+  "identifyNumber": "3123132231",
+  "phoneNumber": "0983212122",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2005-01-31T00:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": false,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-22T10:17:17.125Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-22T10:17:17.125Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "69218dd589dd9d40aa9b69e6"
+  },
+  "fullName": "Pham Dinh Khoi A",
+  "email": "khoipham27052005@gmail.com",
+  "passwordHash": "$2a$10$uZoFYZir4g8GUcvJWn0afO4YN6CtvbKS7krn/UD7USA/9A0Fsa5vG",
+  "identifyNumber": "3123432231",
+  "phoneNumber": "0983212422",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2005-01-31T00:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": false,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-22T10:17:57.275Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-25T02:17:27.395Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "692512384922ce450a3f1153"
+  },
+  "fullName": "New User AB",
+  "email": "user.02@example.com",
+  "passwordHash": "$2a$10$gi4Fp5vZSEmaQQ10j7raUOTrJWNZX8lqQkd8lVmnqz/44JhyJrzf6",
+  "identifyNumber": "053525232290",
+  "phoneNumber": "0844522211",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2001-06-24T00:00:00Z"
+  },
+  "address": "New Address, New City",
+  "roleId": "69003ca1b684b84f87700614",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-25T02:19:36.687Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-25T02:19:36.687Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "692513ea4922ce450a3f1154"
+  },
+  "fullName": "New User BC",
+  "email": "user.bc@example.com",
+  "passwordHash": "$2a$10$apqF.qsEkr71DZnx6qys9O2gag5b0WfxrirWpm/tXJ3YjzHSohHhC",
+  "identifyNumber": "084525414252",
+  "phoneNumber": "0455215252",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2005-09-21T00:00:00Z"
+  },
+  "address": "New Address BC, New City, BC",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-25T02:26:50.288Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-25T02:26:50.288Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "692552a161e79c6c19292d0a"
+  },
+  "fullName": "kkkk",
+  "email": "hhh@gmail.com",
+  "passwordHash": "$2a$10$WWHsC8leRnwDVmWO9/tGqej4Vi9Vs/Lopd.VdXYGNmRtPuq6lqin.",
+  "identifyNumber": "026503698761",
+  "phoneNumber": "0836546931",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2021-12-26T00:00:00Z"
+  },
+  "address": "16516516",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-11-25T07:01:15.739Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-25T06:54:25.479Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-25T07:01:51.162Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "6925574c61e79c6c19292d0b"
+  },
+  "fullName": "Minh Thong",
+  "email": "minhthong@gmail.com",
+  "passwordHash": "$2a$10$fX2WOl9tn3gEhT5nyjJyEO4KcpH3RtuPqa2vEpNHTsqxHpp20XZJS",
+  "identifyNumber": "056230123254",
+  "phoneNumber": "0857387641",
+  "gender": "FEMALE",
+  "dateOfBirth": {
+    "$date": "2019-12-29T00:00:00Z"
+  },
+  "address": "123 Le Loi",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "lastLoginAt": {
+    "$date": "2025-11-25T07:15:00.503Z"
+  },
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-25T07:14:20.632Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-25T07:15:00.503Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "69285fcf0d5c251dc04886bf"
+  },
+  "fullName": "Nguyen Chi Thanh",
+  "email": "thanh@example.com",
+  "passwordHash": "$2a$10$n4hjSaRf1keEHQe8q7OVqend8wuXO8hTp6r/R13RGx8/ztkhAGnNq",
+  "identifyNumber": "084203918392",
+  "phoneNumber": "0833346526",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2000-01-30T17:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68f10429304144f81774e48e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": false,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-27T14:27:27.359Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-27T14:27:27.359Z"
+  },
+  "_class": "com.example.iam.model.User"
+},{
+  "_id": {
+    "$oid": "69292ccd7bf16b76156008f3"
+  },
+  "fullName": "Quang",
+  "email": "quang@example.com",
+  "passwordHash": "$2a$10$AfQYme.BbRB6vZsLeFV82.w345jt34XBwXsihr8DN5pk4l0BPUkFy",
+  "identifyNumber": "086656564133",
+  "phoneNumber": "0866645214",
+  "gender": "MALE",
+  "dateOfBirth": {
+    "$date": "2000-01-30T17:00:00Z"
+  },
+  "address": "123 Main Street, Ho Chi Minh City",
+  "roleId": "68dcec96ab506cfea0d7f52e",
+  "loginfailCount": 0,
+  "isLocked": false,
+  "isActive": true,
+  "isDeleted": false,
+  "createdAt": {
+    "$date": "2025-11-28T05:02:05.104Z"
+  },
+  "updatedAt": {
+    "$date": "2025-11-28T05:04:13.481Z"
+  },
+  "_class": "com.example.iam.model.User"
+}]

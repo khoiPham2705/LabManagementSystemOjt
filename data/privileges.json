@@ -1,0 +1,374 @@
+[{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f506"
+  },
+  "privilegeName": "role.delete",
+  "privilegeCode": "ROLE_DELETE",
+  "description": "Delete role from system"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f509"
+  },
+  "privilegeName": "user.update",
+  "privilegeCode": "USER_UPDATE",
+  "description": "Modify user information"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f50a"
+  },
+  "privilegeName": "user.delete",
+  "privilegeCode": "USER_DELETE",
+  "description": "Delete user account"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f50b"
+  },
+  "privilegeName": "user.lock",
+  "privilegeCode": "USER_LOCK",
+  "description": "Lock or deactivate user account"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f51b"
+  },
+  "privilegeName": "configs.flagset.sync",
+  "privilegeCode": "CONFIG_FLAGSET_SYNC",
+  "description": "Sync configuration flagsets"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f507"
+  },
+  "privilegeName": "user.view",
+  "privilegeCode": "USER_VIEW",
+  "description": "View user information"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f50c"
+  },
+  "privilegeName": "testorder.view",
+  "privilegeCode": "TESTORDER_VIEW",
+  "description": "View test order details"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f510"
+  },
+  "privilegeName": "testorder.review",
+  "privilegeCode": "TESTORDER_REVIEW",
+  "description": "Review and approve test order"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f511"
+  },
+  "privilegeName": "testorder.ai_review",
+  "privilegeCode": "TESTORDER_AI_REVIEW",
+  "description": "AI-assisted review for test orders"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f512"
+  },
+  "privilegeName": "comment.view",
+  "privilegeCode": "COMMENT_VIEW",
+  "description": "View comments"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f514"
+  },
+  "privilegeName": "comment.update",
+  "privilegeCode": "COMMENT_UPDATE",
+  "description": "Edit existing comment"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f51a"
+  },
+  "privilegeName": "configs.flagging.apply",
+  "privilegeCode": "CONFIG_FLAGGING_APPLY",
+  "description": "Apply flagging configurations"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f525"
+  },
+  "privilegeName": "eventlog.view",
+  "privilegeCode": "EVENTLOG_VIEW",
+  "description": "View system event logs"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f50d"
+  },
+  "privilegeName": "testorder.create",
+  "privilegeCode": "TESTORDER_CREATE",
+  "description": "Create new test order"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f50e"
+  },
+  "privilegeName": "testorder.update",
+  "privilegeCode": "TESTORDER_UPDATE",
+  "description": "Edit existing test order"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f51f"
+  },
+  "privilegeName": "instrument.deactivate",
+  "privilegeCode": "INSTRUMENT_DEACTIVATE",
+  "description": "Deactivate instrument"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f520"
+  },
+  "privilegeName": "instrument.execute",
+  "privilegeCode": "INSTRUMENT_EXECUTE",
+  "description": "Execute instrument operations"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f503"
+  },
+  "privilegeName": "view.role",
+  "privilegeCode": "ROLE_VIEW",
+  "description": "View all role and role details",
+  "isDefault": true
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f504"
+  },
+  "privilegeName": "role.create",
+  "privilegeCode": "ROLE_CREATE",
+  "description": "Create new role"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f505"
+  },
+  "privilegeName": "role.update",
+  "privilegeCode": "ROLE_UPDATE",
+  "description": "Update existing role"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f508"
+  },
+  "privilegeName": "user.create",
+  "privilegeCode": "USER_CREATE",
+  "description": "Create new user account"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f50f"
+  },
+  "privilegeName": "testorder.delete",
+  "privilegeCode": "TESTORDER_DELETE",
+  "description": "Delete test order"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f513"
+  },
+  "privilegeName": "comment.create",
+  "privilegeCode": "COMMENT_CREATE",
+  "description": "Add new comment"
+},{
+  "_id": {
+    "$oid": "68dce2b5ab506cfea0d7f515"
+  },
+  "privilegeName": "comment.delete",
+  "privilegeCode": "COMMENT_DELETE",
+  "description": "Delete comment"
+},{
+  "_id": {
+    "$oid": "68ff455a883f3cda947b68e8"
+  },
+  "prvilegeName": "read only",
+  "privilegeCode": "READ_ONLY",
+  "decriptions": "Only have right to view patient test orders and patient test order results."
+},{
+  "_id": {
+    "$oid": "69002ed023e3a4eff63bc7b6"
+  },
+  "privilegeCode": "PRIVILEGE_VIEW",
+  "privilegeName": "view list privileges",
+  "description": "user can view all privileges",
+  "isDefault": false
+},{
+  "_id": {
+    "$oid": "6915a03f2b67506a2f259f40"
+  },
+  "privilegeName": "create.reagent",
+  "privilegeCode": "CREATE_REAGENT",
+  "description": "Create new reagent"
+},{
+  "_id": {
+    "$oid": "6915a05a2b67506a2f259f42"
+  },
+  "privilegeName": "view.reagent",
+  "privilegeCode": "VIEW_REAGENT",
+  "description": "View list reagent"
+},{
+  "_id": {
+    "$oid": "6915a0a72b67506a2f259f45"
+  },
+  "privilegeName": "update.reagent",
+  "privilegeCode": "UPDATE_REAGENT",
+  "description": "update reagent"
+},{
+  "_id": {
+    "$oid": "6915a4172b67506a2f259f4b"
+  },
+  "privilegeName": "delete.reagent",
+  "privilegeCode": "DELETE_REAGENT",
+  "description": "delete  reagent"
+},{
+  "_id": {
+    "$oid": "6915de1f9e0011a9315eb74d"
+  },
+  "privilegeName": "delete.instrument",
+  "privilegeCode": "DELETE_INSTRUMENT",
+  "description": "Allows soft-deleting instruments."
+},{
+  "_id": {
+    "$oid": "6915de1f9e0011a9315eb74c"
+  },
+  "privilegeName": "update.instrument",
+  "privilegeCode": "UPDATE_INSTRUMENT",
+  "description": "Allows updating instrument details and changing its operational mode."
+},{
+  "_id": {
+    "$oid": "6915de1f9e0011a9315eb74a"
+  },
+  "privilegeName": "create.instrument",
+  "privilegeCode": "CREATE_INSTRUMENT",
+  "description": "Allows creating new laboratory instruments."
+},{
+  "_id": {
+    "$oid": "6915de1f9e0011a9315eb74b"
+  },
+  "privilegeName": "view.instrument",
+  "privilegeCode": "VIEW_INSTRUMENT",
+  "description": "Allows viewing instrument details and list (Read/Search)."
+},{
+  "_id": {
+    "$oid": "6915df929e0011a9315eb74e"
+  },
+  "privilegeName": "create.config",
+  "privilegeCode": "CREATE_CONFIG",
+  "description": "Allows creating new system configuration records."
+},{
+  "_id": {
+    "$oid": "6915df929e0011a9315eb751"
+  },
+  "privilegeName": "delete.config",
+  "privilegeCode": "DELETE_CONFIG",
+  "description": "Allows soft-deleting system configuration records."
+},{
+  "_id": {
+    "$oid": "6915df929e0011a9315eb74f"
+  },
+  "privilegeName": "view.config",
+  "privilegeCode": "VIEW_CONFIG",
+  "description": "Allows viewing configuration details, lists, and search results (Read/Search)."
+},{
+  "_id": {
+    "$oid": "6915df929e0011a9315eb750"
+  },
+  "privilegeName": "update.config",
+  "privilegeCode": "UPDATE_CONFIG",
+  "description": "Allows updating existing system configuration records."
+},{
+  "_id": {
+    "$oid": "6915dfdd9e0011a9315eb752"
+  },
+  "privilegeName": "create.reagent.supply",
+  "privilegeCode": "CREATE_REAGENT_SUPPLY",
+  "description": "Allows logging new reagent supply receipts/history records."
+},{
+  "_id": {
+    "$oid": "6915dfdd9e0011a9315eb753"
+  },
+  "privilegeName": "view.reagent.supply",
+  "privilegeCode": "VIEW_REAGENT_SUPPLY",
+  "description": "Allows viewing and searching reagent supply history records."
+},{
+  "_id": {
+    "$oid": "69187c0e1664fbb05fc42b65"
+  },
+  "privilegeName": "blood-analysis",
+  "privilegeCode": "CREATE_BLOOD_ANALYSIS",
+  "description": "Create new blood analysis"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000007"
+  },
+  "privilegeName": "test_order.update",
+  "privilegeCode": "UPDATE_TEST_ORDER",
+  "description": "Update test order information"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c00000b"
+  },
+  "privilegeName": "medical_record.update",
+  "privilegeCode": "UPDATE_MEDICAL_RECORD",
+  "description": "Update medical record information"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000003"
+  },
+  "privilegeName": "patient.update",
+  "privilegeCode": "UPDATE_PATIENT",
+  "description": "Update patient information"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000008"
+  },
+  "privilegeName": "test_order.delete",
+  "privilegeCode": "DELETE_TEST_ORDER",
+  "description": "Delete test order"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000009"
+  },
+  "privilegeName": "medical_record.create",
+  "privilegeCode": "CREATE_MEDICAL_RECORD",
+  "description": "Create a new medical record"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000002"
+  },
+  "privilegeName": "patient.view",
+  "privilegeCode": "VIEW_PATIENT",
+  "description": "View patient details"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c00000a"
+  },
+  "privilegeName": "medical_record.view",
+  "privilegeCode": "VIEW_MEDICAL_RECORD",
+  "description": "View medical record details"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000001"
+  },
+  "privilegeName": "patient.create",
+  "privilegeCode": "CREATE_PATIENT",
+  "description": "Create a new patient"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000004"
+  },
+  "privilegeName": "patient.delete",
+  "privilegeCode": "DELETE_PATIENT",
+  "description": "Delete patient record"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000005"
+  },
+  "privilegeName": "test_order.create",
+  "privilegeCode": "CREATE_TEST_ORDER",
+  "description": "Create a new test order"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c000006"
+  },
+  "privilegeName": "test_order.view",
+  "privilegeCode": "VIEW_TEST_ORDER",
+  "description": "View test order details"
+},{
+  "_id": {
+    "$oid": "68df1001ab01ef0a9c00000c"
+  },
+  "privilegeName": "medical_record.delete",
+  "privilegeCode": "DELETE_MEDICAL_RECORD",
+  "description": "Delete medical record"
+}]
