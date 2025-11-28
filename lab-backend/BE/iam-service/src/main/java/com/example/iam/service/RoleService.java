@@ -25,8 +25,10 @@ import com.example.iam.dto.response.RoleDTO;
 import com.example.iam.exception.BusinessException;
 import com.example.iam.model.Privilege;
 import com.example.iam.model.Role;
+import com.example.iam.model.User;
 import com.example.iam.repository.PrivilegeRepository;
 import com.example.iam.repository.RoleRepository;
+import com.example.iam.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +53,8 @@ public class RoleService {
     private final RoleRepository roleRepository;
     private final PrivilegeRepository privilegeRepository;
     private final MongoTemplate mongoTemplate;
+    private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
     
     public List<RoleDTO> getAllRoles() {
         return roleRepository.findAll().stream()
@@ -67,10 +71,13 @@ public class RoleService {
      * Create a new role with comprehensive validation
      * - Validates all fields and returns all errors at once
      * - Role name and code must be unique
-     * - If no privileges provided, default to READ_ONLY
+     * - Minimum 1 privilege required
+     * @param request Create role request
+     * @param userId Current user ID performing the action (for audit log)
+     * @param userEmail Current user email (for audit log)
      * @throws BusinessException with validation errors map if validation fails
      */
-    public RoleDTO createRole(CreateRoleRequest request) {
+    public RoleDTO createRole(CreateRoleRequest request, String userId, String userEmail) {
         // Collect all validation errors
         Map<String, String> errors = new HashMap<>();
         
@@ -91,14 +98,18 @@ public class RoleService {
         
         Role role = new Role();
         role.setRoleName(request.getRoleName().trim());
-        role.setRoleCode(request.getRoleCode().trim());
+        role.setRoleCode(request.getRoleCode().trim().toUpperCase());
         role.setRoleDescription(request.getDescription() != null ? request.getDescription().trim() : null);
         role.setPrivilegeIds(privilegeObjectIds);
         role.setIsDefault(false);
         
         Role savedRole = roleRepository.save(role);
+        RoleDTO roleDTO = mapToDTO(savedRole);
         
-        return mapToDTO(savedRole);
+        // Log role creation
+        auditLogService.logRoleCreated(userId, userEmail, savedRole.getId(), savedRole.getRoleName(), savedRole.getRoleCode(), roleDTO);
+        
+        return roleDTO;
     }
     
     /**
@@ -106,16 +117,19 @@ public class RoleService {
      * - Validates all fields and returns all errors at once
      * - Role name and code must be unique (excluding current role)
      * - All fields are required (no partial update)
+     * - Minimum 1 privilege required
+     * @param roleId Role ID to update
+     * @param request Update role request
+     * @param userId Current user ID performing the action (for audit log)
+     * @param userEmail Current user email (for audit log)
      * @throws BusinessException with validation errors map if validation fails
      */
-    public RoleDTO updateRole(String roleId, UpdateRoleRequest request) {
+    public RoleDTO updateRole(String roleId, UpdateRoleRequest request, String userId, String userEmail) {
 
         Role existingRole = validateAndGetRoleById(roleId);
         
-        // Check if role is default (cannot be modified)
-        if (Boolean.TRUE.equals(existingRole.getIsDefault())) {
-            throw new BusinessException(403, "Cannot modify default role");
-        }
+        // Capture before state for audit log
+        RoleDTO beforeData = mapToDTO(existingRole);
         
         Map<String, String> errors = new HashMap<>();
         
@@ -130,7 +144,7 @@ public class RoleService {
         }
         
         existingRole.setRoleName(request.getRoleName().trim());
-        existingRole.setRoleCode(request.getRoleCode().trim());        
+        existingRole.setRoleCode(request.getRoleCode().trim().toUpperCase());        
         existingRole.setRoleDescription(request.getDescription().trim());
         
         List<ObjectId> privilegeObjectIds = privilegeIds.stream()
@@ -139,8 +153,12 @@ public class RoleService {
         existingRole.setPrivilegeIds(privilegeObjectIds);
         
         Role updatedRole = roleRepository.save(existingRole);
+        RoleDTO afterData = mapToDTO(updatedRole);
         
-        return mapToDTO(updatedRole);
+        // Log role update with before/after data
+        auditLogService.logRoleUpdated(userId, userEmail, roleId, updatedRole.getRoleName(), beforeData, afterData);
+        
+        return afterData;
     }
     
     // ==================== VALIDATION METHODS ====================
@@ -233,29 +251,15 @@ public class RoleService {
     
     
     /**
-     * Validate privileges for create operation
-     * Returns validated privilege IDs or all default privileges (isDefault = true)
+     * Validate privileges for create/update operation
+     * Returns validated privilege IDs - minimum 1 privilege required
      */
     private List<String> validatePrivilegesForCreate(List<String> privilegeIds, Map<String, String> errors) {
         List<String> validatedIds = new ArrayList<>();
         
-        // If no privileges provided, get all default privileges
+        // Privilege IDs are required (minimum 1)
         if (privilegeIds == null || privilegeIds.isEmpty()) {
-            List<Privilege> defaultPrivileges = privilegeRepository.findByIsDefault(true);
-            
-            if (defaultPrivileges.isEmpty()) {
-                log.error("No default privileges found in system (isDefault = true)");
-                errors.put("privilegeIds", "No default privileges found in system");
-            } else {
-                validatedIds = defaultPrivileges.stream()
-                        .map(Privilege::getId)
-                        .collect(Collectors.toList());
-                log.info("No privileges provided, using {} default privileges: {}", 
-                        validatedIds.size(), 
-                        defaultPrivileges.stream()
-                                .map(Privilege::getPrivilegeCode)
-                                .collect(Collectors.joining(", ")));
-            }
+            errors.put("privilegeIds", "At least one privilege is required");
             return validatedIds;
         }
         
@@ -338,6 +342,87 @@ public class RoleService {
     }
     
     // ==================== END VALIDATION METHODS ====================
+    
+    /**
+     * Set role as default role
+     * If setting a role as default, unset the current default role first
+     * @param roleId Role ID to set as default
+     * @param isDefault true to set as default, false to unset
+     * @param userId Current user ID performing the action (for audit log)
+     * @param userEmail Current user email (for audit log)
+     * @return Updated role DTO
+     */
+    public RoleDTO setDefaultRole(String roleId, Boolean isDefault, String userId, String userEmail) {
+        Role role = validateAndGetRoleById(roleId);
+        
+        // If setting as default
+        if (Boolean.TRUE.equals(isDefault)) {
+            // Find current default role and unset it
+            Query query = new Query(Criteria.where("isDefault").is(true));
+            Role currentDefaultRole = mongoTemplate.findOne(query, Role.class);
+            
+            String oldDefaultRoleId = null;
+            if (currentDefaultRole != null && !currentDefaultRole.getId().equals(roleId)) {
+                oldDefaultRoleId = currentDefaultRole.getId();
+                currentDefaultRole.setIsDefault(false);
+                roleRepository.save(currentDefaultRole);
+                log.info("Unset default role: {} (ID: {})", currentDefaultRole.getRoleName(), currentDefaultRole.getId());
+            }
+            
+            role.setIsDefault(true);
+            Role updatedRole = roleRepository.save(role);
+            log.info("Set default role: {} (ID: {})", role.getRoleName(), role.getId());
+            
+            // Log the default role change
+            auditLogService.logDefaultRoleChanged(userId, userEmail, oldDefaultRoleId, roleId, role.getRoleName());
+            
+            return mapToDTO(updatedRole);
+        } else {
+            // If unsetting default
+            if (Boolean.TRUE.equals(role.getIsDefault())) {
+                role.setIsDefault(false);
+                Role updatedRole = roleRepository.save(role);
+                log.info("Unset default role: {} (ID: {})", role.getRoleName(), role.getId());
+                return mapToDTO(updatedRole);
+            }
+            return mapToDTO(role);
+        }
+    }
+    
+    /**
+     * Delete a role
+     * Can only delete if no users are assigned to this role
+     * Cannot delete default role
+     * @param roleId Role ID to delete
+     * @param userId Current user ID performing the action (for audit log)
+     * @param userEmail Current user email (for audit log)
+     */
+    public void deleteRole(String roleId, String userId, String userEmail) {
+        Role role = validateAndGetRoleById(roleId);
+        
+        // Check if role is default
+        if (Boolean.TRUE.equals(role.getIsDefault())) {
+            throw new BusinessException(403, "Cannot delete default role");
+        }
+        
+        // Check if any users have this role
+        Query query = new Query(Criteria.where("roleId").is(roleId));
+        long userCount = mongoTemplate.count(query, User.class);
+        
+        if (userCount > 0) {
+            throw new BusinessException(400, "Cannot delete role. " + userCount + " user(s) are currently assigned to this role.");
+        }
+        
+        // Log before deletion
+        RoleDTO roleDTO = mapToDTO(role);
+        auditLogService.logRoleDeleted(userId, userEmail, roleId, role.getRoleName(), roleDTO);
+        
+        // Delete role
+        roleRepository.deleteById(roleId);
+        log.info("Deleted role: {} (ID: {})", role.getRoleName(), roleId);
+    }
+    
+    // ==================== MAPPER METHODS ====================
     
     private RoleDTO mapToDTO(Role role) {
         RoleDTO dto = new RoleDTO();

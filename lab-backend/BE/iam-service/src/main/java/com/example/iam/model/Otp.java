@@ -38,13 +38,19 @@ public class Otp {
     
     private LocalDateTime usedAt; // Timestamp when OTP was used
     
+    @Indexed
+    private String verificationToken; // Token for email link verification (UUID)
+    
+    private LocalDateTime tokenExpiresAt; // Token expiration time (usually longer than OTP)
+    
     @CreatedDate
     private LocalDateTime createdAt; // Timestamp when OTP was created
     
     public enum OtpType {
-        REGISTER,
-        FORGOT_PASSWORD,
-        CHANGE_EMAIL,
-        TWO_FACTOR_AUTH
+        CREATE_USER,        // Admin creates user (no OTP, just notification)
+        REGISTER,           // User self-registration (with OTP + verification link)
+        FORGOT_PASSWORD,    // User forgot password (with OTP + reset link)
+        CHANGE_EMAIL,       // User changes email (with OTP)
+        TWO_FACTOR_AUTH     // Two-factor authentication (with OTP)
     }
 }

@@ -176,7 +176,7 @@ public class UserService {
         
         // Send account creation notification email with credentials
         try {
-            emailService.sendAccountCreationNotification(
+            emailService.sendAccountCreationEmail(
                 savedUser.getEmail(),
                 savedUser.getFullName(),
                 savedUser.getEmail(),
