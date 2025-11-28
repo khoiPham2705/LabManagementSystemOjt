@@ -40,10 +40,26 @@ export function AppWrapper() {
     font?.on("value", handleFontChange);
     size?.on("value", handleFontSize);
 
+    const configs = settings.getAll();
+
+    for (const config of configs) {
+      const oldVal = localStorage.getItem(config.name);
+      if (!oldVal) continue;
+
+      settings.configs[config.name].setValue(oldVal);
+    }
+
+    settings.emitter.addListener("change", (name) => {
+      const config = settings.configs[name];
+      localStorage.setItem(name, config.getValue());
+    });
+
     return () => {
       theme?.off("value", handleThemeChange);
       font?.off("value", handleFontChange);
       size?.off("value", handleFontSize);
+
+      settings.emitter.removeAllListeners();
     };
   }, [settings]);
 

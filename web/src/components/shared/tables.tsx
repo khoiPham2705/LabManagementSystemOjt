@@ -114,10 +114,10 @@ function getListRadius(indexes: number[]) {
 const CLSS = {
   t: "scrollbar my-table select-none text-sm rounded-box h-full flex coll outline-0",
 
-  hr: "p-2 min-h-4 flex font-semibold border-b-0 border-base-content/10 sticky top-0 bg-base-100 z-1 rounded-t-box",
+  hr: "p-2 min-h-4 flex font-semibold border-b-0 border-base-300 sticky top-0 bg-base-100 z-1 rounded-t-box",
   hrc: "h-full border-r-1 border-base-content/10 m-auto",
 
-  r: "flex hover:bg-base-content/20 p-2 rounded-group",
+  r: "flex hover:bg-base-300 p-2 rounded-group transition-all",
   rc: "min-w-0 whitespace-nowrap line-ellipsis flex aictr border-r-1 border-base-content/5",
   rccw: "w-full text-ellipsis cursor-auto",
 

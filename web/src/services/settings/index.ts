@@ -20,6 +20,18 @@ export class StringConfig implements I_Configuration<string> {
     return this.__options;
   }
 
+  getValues() {
+    return this.__options.map((o) => o.value);
+  }
+
+  normalize(v: string) {
+    if (!this.getValues().includes(v)) {
+      return this.__default;
+    }
+
+    return v;
+  }
+
   private __default: string = "";
   getDefault(): string {
     return this.__default;
@@ -33,6 +45,8 @@ export class StringConfig implements I_Configuration<string> {
     return this.__value;
   }
   setValue(v: string): void {
+    v = this.normalize(v);
+
     this.__value = v;
     this.emit("value", v);
   }
@@ -55,26 +69,21 @@ export class StringConfig implements I_Configuration<string> {
     this.emitter.emit(event, value);
   }
 
-  on<E extends "value">(
-    event: E,
-    listener: (v: I_ConfigEvents<string>[E]) => void
-  ): void {
+  on<E extends "value">(event: E, listener: (v: I_ConfigEvents<string>[E]) => void): void {
     this.emitter.on(event, listener);
 
     //* Announcing the presence
     this.emit("value", this.__value);
   }
 
-  off<E extends "value">(
-    event: E,
-    listener: (v: I_ConfigEvents<string>[E]) => void
-  ): void {
+  off<E extends "value">(event: E, listener: (v: I_ConfigEvents<string>[E]) => void): void {
     this.emitter.off(event, listener);
   }
 }
 
 export class SettingsProvider implements I_SettingsProvider<string, string> {
   configs: Record<string, I_Configuration<string>> = {};
+  emitter = new EventEmitter();
 
   getAll(): { name: string; config: I_Configuration<string> }[] {
     return Object.keys(this.configs).map((confName) => {
@@ -92,6 +101,8 @@ export class SettingsProvider implements I_SettingsProvider<string, string> {
     }
 
     this.configs[name] = config;
+
+    config.on("value", (v) => this.emitter.emit("change", name, this));
   }
 
   get(name: string) {

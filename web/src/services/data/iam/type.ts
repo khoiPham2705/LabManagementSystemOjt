@@ -16,14 +16,6 @@ export type T_RoleBasic = {
   privileges: T_Privilege[];
 };
 
-export type T_UserBasic = {
-  _id: string;
-  email: string;
-  fullName: string;
-  isActive: boolean;
-  roles: T_RoleBasic[];
-};
-
 export type T_RoleDetails = {
   _id: string;
   roleCode: string;
@@ -47,6 +39,8 @@ export interface T_UserDetails {
   lastLoginAt: string;
   privilegeCodes: string[];
 }
+
+export type T_UserBasic = T_UserDetails;
 
 export type T_AuthState =
   | "INITIAL"
@@ -122,6 +116,7 @@ export interface I_IAMService extends StatusableService {
   getMe(): Promise<T_UserBasic>;
 
   getUser(id: string): Promise<T_UserDetails>;
+
   getUserCached(id: string): T_UserDetails | null;
 
   isAuthorized(): boolean;

@@ -31,8 +31,6 @@ export function useReagents(
     },
     transformers: {
       expirationDate: (v) => {
-        console.log(v);
-
         return v;
       },
     },

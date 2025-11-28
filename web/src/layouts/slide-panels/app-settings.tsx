@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 
-import SlidePanelHeader from "@components/slide-panels/sp-header";
-
 import { Select } from "@components/shared/selects";
 import { Button } from "@components/shared/buttons";
 import { Icon } from "@components/icons/google";
 
 import { useSettings } from "@services/settings/context";
 import type { I_Configuration } from "@services/settings/type";
+
+import { AppHeader } from "@utils/header";
 
 export default function SettingsSlidePanel() {
   const settings = useSettings();
@@ -16,8 +16,8 @@ export default function SettingsSlidePanel() {
 
   return (
     <div className="w-full">
-      <SlidePanelHeader
-        icon="person"
+      <AppHeader
+        icon="settings"
         title="Settings & Preferences"
         description="Manage account details and application configuration"
       />
@@ -49,6 +49,12 @@ function ConfigDisplay(props: T_ConfigDisplay) {
 
   useEffect(() => config.setValue(local), [local]);
 
+  useEffect(() => {
+    config.on("value", setLocal);
+
+    return () => config.off("value", setLocal);
+  }, []);
+
   function restoreToDef() {
     if (isDefaultValue) return;
     setLocal(defVal);
@@ -69,20 +75,18 @@ function ConfigDisplay(props: T_ConfigDisplay) {
 
       <div className="flex aictr jcend gap-2 flex-1">
         <div className="tooltip tooltip-left" data-tip="Restore to default">
-          {isDefaultValue || (
+          {isDefaultValue ? (
+            <div className="w-12"></div>
+          ) : (
             <Button
               icon="refresh"
-              className="w-10! h-10! btn-warning btn-soft"
+              className="w-12! h-12! btn-warning btn-soft -mt-2"
               onClick={restoreToDef}
             />
           )}
         </div>
         <div className="max-w-100 flex-1 **:[.field]:h-12">
-          <Select
-            options={options}
-            disableSearch={options.length < 5}
-            state={[local, setLocal]}
-          />
+          <Select options={options} disableSearch={options.length < 5} state={[local, setLocal]} />
         </div>
       </div>
     </div>

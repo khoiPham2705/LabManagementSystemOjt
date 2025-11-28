@@ -1,32 +1,32 @@
 import { Route, Routes } from "react-router";
 
 import BuidlingInProgressPanel from "@layouts/single/in-progress";
-
-import AccountsAndRolesRouteItem from "./accounts-and-roles";
-import AccountDetailsRouteItem from "./accounts";
-import MonitorRouteItem from "./monitor";
-import ReagentsRouteItem from "./reagents";
-import PatientsRouteItem from "./patients";
-import InstrumentsRouteItem from "./instruments";
-import MedicalRecordRouteItem from "./medical-records";
-import TestOrdersRouteItem from "./test-orders";
+import { useAppData } from "@services/data/context";
+import { RouteDefinition } from "./definition";
+import { checkPrivileges } from "@utils/privilege";
+import NotAuthorized from "@layouts/single/not-authorized";
 
 export default function ApplicationRoutes() {
+  const { auth } = useAppData();
+  const user = auth.user;
+
+  if (!user) {
+    return <></>;
+  }
+
+  const privileges = user.privilegeCodes;
+
+  const routes = Object.values(RouteDefinition);
+
   return (
     <Routes>
-      <Route element={<AccountsAndRolesRouteItem />} path="/accounts_and_roles" />
-      <Route element={<AccountDetailsRouteItem />} path="/accounts/*" />
+      {routes.map((route) => {
+        if (!checkPrivileges(privileges, route.privileges)) {
+          return <Route path={route.path} element={<NotAuthorized />} />;
+        }
 
-      <Route element={<PatientsRouteItem />} path="/patients/*" />
-      <Route element={<MedicalRecordRouteItem />} path="/medical-records/*" />
-
-      <Route element={<TestOrdersRouteItem />} path="/test_orders/*" />
-
-      <Route element={<ReagentsRouteItem />} path="/reagents/*" />
-
-      <Route element={<InstrumentsRouteItem />} path="/instruments/*" />
-
-      <Route element={<MonitorRouteItem />} path="/monitor/*" />
+        return <Route path={route.path} element={route.element} />;
+      })}
 
       <Route element={<BuidlingInProgressPanel />} path="*" />
     </Routes>

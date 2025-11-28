@@ -41,10 +41,7 @@ export function ReagentsRender() {
   const showLoading = data.state === "reloading" || searching;
 
   const arr = data.data ?? [];
-  const renderArr = filterByQueryDeep(
-    arr,
-    searching ? debouncedQuery.trim() : query.trim()
-  );
+  const renderArr = filterByQueryDeep(arr, searching ? debouncedQuery.trim() : query.trim());
 
   return (
     <>
@@ -116,8 +113,8 @@ export function ReagentsRender() {
                 render(item) {
                   return (
                     <div>
-                      <div className="font-bold">{item.name}</div>
-                      <div className="line-clamp-2 whitespace-pre-line">
+                      <div className="font-bold text-primary">{item.name}</div>
+                      <div className="line-clamp-2 whitespace-pre-line opacity-65">
                         {item.description}
                       </div>
                     </div>

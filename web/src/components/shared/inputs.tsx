@@ -73,7 +73,7 @@ export function Input(props: T_TextInputProps) {
         {label}
       </label>
 
-      <div className="input h-11 outline-0! w-full field bg-base-300 shadow-xs">
+      <div className="input h-11 outline-0! w-full field bg-transparent shadow-xs">
         <div className="flex aictr pl-1">{!icon || <Icon name={icon} />}</div>
         <input
           placeholder={placeholder}

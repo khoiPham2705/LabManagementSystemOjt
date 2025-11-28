@@ -1,9 +1,9 @@
-import SlidePanelHeader from "@components/slide-panels/sp-header";
+import { useState } from "react";
 
+import SlidePanelHeader from "@components/slide-panels/sp-header";
 import { AsyncSelect } from "@components/custom/async-select";
 import { useToaster } from "@components/toaster";
 import { Button } from "@components/shared/buttons";
-import { Select } from "@components/shared/selects";
 import { Input } from "@components/shared/inputs";
 
 import { getResError, parseErrorMessage } from "@utils/parsers";
@@ -13,7 +13,11 @@ import { useRouteData } from "@utils/routes";
 import { useAppData } from "@services/data/context";
 
 import { useInstrumentForm } from "../forms/instruments";
-import type { T_Instrument } from "@services/data/warehouse/type";
+import type { T_Instrument, T_InstrumentConfig } from "@services/data/warehouse/type";
+import ReagentCard from "@components/custom/reagent-info-card";
+
+import type { T_ReagentInfo } from "@services/data/reagents/type";
+import ConfigCard from "@components/custom/config-info-card";
 
 export default function EditInstrumentsPanel(props: { values: T_Instrument | null }) {
   const { warehouse, instrument } = useAppData();
@@ -21,6 +25,9 @@ export default function EditInstrumentsPanel(props: { values: T_Instrument | nul
   const panel = useSlidePanel();
   const toaster = useToaster();
   const route = useRouteData();
+
+  const [reagents, setReagents] = useState<T_ReagentInfo[]>([]);
+  const [configs, setConfigs] = useState<T_InstrumentConfig[]>([]);
 
   const form = useInstrumentForm({
     defaultValues: {
@@ -54,11 +61,21 @@ export default function EditInstrumentsPanel(props: { values: T_Instrument | nul
     },
   });
 
-  const fetchReagents = () => instrument.getAllAgents();
-  const fetchConfigs = () => warehouse.getAllConfigs();
+  const fetchReagents = async () => {
+    const c = await instrument.getAllAgents();
+    setReagents(c);
+
+    return c;
+  };
+  const fetchConfigs = async () => {
+    const c = await warehouse.getAllConfigs();
+    setConfigs(c);
+
+    return c;
+  };
 
   return (
-    <div className="w-full h-full">
+    <div className="w-full h-full overflow-y-scroll">
       <SlidePanelHeader
         title="Edit instrument"
         description="Edit system's instrument"
@@ -75,11 +92,19 @@ export default function EditInstrumentsPanel(props: { values: T_Instrument | nul
           {...form.register("reagentIds")}
         />
 
+        <ReagentCard
+          reagent={reagents.find((r) => r.id === form.register("reagentIds").value)}
+        />
+
         <AsyncSelect
           label="Configuration"
           fetcher={fetchConfigs}
           mapItem={(i) => ({ name: i.name, value: i.id, sub: i.description })}
           {...form.register("configurations")}
+        />
+
+        <ConfigCard
+          config={configs.find((r) => r.id === form.register("configurations").value)}
         />
 
         <div>

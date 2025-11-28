@@ -71,7 +71,7 @@ export function Select(props: T_SelectOptions) {
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
 
-    console.log(spaceAbove, spaceBelow);
+    // console.log(spaceAbove, spaceBelow);
 
     // If not enough room below → open up
     setOpenUp(spaceBelow < 300 && spaceAbove > spaceBelow);
@@ -93,7 +93,7 @@ export function Select(props: T_SelectOptions) {
         <div
           tabIndex={0}
           className={
-            "input h-9.5 m-1 w-full field cursor-default shadow-sm bg-base-300" +
+            "input h-9.5 m-1 w-full field cursor-default shadow-sm bg-transparent" +
             (error ? " input-error" : "")
           }
         >

@@ -1,6 +1,16 @@
 import { createStringConfigs } from "@services/settings/utils";
 
 const AppSettings = createStringConfigs({
+  sidebar_style: {
+    icon: "side_navigation",
+    name: "Sidebar style",
+    description: "Control how the sidebar looks",
+    options: [
+      { name: "Full", sub: "Full sidebar", value: "full" },
+      { name: "Mini", sub: "Collapsed sidebar", value: "mini" },
+    ],
+    defaultValue: "full",
+  },
   display_language: {
     icon: "language",
     name: "Language",
@@ -18,9 +28,10 @@ const AppSettings = createStringConfigs({
     options: [
       { name: "Default Dark", value: "lab-dark", sub: "Dark" },
       { name: "Default Light", value: "lab-light", sub: "Light" },
-      { name: "Modern Light", value: "modern-light", sub: "Light" },
-      { name: "Cyber Dark", value: "cyber-dark", sub: "Dark" },
-      { name: "Nature Light", value: "nature-light", sub: "Light" },
+      { name: "Swift", value: "modern-light", sub: "Light" },
+      { name: "Espresso", value: "coffee-dark", sub: "Dark" },
+      { name: "Natural", value: "nature-light", sub: "Light" },
+      { name: "Github (Dark)", value: "github-dark", sub: "Dark" },
     ],
     defaultValue: "lab-dark",
   },

@@ -8,7 +8,7 @@ import { Icon } from "@components/icons/google";
 type T_SlideContext = I_SlidePanel;
 
 const CLSS = {
-  wrapper: "fixed top-0 left-0 w-full h-full flex jcend z-5",
+  wrapper: "fixed! top-0 left-0 w-full h-full flex jcend z-5",
   panel: "h-full bg-base-100 flex rounded-l-box overflow-hidden",
 };
 

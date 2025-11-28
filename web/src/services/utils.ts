@@ -48,9 +48,9 @@ export class CustomRequesterService extends EmittableService {
         const token = getToken();
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
-          console.log("[Auth] Token added to request:", config.url);
+          // console.log("[Auth] Token added to request:", config.url);
         } else {
-          console.warn("[Auth] No token found in cookie for request:", config.url);
+          // console.warn("[Auth] No token found in cookie for request:", config.url);
         }
         return config;
       },

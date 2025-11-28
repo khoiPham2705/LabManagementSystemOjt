@@ -207,3 +207,9 @@
     }
   }
 }
+
+.input,
+.text-sm,
+.text-xs {
+  @apply font-semibold;
+}

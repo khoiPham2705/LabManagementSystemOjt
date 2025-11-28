@@ -51,11 +51,22 @@ export type T_CatalogueDetails = {
   active: boolean;
 };
 
+export type T_TestOrderProps = {
+  patientCode: string;
+  medicalRecordCode: string;
+  testTypes: string[];
+  runBy: string;
+};
+
 export interface I_TestOrderService extends StatusableService {
   getAllTestOrders(): Promise<T_TestOrderDetails[]>;
 
   getTestOrder(id: string): Promise<T_TestOrderDetails>;
   getTestResultsBatch(...id: string[]): Promise<T_TestResultDetails[]>;
+
+  createTestOrder(props: T_TestOrderProps): Promise<T_TestOrderDetails>;
+  editTestOrder(id: string, props: T_TestOrderProps): Promise<T_TestOrderDetails>;
+  getOrderStatus(id: string): Promise<{ hasActiveOrders: boolean }>;
 
   getTestCatalogues(cached: boolean): Promise<T_CatalogueDetails[]>;
   getTestCatalogue(code: string): T_CatalogueDetails | null;

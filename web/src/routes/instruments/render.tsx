@@ -19,9 +19,10 @@ import CreateConfigPanel from "./panels/create-config";
 import EditConfigPanel from "./panels/edit-config";
 import CreateInstrumentsPanel from "./panels/create-instrument";
 import EditInstrumentsPanel from "./panels/edit-instrument";
-import { useAppData } from "@services/data/context";
-
-const parseNull = (s: string | null) => (s && s !== "null" ? s : "System");
+import UserDisplay from "@components/custom/user-info";
+import LogDetails from "@components/custom/log-display";
+import ReagentCard from "@components/custom/reagent-info-card";
+import ConfigCard from "@components/custom/config-info-card";
 
 function format(...params: Parameters<typeof fm>) {
   try {
@@ -32,7 +33,6 @@ function format(...params: Parameters<typeof fm>) {
 }
 
 export function InstrumentsRender() {
-  const { auth } = useAppData();
   const data = useRouteData<T_Instrument[]>();
 
   const { query, setQuery, delaying, debouncedQuery } = useQuery(300);
@@ -58,10 +58,7 @@ export function InstrumentsRender() {
   const showLoading = data.state === "reloading" || searching;
 
   const arr = data.data ?? [];
-  const renderArr = filterByQueryDeep(
-    arr,
-    searching ? debouncedQuery.trim() : query.trim()
-  );
+  const renderArr = filterByQueryDeep(arr, searching ? debouncedQuery.trim() : query.trim());
 
   return (
     <>
@@ -71,10 +68,7 @@ export function InstrumentsRender() {
             <SearchInput onSubmit={reload} onValue={setQuery} />
           </div>
 
-          <div
-            className="p-2 flex aictr gap-4 text-sm"
-            style={{ opacity: showLoading ? 1 : 0 }}
-          >
+          <div className="p-2 flex aictr gap-4 text-sm" style={{ opacity: showLoading ? 1 : 0 }}>
             <span className="loading loading-sm"></span>
             Syncing data with server . . .
           </div>
@@ -104,22 +98,20 @@ export function InstrumentsRender() {
                     </>
                   );
                 },
-                width: "w-42",
+                width: "w-42 **:[.status-badge]:w-full",
                 className: "tactr px-2 gap-2",
               },
               {
                 header: "Instrument Name",
                 render: (item) => {
-                  const actionBy = parseNull(item.createdBy);
                   return (
                     <div>
                       <sub className="text-base-content/65">ID: {item.id}</sub>
                       <div className="font-bold">{item.name}</div>
-                      {!actionBy || (
-                        <div>
-                          Created by: {auth.getUserCached(actionBy)?.fullName || "System"}
-                        </div>
-                      )}
+
+                      <div className="opacity-65">
+                        <UserDisplay id={item.createdBy} textOnly label="Created by: " />
+                      </div>
                     </div>
                   );
                 },
@@ -128,13 +120,21 @@ export function InstrumentsRender() {
               },
               {
                 width: "w-32",
-                render: (item) => <OverviewHover list={item.reagents as any} />,
+                render: (item) => (
+                  <OverviewHover title={item.reagents[0].reagentCode}>
+                    <ReagentCard reagent={item.reagents[0]} />
+                  </OverviewHover>
+                ),
                 header: "Reagents",
                 className: "tactr",
               },
               {
                 width: "w-32",
-                render: (item) => <OverviewHover list={item.configurations} />,
+                render: (item) => (
+                  <OverviewHover title={item.configurations[0].configCode}>
+                    <ConfigCard config={item.configurations[0]} />
+                  </OverviewHover>
+                ),
                 header: "Configs",
                 className: "tactr",
               },
@@ -146,20 +146,10 @@ export function InstrumentsRender() {
                   </div>
                 ),
                 render(item) {
-                  const actionBy = parseNull(item.lastModeChange.user);
-
-                  return (
-                    <div>
-                      <div>
-                        {auth.getUserCached(actionBy)?.fullName || "System"}
-                        {" @ "}{" "}
-                        {format(item.lastModeChange.time, "MM/dd/yyyy - hh:mm:ss")}
-                      </div>
-                      <div>Reason: {item.lastModeChange.reason}</div>
-                    </div>
-                  );
+                  return <LogDetails log={item.lastModeChange} />;
                 },
                 width: "auto",
+                className: "text-center",
               },
             ]}
             rowProps={(item) => ({
@@ -218,10 +208,7 @@ export function ConfigsRender() {
   const showLoading = data.state === "reloading" || searching;
 
   const arr = data.data ?? [];
-  const renderArr = filterByQueryDeep(
-    arr,
-    searching ? debouncedQuery.trim() : query.trim()
-  );
+  const renderArr = filterByQueryDeep(arr, searching ? debouncedQuery.trim() : query.trim());
 
   return (
     <>
@@ -231,10 +218,7 @@ export function ConfigsRender() {
             <SearchInput onSubmit={reload} onValue={setQuery} />
           </div>
 
-          <div
-            className="p-2 flex aictr gap-4 text-sm"
-            style={{ opacity: showLoading ? 1 : 0 }}
-          >
+          <div className="p-2 flex aictr gap-4 text-sm" style={{ opacity: showLoading ? 1 : 0 }}>
             <span className="loading loading-sm"></span>
             Syncing data with server . . .
           </div>
@@ -244,11 +228,7 @@ export function ConfigsRender() {
               Refresh
             </Button>
 
-            <Button
-              className="btn-primary"
-              icon="add"
-              onClick={createSlideController.open}
-            >
+            <Button className="btn-primary" icon="add" onClick={createSlideController.open}>
               Create Configuration
             </Button>
           </div>
@@ -290,7 +270,7 @@ export function ConfigsRender() {
                   <div>
                     <div>{format(i.createdAt, "MM/dd/yyyy - hh:mm:ss")}</div>
                     <div className="text-base-content/65">
-                      By {parseNull(i.createdBy)}
+                      <UserDisplay id={i.createdBy} />
                     </div>
                   </div>
                 ),
@@ -306,9 +286,7 @@ export function ConfigsRender() {
                 render: (i) => (
                   <div>
                     <div>{format(i.updatedAt, "MM/dd/yyyy - hh:mm:ss")}</div>
-                    <div className="text-base-content/65">
-                      By {parseNull(i.updatedBy)}
-                    </div>
+                    <UserDisplay id={i.createdBy} />
                   </div>
                 ),
                 header: (
@@ -349,31 +327,14 @@ export function ConfigsRender() {
   );
 }
 
-function OverviewHover(props: {
-  list: { name: string; value: string; description: string }[];
-}) {
+function OverviewHover(props: React.PropsWithChildren<{ title: string | number }>) {
+  const modif = `*:min-w-128 *:bg-base-100/15 *:backdrop-blur-2xl *:*:[.card-body]:first:bg-primary/20`;
+  const className = "translate-y-1/3 tooltip-content max-w-none bg-transparent";
+
   return (
-    <div className="dropdown dropdown-hover dropdown-end dropdown-left">
-      <label tabIndex={0} className="btn btn-ghost m-1">
-        {props.list.length}
-      </label>
-      {!props.list.length || (
-        <div
-          tabIndex={0}
-          className="dropdown-content p-2 shadow bg-base-300 rounded-box min-w-60"
-        >
-          <div className="m-2 font-bold text-base-content/65">Configuration details</div>
-          {props.list.map((c, i) => (
-            <div className="pr-12 btn text-left!">
-              <div className="font-bold">
-                {i + 1}. {c.description}: ({c.value})
-              </div>
-              {"•"}
-              <div className="text-base-content/65">{c.name}</div>
-            </div>
-          ))}
-        </div>
-      )}
+    <div className="tooltip tooltip-left tooltip-primary">
+      <div className={`${className} ${modif}`}>{props.children}</div>
+      <button className="btn btn-primary btn-ghost">{props.title}</button>
     </div>
   );
 }
