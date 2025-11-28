@@ -642,4 +642,78 @@ public class AuthController {
         ));
     }
     
+    /**
+     * Verify email or password reset by clicking link in email (token-based verification)
+     * This endpoint allows users to verify without entering OTP code manually
+     */
+    @GetMapping("/verify")
+    @Operation(
+        summary = "Verify by token from email link",
+        description = "Verify email or password reset by clicking the link in the email. " +
+                     "For registration: Activates the user account. " +
+                     "For password reset: Returns OTP code to use in reset password form."
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Verification successful",
+            content = @Content(
+                mediaType = "application/json",
+                examples = {
+                    @ExampleObject(
+                        name = "Registration Verification",
+                        value = """
+                            {
+                              "status": 200,
+                              "message": "Email verified successfully! You can now login with your account.",
+                              "data": {
+                                "email": "user@example.com",
+                                "fullName": "Nguyen Van A"
+                              }
+                            }
+                            """
+                    ),
+                    @ExampleObject(
+                        name = "Password Reset Verification",
+                        value = """
+                            {
+                              "status": 200,
+                              "message": "Verification link is valid. You can now reset your password.",
+                              "data": {
+                                "email": "user@example.com",
+                                "fullName": "Nguyen Van A",
+                                "otpCode": "123456"
+                              }
+                            }
+                            """
+                    )
+                }
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Invalid or expired token",
+            content = @Content(
+                mediaType = "application/json",
+                examples = @ExampleObject(
+                    value = """
+                        {
+                          "status": 400,
+                          "message": "Invalid or expired verification link"
+                        }
+                        """
+                )
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<Map<String, String>>> verifyByToken(
+            @io.swagger.v3.oas.annotations.Parameter(description = "Verification token from email link", required = true)
+            @org.springframework.web.bind.annotation.RequestParam String token,
+            @io.swagger.v3.oas.annotations.Parameter(description = "Verification type: REGISTER or FORGOT_PASSWORD", required = true)
+            @org.springframework.web.bind.annotation.RequestParam String type) {
+        
+        ApiResponse<Map<String, String>> response = authService.verifyByToken(token, type);
+        return ResponseEntity.ok(response);
+    }
+    
 }

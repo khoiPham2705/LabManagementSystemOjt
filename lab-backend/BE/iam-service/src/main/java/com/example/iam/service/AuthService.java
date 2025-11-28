@@ -248,10 +248,16 @@ public class AuthService {
         log.info("User registered successfully with email: {}. OTP will expire at: {}", 
                 savedUser.getEmail(), otpExpiry);
         
-        // Send OTP via email
+        // Generate verification token
+        String verificationToken = java.util.UUID.randomUUID().toString();
+        otp.setVerificationToken(verificationToken);
+        otp.setTokenExpiresAt(now.plusHours(24));
+        otpRepository.save(otp);
+        
+        // Send OTP via email with verification link
         try {
-            emailService.sendOTP(savedUser.getEmail(), otpCode, "REGISTER");
-            log.info("OTP email sent successfully to: {}", savedUser.getEmail());
+            emailService.sendRegistrationEmail(savedUser.getEmail(), savedUser.getFullName(), otpCode, verificationToken);
+            log.info("Registration email sent successfully to: {}", savedUser.getEmail());
         } catch (Exception e) {
             log.error("Failed to send OTP email to: {}. Error: {}", savedUser.getEmail(), e.getMessage());
         }
@@ -387,13 +393,22 @@ public class AuthService {
         otp.setExpiresAt(otpExpiry);
         otp.setIsUsed(false);
         
+        // Generate verification token
+        String verificationToken = java.util.UUID.randomUUID().toString();
+        otp.setVerificationToken(verificationToken);
+        otp.setTokenExpiresAt(now.plusHours(24));
+        
         otpRepository.save(otp);
         
         log.info("New OTP generated for email: {}. Type: {}. Expires at: {}", 
                 email, otpType, otpExpiry);
         
         try {
-            emailService.sendOTP(user.getEmail(), otpCode, otpType);
+            if (type == OtpType.REGISTER) {
+                emailService.sendRegistrationEmail(user.getEmail(), user.getFullName(), otpCode, verificationToken);
+            } else if (type == OtpType.FORGOT_PASSWORD) {
+                emailService.sendPasswordResetEmail(user.getEmail(), user.getFullName(), otpCode, verificationToken);
+            }
             log.info("Resend OTP email sent successfully to: {}", user.getEmail());
         } catch (Exception e) {
             log.error("Failed to send OTP email to: {}. Error: {}", user.getEmail(), e.getMessage());
@@ -444,14 +459,19 @@ public class AuthService {
         otp.setExpiresAt(otpExpiry);
         otp.setIsUsed(false);
         
+        // Generate verification token
+        String verificationToken = java.util.UUID.randomUUID().toString();
+        otp.setVerificationToken(verificationToken);
+        otp.setTokenExpiresAt(now.plusHours(24));
+        
         otpRepository.save(otp);
         
         log.info("Forgot password OTP generated for email: {}. Expires at: {}", email, otpExpiry);
         
-        // Send OTP via email
+        // Send OTP via email with reset link
         try {
-            emailService.sendOTP(user.getEmail(), otpCode, "FORGOT_PASSWORD");
-            log.info("Forgot password OTP email sent successfully to: {}", user.getEmail());
+            emailService.sendPasswordResetEmail(user.getEmail(), user.getFullName(), otpCode, verificationToken);
+            log.info("Forgot password email sent successfully to: {}", user.getEmail());
         } catch (Exception e) {
             log.error("Failed to send forgot password OTP email to: {}. Error: {}", user.getEmail(), e.getMessage());
             throw new BusinessException(500, "Failed to send OTP email. Please try again later.");
@@ -577,6 +597,104 @@ public class AuthService {
         log.info("Password reset successfully for email: {}", email);
         
         return ApiResponse.success(200, "Password has been reset successfully. You can now login with your new password.");
+    }
+    
+    /**
+     * Verify email by verification token (click link in email)
+     * Allows user to verify email without entering OTP code
+     */
+    @Transactional
+    public ApiResponse<Map<String, String>> verifyByToken(String token, String type) {
+        if (token == null || token.isBlank()) {
+            throw new BusinessException(400, "Verification token is required");
+        }
+        
+        if (type == null || type.isBlank()) {
+            throw new BusinessException(400, "Verification type is required");
+        }
+        
+        OtpType otpType;
+        try {
+            otpType = OtpType.valueOf(type);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(400, "Invalid verification type. Valid types: REGISTER, FORGOT_PASSWORD");
+        }
+        
+        // Find OTP by verification token
+        Otp otp = otpRepository.findByVerificationToken(token)
+            .orElseThrow(() -> new BusinessException(400, "Invalid or expired verification link"));
+        
+        // Check if token matches the expected type
+        if (otp.getOtpType() != otpType) {
+            throw new BusinessException(400, "Invalid verification link for this operation");
+        }
+        
+        // Check if already used
+        if (Boolean.TRUE.equals(otp.getIsUsed())) {
+            throw new BusinessException(400, "This verification link has already been used");
+        }
+        
+        // Check if token expired
+        if (otp.getTokenExpiresAt() != null && LocalDateTime.now().isAfter(otp.getTokenExpiresAt())) {
+            throw new BusinessException(400, "Verification link has expired. Please request a new one.");
+        }
+        
+        // Find user
+        User user = userRepository.findByEmail(otp.getEmail())
+            .orElseThrow(() -> new BusinessException(404, "User not found"));
+        
+        Map<String, String> data = Map.of(
+            "email", user.getEmail(),
+            "fullName", user.getFullName()
+        );
+        
+        if (otpType == OtpType.REGISTER) {
+            // Check if already verified
+            if (Boolean.TRUE.equals(user.getIsActive())) {
+                return ApiResponse.success(
+                    200,
+                    "Email is already verified. You can login now.",
+                    data
+                );
+            }
+            
+            // Activate user
+            user.setIsActive(true);
+            userRepository.save(user);
+            
+            // Mark OTP as used
+            otp.setIsUsed(true);
+            otp.setUsedAt(LocalDateTime.now());
+            otpRepository.save(otp);
+            
+            log.info("User {} verified successfully via token", user.getEmail());
+            
+            return ApiResponse.success(
+                200,
+                "Email verified successfully! You can now login with your account.",
+                data
+            );
+            
+        } else if (otpType == OtpType.FORGOT_PASSWORD) {
+            // For forgot password, return token info so frontend can show reset password form
+            // Don't mark as used yet - will be marked when password is actually reset
+            
+            data = Map.of(
+                "email", user.getEmail(),
+                "fullName", user.getFullName(),
+                "otpCode", otp.getCode() // Return OTP code for frontend to use in reset password API
+            );
+            
+            log.info("Password reset token verified for user {}", user.getEmail());
+            
+            return ApiResponse.success(
+                200,
+                "Verification link is valid. You can now reset your password.",
+                data
+            );
+        }
+        
+        throw new BusinessException(400, "Unsupported verification type");
     }
     
     /**
