@@ -19,6 +19,12 @@ public interface OtpRepository extends MongoRepository<Otp, String> {
     // Find latest unused OTP by email and type
     Optional<Otp> findFirstByEmailAndOtpTypeAndIsUsedOrderByCreatedAtDesc(String email, OtpType otpType, Boolean isUsed);
     
+    // Find OTP by verification token
+    Optional<Otp> findByVerificationToken(String verificationToken);
+    
+    // Find OTP by verification token and type
+    Optional<Otp> findByVerificationTokenAndOtpType(String verificationToken, OtpType otpType);
+    
     void deleteByEmail(String email);
     void deleteByUserId(String userId);
 }

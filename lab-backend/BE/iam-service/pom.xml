@@ -130,10 +130,15 @@
     
     <build>
         <plugins>
-            <!-- Spring Boot plugin -->
+            <!-- Spring Boot plugin with layered JAR support -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <layers>
+                        <enabled>true</enabled>
+                    </layers>
+                </configuration>
             </plugin>
             <!-- Enable annotation processing for Lombok -->
             <plugin>

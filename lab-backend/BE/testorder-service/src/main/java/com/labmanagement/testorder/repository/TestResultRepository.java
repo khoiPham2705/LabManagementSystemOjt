@@ -15,6 +15,8 @@ public interface TestResultRepository extends MongoRepository<TestResult, String
     
     Optional<TestResult> findTopByOrderByResultCodeDesc(); 
 
+    Optional<TestResult> findByOrderCodeAndTestTypeAndIsDeletedFalse(String orderCode, String testType);
+
     long count();
 
     long countByFlagNot(String flag);

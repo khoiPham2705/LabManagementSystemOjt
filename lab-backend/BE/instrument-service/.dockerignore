@@ -1,0 +1,14 @@
+target/
+!target/*.jar
+.mvn/
+mvnw
+mvnw.cmd
+*.log
+.git
+.gitignore
+*.md
+.settings/
+.project
+.classpath
+.idea/
+*.iml

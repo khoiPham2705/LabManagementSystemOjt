@@ -30,6 +30,9 @@ public class UpdateRoleRequest {
     private String description;
     
     @NotNull(message = "Privilege IDs are required")
-    @Schema(description = "List of privilege IDs assigned to this role", example = "[\"507f1f77bcf86cd799439011\", \"507f1f77bcf86cd799439012\"]", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Size(min = 1, message = "At least one privilege is required")
+    @Schema(description = "List of privilege IDs assigned to this role (minimum 1 privilege required, cannot be empty)", 
+            example = "[\"507f1f77bcf86cd799439011\", \"507f1f77bcf86cd799439012\"]", 
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private List<String> privilegeIds;
 }
