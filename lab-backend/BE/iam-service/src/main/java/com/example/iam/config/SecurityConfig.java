@@ -47,7 +47,8 @@ public class SecurityConfig {
         "/swagger-ui/**",
         "/swagger-ui.html",
         "/v3/api-docs/**",
-        "/api-docs/**"
+        "/api-docs/**",
+        "/actuator/**"                // Actuator endpoints for Eureka health checks
     };
 
     // CORS configuration constants
