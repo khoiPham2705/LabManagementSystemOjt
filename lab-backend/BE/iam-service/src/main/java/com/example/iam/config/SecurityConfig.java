@@ -34,20 +34,22 @@ public class SecurityConfig {
     // Public endpoints that don't require authentication
     private static final String[] PUBLIC_ENDPOINTS = {
         "/api/auth/login",
+        "/api/auth/logout",
         "/api/auth/register",
+        "/api/auth/verify",           // Email verification by token (click link)
+        "/api/auth/verify-otp",       // Email verification by OTP code
+        "/api/auth/resend-otp",
         "/api/auth/create-user",
         "/api/auth/forgot-password",
         "/api/auth/forgot-password/**",
-        "/api/auth/verify-otp",
-        "/api/auth/resend-otp",
         "/api/auth/reset-password",
-        "/api/roles/**",
+        "/api/roles/**",              // TODO: Remove after testing - roles should be protected
         "/swagger-ui/**",
         "/swagger-ui.html",
         "/v3/api-docs/**",
         "/api-docs/**"
     };
-    
+
     // CORS configuration constants
     private static final List<String> ALLOWED_METHODS = Arrays.asList(
         "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"

@@ -14,9 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @AllArgsConstructor
 public class TestResultReviewDTO {
     
-    @NotBlank(message = "Review status is required")
-    @Schema(example = "Reviewed")
-    private String reviewStatus; 
+    
     
 
     private List<TestResultAdjustmentDTO> adjustments; 

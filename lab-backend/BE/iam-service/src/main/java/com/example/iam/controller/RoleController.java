@@ -3,6 +3,8 @@ package com.example.iam.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.iam.dto.request.CreateRoleRequest;
 import com.example.iam.dto.request.RoleQueryFilter;
+import com.example.iam.dto.request.SetDefaultRoleRequest;
 import com.example.iam.dto.request.UpdateRoleRequest;
 import com.example.iam.dto.response.ApiResponse;
 import com.example.iam.dto.response.PageResponse;
@@ -38,6 +41,7 @@ import lombok.RequiredArgsConstructor;
 public class RoleController {
     
     private final RoleService roleService;
+    private final com.example.iam.service.UserService userService;
     
     /**
      * Get roles with filtering, pagination and sorting
@@ -273,8 +277,13 @@ public class RoleController {
             )
         )
     })
-    public ResponseEntity<ApiResponse<RoleDTO>> createRole(@Valid @RequestBody CreateRoleRequest request) {
-        RoleDTO createdRole = roleService.createRole(request);
+    public ResponseEntity<ApiResponse<RoleDTO>> createRole(
+            @Valid @RequestBody CreateRoleRequest request,
+            Authentication authentication) {
+        String userId = authentication.getName();
+        String userEmail = userService.getUserById(userId).getEmail();
+        
+        RoleDTO createdRole = roleService.createRole(request, userId, userEmail);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(201, "Role created successfully", createdRole));
     }
@@ -429,8 +438,90 @@ public class RoleController {
     })
     public ResponseEntity<ApiResponse<RoleDTO>> updateRole(
             @PathVariable String id,
-            @Valid @RequestBody UpdateRoleRequest request) {
-        RoleDTO updatedRole = roleService.updateRole(id, request);
+            @Valid @RequestBody UpdateRoleRequest request,
+            Authentication authentication) {
+        String userId = authentication.getName();
+        String userEmail = userService.getUserById(userId).getEmail();
+        
+        RoleDTO updatedRole = roleService.updateRole(id, request, userId, userEmail);
         return ResponseEntity.ok(ApiResponse.success(200, "Role updated successfully", updatedRole));
+    }
+    
+    /**
+     * Set role as default
+     * Required: Authentication + ROLE_UPDATE privilege
+     */
+    @PutMapping("/{id}/default")
+    @PreAuthorize("hasAuthority('ROLE_UPDATE')")
+    @Operation(
+        summary = "Set role as default",
+        description = "Set a role as the default role. If setting as default, the current default role will be unset automatically. Requires ROLE_UPDATE privilege."
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Default role updated successfully"
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Access denied - ROLE_UPDATE privilege required"
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "Role not found"
+        )
+    })
+    public ResponseEntity<ApiResponse<RoleDTO>> setDefaultRole(
+            @PathVariable String id,
+            @Valid @RequestBody SetDefaultRoleRequest request,
+            Authentication authentication) {
+        String userId = authentication.getName();
+        String userEmail = userService.getUserById(userId).getEmail();
+        
+        RoleDTO updatedRole = roleService.setDefaultRole(id, request.getIsDefault(), userId, userEmail);
+        return ResponseEntity.ok(ApiResponse.success(200, "Default role updated successfully", updatedRole));
+    }
+    
+    /**
+     * Delete a role
+     * Required: Authentication + ROLE_DELETE privilege
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_DELETE')")
+    @Operation(
+        summary = "Delete a role",
+        description = """
+            Delete a role by ID.
+            - Cannot delete if users are assigned to this role
+            - Cannot delete default role
+            - Requires ROLE_DELETE privilege
+            """
+    )
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Role deleted successfully"
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "Cannot delete role - users are assigned to this role"
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "Cannot delete default role or access denied"
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "Role not found"
+        )
+    })
+    public ResponseEntity<ApiResponse<Void>> deleteRole(
+            @PathVariable String id,
+            Authentication authentication) {
+        String userId = authentication.getName();
+        String userEmail = userService.getUserById(userId).getEmail();
+        
+        roleService.deleteRole(id, userId, userEmail);
+        return ResponseEntity.ok(ApiResponse.success(200, "Role deleted successfully", null));
     }
 }

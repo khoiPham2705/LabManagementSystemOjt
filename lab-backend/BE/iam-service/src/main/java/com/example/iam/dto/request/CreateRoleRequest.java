@@ -1,12 +1,13 @@
 package com.example.iam.dto.request;
 
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
-
-import java.util.List;
 
 @Data
 @Schema(description = "Request to create a new role")
@@ -27,7 +28,10 @@ public class CreateRoleRequest {
     @Schema(description = "Description of the role", example = "Responsible for managing lab users and monitoring operations")
     private String description;
     
-    @Schema(description = "List of privilege IDs to assign to this role. If empty or null, defaults to READ_ONLY privilege", 
-            example = "[\"68ff455a883f3cda947b68e8\", \"507f1f77bcf86cd799439012\"]")
+    @NotNull(message = "Privilege IDs are required")
+    @Size(min = 1, message = "At least one privilege is required")
+    @Schema(description = "List of privilege IDs to assign to this role (minimum 1 privilege required)", 
+            example = "[\"68ff455a883f3cda947b68e8\", \"507f1f77bcf86cd799439012\"]",
+            requiredMode = Schema.RequiredMode.REQUIRED)
     private List<String> privilegeIds;
 }

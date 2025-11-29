@@ -162,11 +162,27 @@ public class TestResultService {
                         () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Associated Test Order not found."));
 
         List<String> requiredTestTypes = order.getTestTypes();
-        if (requiredTestTypes == null || !requiredTestTypes.contains(dto.getTestType())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    String.format("The test type '%s' was not requested for Order %s.",
-                            dto.getTestType(), dto.getOrderCode()));
+
+        boolean isRequested = requiredTestTypes != null && requiredTestTypes.stream()
+                .anyMatch(type -> type.equalsIgnoreCase(dto.getTestType()));
+
+        if (!isRequested) {
+            throw new IllegalArgumentException("Test type '" + dto.getTestType() + "' was not requested");
+        }
+
+        Optional<TestResult> existingResultOpt = testResultRepository
+                .findByOrderCodeAndTestTypeAndIsDeletedFalse(dto.getOrderCode(), dto.getTestType());
+
+        if (existingResultOpt.isPresent()) {
+            TestResult oldResult = existingResultOpt.get();
+
+            oldResult.setIsDeleted(true);
+
+            testResultRepository.save(oldResult);
+
+            if (order.getTestResultIds() != null) {
+                order.getTestResultIds().remove(oldResult.getId());
+            }
         }
 
         TestResult savedResult = saveNewResult(dto, userId, order);
@@ -182,7 +198,6 @@ public class TestResultService {
         testOrderRepository.save(order);
 
         checkOrderCompletion(order, userId, savedResult.getCreatedAt());
-
         publishMedicalRecordUpdateEvent(order.getMedicalRecordCode(), savedResult.getId());
 
         return mapToOutputDTO(savedResult);

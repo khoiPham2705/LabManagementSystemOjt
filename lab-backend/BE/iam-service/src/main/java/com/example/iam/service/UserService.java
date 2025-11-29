@@ -176,7 +176,7 @@ public class UserService {
         
         // Send account creation notification email with credentials
         try {
-            emailService.sendAccountCreationNotification(
+            emailService.sendAccountCreationEmail(
                 savedUser.getEmail(),
                 savedUser.getFullName(),
                 savedUser.getEmail(),
@@ -212,7 +212,7 @@ public class UserService {
         String lowercase = "abcdefghijklmnopqrstuvwxyz";
         String uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         String digits = "0123456789";
-        String specialChars = "!@#$%^&*()_-+={}[]|\\:;\"'<>,.?/~`";
+        String specialChars = "!@#$%^&*()_+={}[],.?~";
         
         java.security.SecureRandom random = new java.security.SecureRandom();
         StringBuilder password = new StringBuilder(12);
