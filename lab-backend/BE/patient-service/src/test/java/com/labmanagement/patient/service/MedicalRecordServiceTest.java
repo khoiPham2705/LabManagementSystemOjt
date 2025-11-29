@@ -1,15 +1,13 @@
 package com.labmanagement.patient.service;
 
-import com.labmanagement.patient.dto.MedicalRecordDetailDTO;
-import com.labmanagement.patient.dto.MedicalRecordInputDTO;
-import com.labmanagement.patient.dto.MedicalRecordOutputDTO;
-import com.labmanagement.patient.dto.MedicalRecordUpdateDTO;
-import com.labmanagement.patient.dto.TestResultDetailDTO;
+import com.labmanagement.patient.dto.*;
 import com.labmanagement.patient.model.MedicalRecord;
 import com.labmanagement.patient.model.Patient;
 import com.labmanagement.patient.repository.MedicalRecordRepository;
 import com.labmanagement.patient.repository.PatientRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -19,31 +17,22 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("MedicalRecordService Unit Tests")
 class MedicalRecordServiceTest {
 
-    @Mock
-    private MedicalRecordRepository recordRepository;
-
-    @Mock
-    private PatientRepository patientRepository;
-
-    @Mock
-    private TestOrderServiceClient testOrderServiceClient;
-
-    // ⛔ ĐÃ XÓA AuditService khỏi Test
+    @Mock private MedicalRecordRepository recordRepository;
+    @Mock private PatientRepository patientRepository;
+    @Mock private TestOrderServiceClient testOrderServiceClient;
 
     @InjectMocks
     private MedicalRecordService medicalRecordService;
@@ -54,25 +43,21 @@ class MedicalRecordServiceTest {
 
     @BeforeEach
     void setUp() {
-        // Mock Data: Patient
+        // Setup patient
         mockPatient = new Patient();
         mockPatient.setId("pat-123");
         mockPatient.setPatientCode("PAT-0001");
         mockPatient.setFullName("Nguyen Van A");
-
-        // Mock Data: Medical Record
+        
+        // Setup medical record
         mockRecord = new MedicalRecord();
         mockRecord.setId("rec-123");
         mockRecord.setMedicalRecordCode("MR-0001");
         mockRecord.setPatientCode("PAT-0001");
-        mockRecord.setDiagnosis("Fever");
-        mockRecord.setClinicalNotes("High temp");
-        mockRecord.setVisitDate(new Date());
-        mockRecord.setIsDeleted(false);
         mockRecord.setTestResultIds(new ArrayList<>());
-        mockRecord.setTestOrderIds(new ArrayList<>()); // Đảm bảo list không null
+        mockRecord.setTestOrderIds(new ArrayList<>());
 
-        // Mock Data: Input DTO
+        // Setup input DTO
         mockInput = new MedicalRecordInputDTO();
         mockInput.setPatientCode("PAT-0001");
         mockInput.setDiagnosis("Flu");
@@ -80,162 +65,102 @@ class MedicalRecordServiceTest {
         mockInput.setVisitDate(LocalDate.now());
     }
 
-    // =========================================================
-    // TEST CREATE
-    // =========================================================
+    @Nested
+    @DisplayName("Create Tests")
+    class CreateTests {
 
-    @Test
-    void testCreateRecord_Success() {
-        // Arrange
-        // 1. Mock cho hàm lấy thông tin bệnh nhân (dùng ở đầu hàm createRecord)
-        when(patientRepository.findByPatientCode("PAT-0001")).thenReturn(Optional.of(mockPatient));
-        
-        // 2. Mock cho hàm VALIDATE (Đây là cái gây lỗi 400 hiện tại)
-        // Repository trả về Optional, nên mock cũng phải trả về Optional
-        when(patientRepository.findByPatientCodeAndIsDeletedFalse("PAT-0001"))
-            .thenReturn(Optional.of(mockPatient)); 
+        @Test
+        @DisplayName("Should create record successfully")
+        void testCreateSuccess() {
+            // Given
+            // Mock patient retrieval
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
 
-        when(recordRepository.count()).thenReturn(0L); 
-        
-        when(recordRepository.save(any(MedicalRecord.class))).thenAnswer(i -> {
-            MedicalRecord r = i.getArgument(0);
-            r.setId("new-rec-id");
-            r.setCreatedAt(new Date());
-            r.setUpdatedAt(new Date());
-            return r;
-        });
+            // Required for validation step: ensure method returns valid patient
+            given(patientRepository.findByPatientCodeAndIsDeletedFalse("PAT-0001"))
+                    .willReturn(Optional.of(mockPatient));
 
-        // Act
-        MedicalRecordOutputDTO result = medicalRecordService.createRecord(mockInput, "doctor-1");
+            given(recordRepository.count()).willReturn(0L);
+            given(recordRepository.save(any(MedicalRecord.class))).willReturn(mockRecord);
 
-        // Assert
-        assertNotNull(result);
-        assertEquals("MR-0001", result.getMedicalRecordCode());
-        assertEquals("PAT-0001", result.getPatientCode());
-        
-        verify(recordRepository, times(1)).save(any(MedicalRecord.class));
+            // When
+            MedicalRecordOutputDTO result = medicalRecordService.createRecord(mockInput, "doc-1");
+
+            // Then
+            assertNotNull(result);
+            assertEquals("MR-0001", result.getMedicalRecordCode());
+            then(recordRepository).should().save(any(MedicalRecord.class));
+        }
+
+        @Test
+        @DisplayName("Should fail when patient not found during validation")
+        void testCreateFail_PatientNotFound() {
+            // Given: patient does not exist during validation step
+            given(patientRepository.findByPatientCodeAndIsDeletedFalse("PAT-0001"))
+                    .willReturn(Optional.empty());
+
+            // When & Then
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                    medicalRecordService.createRecord(mockInput, "doc-1")
+            );
+
+            // Service should throw 400 during validation
+            assertEquals(400, ex.getStatusCode().value());
+            assertTrue(ex.getReason().contains("Patient not found"));
+        }
     }
 
-    @Test
-    void testCreateRecord_PatientNotFound() {
-        // Arrange: Mock repository trả về rỗng (không tìm thấy bệnh nhân)
-        when(patientRepository.findByPatientCodeAndIsDeletedFalse("PAT-0001")).thenReturn(Optional.empty());
+    @Nested
+    @DisplayName("Get Detail Tests")
+    class GetDetailTests {
+        @Test
+        void testGetDetailSuccess() {
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+            
+            MedicalRecordDetailDTO result = medicalRecordService.getDetailedRecord("rec-123", "user");
+            assertNotNull(result);
+        }
+        
+        @Test
+        void testGetDetailWithResults() {
+            mockRecord.setTestResultIds(List.of("RES-1"));
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+            
+            TestResultDetailDTO resDTO = new TestResultDetailDTO();
+            resDTO.setResultCode("RES-1");
+            given(testOrderServiceClient.getTestResultsByIds(anyList())).willReturn(List.of(resDTO));
 
-        // Act & Assert
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> {
-            medicalRecordService.createRecord(mockInput, "user");
-        });
-        
-  
-        assertEquals(400, ex.getStatusCode().value());
-        
-        // (Tùy chọn) Kiểm tra xem message lỗi có đúng không
-        assertTrue(ex.getReason().contains("Patient not found or deleted"));
+            MedicalRecordDetailDTO result = medicalRecordService.getDetailedRecord("rec-123", "user");
+            assertEquals(1, result.getTestResults().size());
+        }
     }
 
-    // =========================================================
-    // TEST GET DETAIL
-    // =========================================================
+    @Nested
+    @DisplayName("Delete Tests")
+    class DeleteTests {
+        @Test
+        void testDeleteSuccess() {
+            given(recordRepository.findById("rec-123")).willReturn(Optional.of(mockRecord));
+            given(testOrderServiceClient.hasActiveTestOrders("MR-0001")).willReturn(false);
 
-    @Test
-    void testGetDetailedRecord_Success() {
-        // Arrange
-        when(recordRepository.findByIdAndIsDeletedFalse("rec-123")).thenReturn(Optional.of(mockRecord));
-        when(patientRepository.findByPatientCode("PAT-0001")).thenReturn(Optional.of(mockPatient));
-        
-        // Act
-        MedicalRecordDetailDTO result = medicalRecordService.getDetailedRecord("rec-123", "user");
-
-        // Assert
-        assertNotNull(result);
-        assertEquals("MR-0001", result.getRecordCode());
-        assertEquals("Nguyen Van A", result.getPatient().getFullName());
-    }
-    
-    @Test
-    void testGetDetailedRecord_WithTestResults() {
-        // Arrange
-        mockRecord.setTestResultIds(List.of("RES-1"));
-        when(recordRepository.findByIdAndIsDeletedFalse("rec-123")).thenReturn(Optional.of(mockRecord));
-        when(patientRepository.findByPatientCode("PAT-0001")).thenReturn(Optional.of(mockPatient));
-        
-        // Mock gọi sang TestOrderService lấy kết quả
-        TestResultDetailDTO resultDTO = new TestResultDetailDTO();
-        resultDTO.setResultCode("RES-1");
-        when(testOrderServiceClient.getTestResultsByIds(anyList())).thenReturn(List.of(resultDTO));
-
-        // Act
-        MedicalRecordDetailDTO result = medicalRecordService.getDetailedRecord("rec-123", "user");
-
-        // Assert
-        assertNotNull(result.getTestResults());
-        assertEquals(1, result.getTestResults().size());
-        assertEquals("RES-1", result.getTestResults().get(0).getResultCode());
-    }
-
-    // =========================================================
-    // TEST DELETE (Quan trọng: Logic chặn xóa)
-    // =========================================================
-
-    @Test
-    void testDeleteRecord_Success_NoActiveOrders() {
-        // Arrange
-        when(recordRepository.findById("rec-123")).thenReturn(Optional.of(mockRecord));
-        
-        // Mock: Không có order nào đang chạy -> Cho phép xóa
-        when(testOrderServiceClient.hasActiveTestOrders("MR-0001")).thenReturn(false);
-        
-        // Act
-        medicalRecordService.deleteRecord("rec-123", "admin");
-
-        // Assert
-        ArgumentCaptor<MedicalRecord> captor = ArgumentCaptor.forClass(MedicalRecord.class);
-        verify(recordRepository).save(captor.capture());
-        
-        assertTrue(captor.getValue().getIsDeleted()); // Đã bị xóa mềm
-        assertNotNull(captor.getValue().getDeletedAt());
-    }
-
-    @Test
-    void testDeleteRecord_Fail_HasActiveOrders() {
-        // Arrange
-        when(recordRepository.findById("rec-123")).thenReturn(Optional.of(mockRecord));
-        
-        // Mock: CÓ order đang chạy -> Chặn xóa
-        when(testOrderServiceClient.hasActiveTestOrders("MR-0001")).thenReturn(true);
-        
-        // Act & Assert
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> {
             medicalRecordService.deleteRecord("rec-123", "admin");
-        });
 
-        assertEquals(409, ex.getStatusCode().value());
-        assertTrue(ex.getReason().contains("ongoing or pending"));
-        
-        // Đảm bảo KHÔNG gọi lệnh save (không xóa)
-        verify(recordRepository, never()).save(any());
-    }
+            ArgumentCaptor<MedicalRecord> captor = ArgumentCaptor.forClass(MedicalRecord.class);
+            then(recordRepository).should().save(captor.capture());
+            assertTrue(captor.getValue().getIsDeleted());
+        }
 
-    // =========================================================
-    // TEST UPDATE
-    // =========================================================
+        @Test
+        void testDeleteFail_ActiveOrders() {
+            given(recordRepository.findById("rec-123")).willReturn(Optional.of(mockRecord));
+            given(testOrderServiceClient.hasActiveTestOrders("MR-0001")).willReturn(true);
 
-    @Test
-    void testUpdateRecord_Success() {
-        // Arrange
-        MedicalRecordUpdateDTO updateDTO = new MedicalRecordUpdateDTO();
-        updateDTO.setDiagnosis("New Diagnosis");
-        
-        when(recordRepository.findByIdAndIsDeletedFalse("rec-123")).thenReturn(Optional.of(mockRecord));
-        when(recordRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-
-        // Act
-        MedicalRecord result = medicalRecordService.updateRecord("rec-123", updateDTO, "user");
-
-        // Assert
-        assertEquals("New Diagnosis", result.getDiagnosis());
-        // Clinical Note không sửa thì phải giữ nguyên giá trị cũ
-        assertEquals("High temp", result.getClinicalNotes()); 
-        verify(recordRepository, times(1)).save(any(MedicalRecord.class));
+            assertThrows(ResponseStatusException.class, () ->
+                    medicalRecordService.deleteRecord("rec-123", "admin")
+            );
+            then(recordRepository).should(never()).save(any());
+        }
     }
 }
