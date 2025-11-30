@@ -68,7 +68,7 @@ export default function CreateMedicalRecordPanel(props: { patientCode?: string }
           label="Patient"
           fetcher={getPatients}
           mapItem={(item) => ({
-            name: item.fullName,
+            sub: item.fullName,
             value: item.patientCode,
             sub: item.patientCode,
           })}

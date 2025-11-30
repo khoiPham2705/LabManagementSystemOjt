@@ -67,8 +67,8 @@ export default function CreatePatientPanel() {
           {...form.register("gender")}
           label="Gender"
           options={[
-            { value: "Male", name: "Male" },
-            { value: "Female", name: "Female" },
+            { value: "Male", sub: "Male" },
+            { value: "Female", sub: "Female" },
           ]}
           disableSearch
         />
@@ -88,11 +88,7 @@ export default function CreatePatientPanel() {
           icon="phone"
         />
 
-        <Input
-          {...form.register("dateOfBirth")}
-          label="Date of Birth (mm/dd/yyyy)"
-          type="date"
-        />
+        <Input {...form.register("dateOfBirth")} label="Date of Birth (mm/dd/yyyy)" type="date" />
 
         <Input
           {...form.register("email")}

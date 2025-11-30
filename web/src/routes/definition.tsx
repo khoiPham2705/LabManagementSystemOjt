@@ -10,6 +10,7 @@ import MonitorRouteItem from "./monitor";
 
 import { checkPrivileges, PrivilegeCode } from "@utils/privilege";
 import SettingsRouteItem from "./settings";
+import TestZonePage from "@layouts/tests";
 
 type T_RouteDefinition = {
   privileges: PrivilegeCode[];
@@ -102,6 +103,18 @@ export const RouteDefinition: Record<string, T_RouteDefinition> = {
     path: "/settings",
     element: <SettingsRouteItem />,
   },
+
+  // dev_testing: {
+  //   privileges: [],
+  //   path: "/dev_testing/*",
+  //   element: <TestZonePage />,
+
+  //   base_path: {
+  //     path: "/dev_testing",
+  //     icon: "ろ",
+  //     name: "Development Zone",
+  //   },
+  // },
 };
 
 export function getRoutesDefinition(inputPrivilege: string[]) {

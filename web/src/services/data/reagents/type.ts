@@ -67,6 +67,16 @@ type T_Message = {
   message: string;
 };
 
+export type T_AnalysisProps = {
+  orderId: string;
+  testType: string;
+  value: string;
+  instrumentId: string;
+  reagentId: string;
+  quantityUsed: string;
+  unitOfMeasureId: string;
+};
+
 export interface I_InstrumentService {
   getAllAgents(query?: string): Promise<T_ReagentInfo[]>;
 
@@ -77,4 +87,6 @@ export interface I_InstrumentService {
   getAllManufacturers(): Promise<T_Manufacturer[]>;
   getAllLotNumbers(): Promise<T_LotNumber[]>;
   getAllCatalogs(): Promise<T_CatalogNumber[]>;
+
+  submitAnalysis(props: T_AnalysisProps): Promise<any>;
 }

@@ -76,11 +76,7 @@ export default function EditInstrumentsPanel(props: { values: T_Instrument | nul
 
   return (
     <div className="w-full h-full overflow-y-scroll">
-      <SlidePanelHeader
-        title="Edit instrument"
-        description="Edit system's instrument"
-        icon="fax"
-      />
+      <SlidePanelHeader title="Edit instrument" description="Edit system's instrument" icon="fax" />
 
       <div className="p-8 *:my-8 **:[.field]:h-14">
         <Input label="Instrument Name" className="flex-1" {...form.register("name")} />
@@ -92,9 +88,7 @@ export default function EditInstrumentsPanel(props: { values: T_Instrument | nul
           {...form.register("reagentIds")}
         />
 
-        <ReagentCard
-          reagent={reagents.find((r) => r.id === form.register("reagentIds").value)}
-        />
+        <ReagentCard reagent={reagents.find((r) => r.id === form.register("reagentIds").value)} />
 
         <AsyncSelect
           label="Configuration"
@@ -103,9 +97,7 @@ export default function EditInstrumentsPanel(props: { values: T_Instrument | nul
           {...form.register("configurations")}
         />
 
-        <ConfigCard
-          config={configs.find((r) => r.id === form.register("configurations").value)}
-        />
+        <ConfigCard config={configs.find((r) => r.id === form.register("configurations").value)} />
 
         <div>
           <Button

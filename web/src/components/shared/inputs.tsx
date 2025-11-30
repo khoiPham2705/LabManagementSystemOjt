@@ -69,7 +69,7 @@ export function Input(props: T_TextInputProps) {
 
   return (
     <div className={clss.join(" ")} {...rest}>
-      <label htmlFor={title} className="mb-1 inline-block">
+      <label htmlFor={title} className="mb-1 inline-block opacity-65">
         {label}
       </label>
 

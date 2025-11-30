@@ -38,9 +38,7 @@ export default function SearchInput(props: T_SearchInputProps) {
     onSubmit(v);
   }
 
-  const CLSS = [
-    "flex aictr overflow-visible rounded-box h-13 border-2 border-base-content/10",
-  ];
+  const CLSS = ["flex aictr overflow-visible rounded-box h-13 border-2 border-base-content/10"];
 
   if (className) CLSS.push(className);
 

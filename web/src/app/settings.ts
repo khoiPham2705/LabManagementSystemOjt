@@ -1,16 +1,6 @@
 import { createStringConfigs } from "@services/settings/utils";
 
 const AppSettings = createStringConfigs({
-  sidebar_style: {
-    icon: "side_navigation",
-    name: "Sidebar style",
-    description: "Control how the sidebar looks",
-    options: [
-      { name: "Full", sub: "Full sidebar", value: "full" },
-      { name: "Mini", sub: "Collapsed sidebar", value: "mini" },
-    ],
-    defaultValue: "full",
-  },
   display_language: {
     icon: "language",
     name: "Language",
@@ -21,62 +11,6 @@ const AppSettings = createStringConfigs({
     ],
     defaultValue: "en",
   },
-  app_theme: {
-    icon: "brush",
-    name: "Theme",
-    description: "Choose between light, dark, or system default theme",
-    options: [
-      { name: "Default Dark", value: "lab-dark", sub: "Dark" },
-      { name: "Default Light", value: "lab-light", sub: "Light" },
-      { name: "Swift", value: "modern-light", sub: "Light" },
-      { name: "Espresso", value: "coffee-dark", sub: "Dark" },
-      { name: "Natural", value: "nature-light", sub: "Light" },
-      { name: "Github (Dark)", value: "github-dark", sub: "Dark" },
-    ],
-    defaultValue: "lab-dark",
-  },
-  font_family: {
-    icon: "brand_family",
-    name: "Font Family",
-    description: "Font family for the interface",
-    options: [
-      { name: "System's Default", value: "var(--font-default)", sub: "System" },
-      { name: "Poppins", value: "Poppins", sub: "Sans-serif" },
-      { name: "Google Sans", value: "Google Sans", sub: "Sans-serif" },
-      { name: "Lexend", value: "Lexend", sub: "Sans-serif" },
-      { name: "Merriweather", value: "Merriweather", sub: "Serif" },
-      { name: "Segoe UI", value: "Segoe UI", sub: "Serif" },
-      { name: "JetBrains Mono", value: "JetBrains Mono", sub: "Monospace" },
-      { name: "Consolas", value: "Consolas", sub: "Monospace" },
-      { name: "Cascadia Code", value: "Cascadia Code", sub: "Monospace" },
-      { name: "IBM Plex Mono", value: "IBM Plex Mono", sub: "Monospace" },
-      { name: "Wingdings", value: "Wingdings", sub: "Cryptic" },
-    ],
-    defaultValue: "Poppins",
-  },
-  font_size: {
-    icon: "text_fields",
-    name: "Font Size",
-    description: "Font size for the interface",
-    options: [
-      { name: "Small", value: "12px", sub: "12px" },
-      { name: "Default", value: "14px", sub: "14px" },
-      { name: "Large", value: "16px", sub: "16px" },
-      { name: "Huge", value: "18px", sub: "18px" },
-    ],
-    defaultValue: "14px",
-  },
-  // toggle_notification: {
-  //   icon: "notification_settings",
-  //   name: "Notifications",
-  //   description: "Enable or disable application notifications",
-  //   options: [
-  //     { name: "True", value: "true" },
-  //     { name: "False", value: "false" },
-  //   ],
-  //   defaultValue: "true",
-  //   value: "true",
-  // },
   display_time_zone: {
     icon: "access_time",
     name: "Time Zone",
@@ -146,7 +80,7 @@ const AppSettings = createStringConfigs({
       {
         name: "London",
         sub: "GMT",
-        value: "0000",
+        value: "+0000",
       },
       {
         name: "Berlin",
@@ -210,6 +144,86 @@ const AppSettings = createStringConfigs({
       },
     ],
   },
+  app_theme: {
+    icon: "brush",
+    name: "Theme",
+    description: "Choose between light, dark, or system default theme",
+    options: [
+      { name: "Default Dark", value: "lab-dark", sub: "Dark" },
+      { name: "Default Light", value: "lab-light", sub: "Light" },
+      { name: "Swift", value: "modern-light", sub: "Light" },
+      { name: "Espresso", value: "coffee-dark", sub: "Dark" },
+      { name: "Natural", value: "nature-light", sub: "Light" },
+      { name: "Github (Dark)", value: "github-dark", sub: "Dark" },
+    ],
+    defaultValue: "lab-dark",
+  },
+  font_family: {
+    icon: "brand_family",
+    name: "Font Family",
+    description: "Font family for the interface",
+    options: [
+      { name: "System's Default", value: "var(--font-default)", sub: "System" },
+      { name: "Poppins", value: "Poppins", sub: "Sans-serif" },
+      { name: "Google Sans", value: "Google Sans", sub: "Sans-serif" },
+      { name: "Lexend", value: "Lexend", sub: "Sans-serif" },
+      { name: "Merriweather", value: "Merriweather", sub: "Serif" },
+      { name: "Segoe UI", value: "Segoe UI", sub: "Serif" },
+      { name: "JetBrains Mono", value: "JetBrains Mono", sub: "Monospace" },
+      { name: "Consolas", value: "Consolas", sub: "Monospace" },
+      { name: "Cascadia Code", value: "Cascadia Code", sub: "Monospace" },
+      { name: "IBM Plex Mono", value: "IBM Plex Mono", sub: "Monospace" },
+      { name: "Wingdings", value: "Wingdings", sub: "Cryptic" },
+    ],
+    defaultValue: "Poppins",
+  },
+  font_size: {
+    icon: "text_fields",
+    name: "Font Size",
+    description: "Font size for the interface",
+    options: [
+      { name: "Small", value: "12px", sub: "12px" },
+      { name: "Default", value: "14px", sub: "14px" },
+      { name: "Large", value: "16px", sub: "16px" },
+      { name: "Huge", value: "18px", sub: "18px" },
+    ],
+    defaultValue: "14px",
+  },
+  app_scaling: {
+    icon: "zoom_in",
+    name: "App Scalling",
+    description: "App viewing scale",
+    options: [
+      { name: "80%", value: "0.8" },
+      { name: "90%", value: "0.9" },
+      { name: "100%", value: "1", sub: "Default" },
+      { name: "110%", value: "1.1" },
+      { name: "125%", value: "1.25" },
+      { name: "150%", value: "1.5" },
+    ],
+    defaultValue: "1",
+  },
+  sidebar_style: {
+    icon: "side_navigation",
+    name: "Sidebar style",
+    description: "Control how the sidebar looks",
+    options: [
+      { name: "Full", sub: "Full sidebar", value: "full" },
+      { name: "Mini", sub: "Collapsed sidebar", value: "mini" },
+    ],
+    defaultValue: "full",
+  },
+  // toggle_notification: {
+  //   icon: "notification_settings",
+  //   name: "Notifications",
+  //   description: "Enable or disable application notifications",
+  //   options: [
+  //     { name: "True", value: "true" },
+  //     { name: "False", value: "false" },
+  //   ],
+  //   defaultValue: "true",
+  //   value: "true",
+  // },
 });
 
 export default AppSettings;

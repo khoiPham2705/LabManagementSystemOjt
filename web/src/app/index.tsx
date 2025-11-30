@@ -31,14 +31,20 @@ export function AppWrapper() {
     document.documentElement.style.fontSize = value;
   }
 
+  function handleZoomChange(value: string) {
+    document.body.style.zoom = value;
+  }
+
   useEffect(() => {
     const theme = settings.get("app_theme");
     const font = settings.get("font_family");
     const size = settings.get("font_size");
+    const zoom = settings.get("app_scaling");
 
     theme?.on("value", handleThemeChange);
     font?.on("value", handleFontChange);
     size?.on("value", handleFontSize);
+    zoom?.on("value", handleZoomChange);
 
     const configs = settings.getAll();
 
@@ -65,8 +71,8 @@ export function AppWrapper() {
 
   return (
     <div className="flex h-full coll">
-      <AlertBannersDisplay />
       <App />
+      <AlertBannersDisplay />
     </div>
   );
 }

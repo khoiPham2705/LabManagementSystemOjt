@@ -65,7 +65,7 @@ export function AppHeaderProvider(
         // TODO: Type issue, please seek guidance from the Type God!
         let newProp = props[field];
 
-        if (newProp) {
+        if (newProp !== undefined) {
           old[field] = newProp;
           continue;
         }

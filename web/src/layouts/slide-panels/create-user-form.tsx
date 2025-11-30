@@ -71,8 +71,8 @@ export default function CreateUserForm() {
           {...form.register("gender")}
           label="Gender"
           options={[
-            { value: "MALE", name: "Male" },
-            { value: "FEMALE", name: "Female" },
+            { value: "MALE", sub: "Male" },
+            { value: "FEMALE", sub: "Female" },
           ]}
           disableSearch
         />
@@ -99,11 +99,7 @@ export default function CreateUserForm() {
           icon="id_card"
         />
 
-        <Input
-          {...form.register("dateOfBirth")}
-          label="Date of Birth (mm/dd/yyyy)"
-          type="date"
-        />
+        <Input {...form.register("dateOfBirth")} label="Date of Birth (mm/dd/yyyy)" type="date" />
 
         <Input
           {...form.register("email")}
@@ -114,7 +110,7 @@ export default function CreateUserForm() {
 
         <AsyncSelect
           label="User Role"
-          mapItem={(r) => ({ value: r.id, name: r.name })}
+          mapItem={(r) => ({ value: r.id, sub: r.name })}
           fetcher={roleFetcher}
           {...form.register("role")}
         />

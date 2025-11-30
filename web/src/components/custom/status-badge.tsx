@@ -10,7 +10,11 @@ import { useEffect, useState } from "react";
 export function InstrumentStatusBadge({ item }: { item: T_Instrument }) {
   const { warehouse } = useAppData();
   const toaster = useToaster();
-  const route = useRouteData();
+
+  let route: ReturnType<typeof useRouteData>;
+  try {
+    route = useRouteData();
+  } catch {}
 
   const [loading, setLoading] = useState(false);
 
@@ -67,7 +71,8 @@ export function InstrumentStatusBadge({ item }: { item: T_Instrument }) {
 
       item.status = data.status;
       setStatus(data.status);
-      route.loadData(true);
+
+      route?.loadData(true);
       toaster.success("Instrument mode updated!");
 
       close();

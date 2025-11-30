@@ -10,7 +10,7 @@ type T_Props = {
 export function Button(props: T_Props) {
   const { children, className = "", loading, loadingPlaceholder, icon, ...rest } = props;
 
-  const clss = ["btn h-auto font-regular hover:shadow-sm transition-all", className];
+  const clss = ["btn h-auto py-2 font-regular hover:shadow-sm transition-all", className];
 
   if (loading) {
     clss.push("btn-disabled");

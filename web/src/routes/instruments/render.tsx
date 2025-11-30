@@ -61,113 +61,119 @@ export function InstrumentsRender() {
   const renderArr = filterByQueryDeep(arr, searching ? debouncedQuery.trim() : query.trim());
 
   return (
-    <>
-      <div className="content-wrapper m-4">
-        <div className="pr-4 my-2 flex aictr gap-16 spbtw">
-          <div className="max-w-90 w-5/10">
-            <SearchInput onSubmit={reload} onValue={setQuery} />
-          </div>
-
-          <div className="p-2 flex aictr gap-4 text-sm" style={{ opacity: showLoading ? 1 : 0 }}>
-            <span className="loading loading-sm"></span>
-            Syncing data with server . . .
-          </div>
-
-          <div className="flex gap-2 *:py-3">
-            <Button loading={showLoading} icon="refresh" onClick={reload}>
-              Refresh
-            </Button>
-
-            <Button className="btn-primary" icon="add" onClick={createPanel.open}>
-              Create Instruments
-            </Button>
-          </div>
+    <div className="content-wrapper m-4">
+      <div className="pr-4 my-2 flex aictr gap-16 spbtw">
+        <div className="max-w-90 w-5/10">
+          <SearchInput onSubmit={reload} onValue={setQuery} />
         </div>
 
-        <div className="flex-1">
-          <MyTable
-            renderArr={renderArr}
-            columns={[
-              {
-                header: "Status",
-                render(item) {
-                  return (
-                    <>
-                      {item.instrumentCode}
-                      <InstrumentStatusBadge item={item} />
-                    </>
-                  );
-                },
-                width: "w-42 **:[.status-badge]:w-full",
-                className: "tactr px-2 gap-2",
-              },
-              {
-                header: "Instrument Name",
-                render: (item) => {
-                  return (
-                    <div>
-                      <sub className="text-base-content/65">ID: {item.id}</sub>
-                      <div className="font-bold">{item.name}</div>
+        <div className="p-2 flex aictr gap-4 text-sm" style={{ opacity: showLoading ? 1 : 0 }}>
+          <span className="loading loading-sm"></span>
+          Syncing data with server . . .
+        </div>
 
-                      <div className="opacity-65">
-                        <UserDisplay id={item.createdBy} textOnly label="Created by: " />
-                      </div>
-                    </div>
-                  );
-                },
-                width: "auto",
-                className: "max-w-120 pl-4",
+        <div className="flex gap-2 *:py-3">
+          <Button loading={showLoading} icon="refresh" onClick={reload}>
+            Refresh
+          </Button>
+
+          <Button className="btn-primary" icon="add" onClick={createPanel.open}>
+            Create Instruments
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex-1">
+        <MyTable
+          renderArr={renderArr}
+          columns={[
+            {
+              header: "Status",
+              render(item) {
+                return (
+                  <>
+                    {item.instrumentCode}
+                    <InstrumentStatusBadge item={item} />
+                  </>
+                );
               },
-              {
-                width: "w-32",
-                render: (item) => (
-                  <OverviewHover title={item.reagents[0].reagentCode}>
-                    <ReagentCard reagent={item.reagents[0]} />
-                  </OverviewHover>
-                ),
-                header: "Reagents",
-                className: "tactr",
-              },
-              {
-                width: "w-32",
-                render: (item) => (
-                  <OverviewHover title={item.configurations[0].configCode}>
-                    <ConfigCard config={item.configurations[0]} />
-                  </OverviewHover>
-                ),
-                header: "Configs",
-                className: "tactr",
-              },
-              {
-                header: (
+              width: "w-42 **:[.status-badge]:w-full",
+              className: "tactr px-2 gap-2",
+            },
+            {
+              header: "Instrument Name",
+              render: (item) => {
+                return (
                   <div>
-                    {"Last modified "}
-                    <span className="text-base-content/65 text-xs">(mm/dd/yy)</span>
-                  </div>
-                ),
-                render(item) {
-                  return <LogDetails log={item.lastModeChange} />;
-                },
-                width: "auto",
-                className: "text-center",
-              },
-            ]}
-            rowProps={(item) => ({
-              className: "py-4 aictr gap-4 min-h-20 select-text",
-              onDoubleClick: () => setCurrent(item),
-            })}
-            headerClassName="bg-base-content/10 backdrop-blur-xl gap-4 py-4"
-          />
-        </div>
+                    <sub className="text-base-content/65">ID: {item.id}</sub>
+                    <div className="font-bold">{item.name}</div>
 
-        <div className="flex aictr jcctr gap-8 text-sm">
-          <div>
-            Showing {renderArr.length} out of {arr.length} entries
-          </div>
-          |
-          <div className="text-base-content/65">
-            Last fetched at {format(data.timestamp, "MM/dd/yyyy - hh:mm:ss")}
-          </div>
+                    <div className="opacity-65">
+                      <UserDisplay id={item.createdBy} textOnly label="Created by: " />
+                    </div>
+                  </div>
+                );
+              },
+              width: "auto",
+              className: "max-w-120 pl-4",
+            },
+            {
+              width: "w-32",
+              render: (item) => {
+                const r = item.reagents[0];
+
+                if (!r) {
+                  return "N/A";
+                }
+
+                return (
+                  <OverviewHover title={r.reagentCode}>
+                    <ReagentCard reagent={r} />
+                  </OverviewHover>
+                );
+              },
+              header: "Reagents",
+              className: "tactr",
+            },
+            {
+              width: "w-32",
+              render: (item) => (
+                <OverviewHover title={item.configurations[0].configCode}>
+                  <ConfigCard config={item.configurations[0]} />
+                </OverviewHover>
+              ),
+              header: "Configs",
+              className: "tactr",
+            },
+            {
+              header: (
+                <div>
+                  {"Last modified "}
+                  <span className="text-base-content/65 text-xs">(mm/dd/yy)</span>
+                </div>
+              ),
+              render(item) {
+                return <LogDetails log={item.lastModeChange} />;
+              },
+              width: "auto",
+              className: "text-center",
+            },
+          ]}
+          rowProps={(item) => ({
+            className: "py-4 aictr gap-4 min-h-20 select-text",
+            onDoubleClick: () => setCurrent(item),
+          })}
+          headerClassName="bg-base-content/10 backdrop-blur-xl gap-4 py-4"
+        />
+      </div>
+
+      <div className="flex aictr jcctr gap-8 text-sm">
+        <div>
+          Showing {renderArr.length} out of {arr.length} entries
+        </div>
+        |
+        <div className="text-base-content/65">
+          Last fetched at {format(data.timestamp, "MM/dd/yyyy - hh:mm:ss")}
         </div>
       </div>
 
@@ -178,7 +184,7 @@ export function InstrumentsRender() {
       <SlidePanelWrapper controller={editPanel}>
         <EditInstrumentsPanel values={current} />
       </SlidePanelWrapper>
-    </>
+    </div>
   );
 }
 
@@ -236,6 +242,7 @@ export function ConfigsRender() {
 
         <div className="flex-1">
           <MyTable
+            key={data.timestamp}
             renderArr={renderArr}
             columns={[
               {

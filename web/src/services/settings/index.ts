@@ -24,6 +24,10 @@ export class StringConfig implements I_Configuration<string> {
     return this.__options.map((o) => o.value);
   }
 
+  getCurrent(): T_OptionProps<string> | null {
+    return this.__options.find((o) => o.value === this.__value) ?? null;
+  }
+
   normalize(v: string) {
     if (!this.getValues().includes(v)) {
       return this.__default;
@@ -73,7 +77,7 @@ export class StringConfig implements I_Configuration<string> {
     this.emitter.on(event, listener);
 
     //* Announcing the presence
-    this.emit("value", this.__value);
+    // this.emit("value", this.__value);
   }
 
   off<E extends "value">(event: E, listener: (v: I_ConfigEvents<string>[E]) => void): void {

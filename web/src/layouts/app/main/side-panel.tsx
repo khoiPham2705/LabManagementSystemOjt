@@ -27,29 +27,20 @@ export default function SidePanel() {
   const settings = useSettings();
   const barStyle = settings.get("sidebar_style");
 
-  const [miniMode, setMiniMode] = useState<boolean>();
+  const [panelStyle, setPanelStyle] = useState<string>(barStyle.getValue());
   const { auth } = useAppData();
 
-  const updateOnValue = (v: string) => setMiniMode(v === "mini");
-
   useEffect(() => {
-    barStyle.on("value", updateOnValue);
+    barStyle.on("value", setPanelStyle);
 
-    return () => barStyle.off("value", updateOnValue);
+    return () => barStyle.off("value", setPanelStyle);
   }, []);
 
-  useEffect(() => {
-    if (miniMode === undefined) return;
-    barStyle.setValue(miniMode ? "mini" : "full");
-  }, [miniMode]);
-
   const clss = ["side-panel flex coll py-2 pl-4 bg-base-200"];
-  if (miniMode || miniMode === undefined) {
-    clss.push("mini");
-  }
+  clss.push(panelStyle);
 
   function toggleMini() {
-    setMiniMode((c) => !c);
+    barStyle.setValue(panelStyle === "mini" ? "full" : "mini");
   }
 
   const codes = auth.user?.privilegeCodes ?? [];
@@ -65,7 +56,7 @@ export default function SidePanel() {
       <div className="flex aictr spbtw">
         <SidebarLogos />
         <Button className="w-10! h-10! btn-soft mr-2!" onClick={toggleMini}>
-          <Icon name="chevron_left" className={miniMode ? "-rotate-180" : ""} />
+          <Icon name="chevron_left" className={panelStyle === "mini" ? "-rotate-180" : ""} />
         </Button>
       </div>
 

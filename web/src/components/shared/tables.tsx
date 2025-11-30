@@ -40,8 +40,7 @@ type T_TableProps<T> = Omit<React.ComponentProps<"div">, "children"> & {
   columnGap?: number;
 };
 
-const merge = (c: string, ...q: (string | undefined)[]) =>
-  [c, ...q.filter((e) => !!e)].join(" ");
+const merge = (c: string, ...q: (string | undefined)[]) => [c, ...q.filter((e) => !!e)].join(" ");
 
 function getWidthAndMergeWithDefaults(
   width: string | number | undefined,
@@ -228,11 +227,7 @@ export function MyTable<T>(props: T_TableProps<T>) {
     AIs.set(ri);
   }
 
-  function handleRowClick(
-    e: React.MouseEvent,
-    index: number,
-    props: T_RowProps<T> | null
-  ) {
+  function handleRowClick(e: React.MouseEvent, index: number, props: T_RowProps<T> | null) {
     handleActiveIndexes(index);
 
     const customE = bindDataToE(e, index);
@@ -241,22 +236,14 @@ export function MyTable<T>(props: T_TableProps<T>) {
     props.onClick(customE);
   }
 
-  function handleRowDoubleClick(
-    e: React.MouseEvent,
-    index: number,
-    props: T_RowProps<T> | null
-  ) {
+  function handleRowDoubleClick(e: React.MouseEvent, index: number, props: T_RowProps<T> | null) {
     const customE = bindDataToE(e, index);
     if (!props?.onDoubleClick) return;
 
     props.onDoubleClick(customE);
   }
 
-  function handleRowContextMenu(
-    e: React.MouseEvent,
-    index: number,
-    props: T_RowProps<T> | null
-  ) {
+  function handleRowContextMenu(e: React.MouseEvent, index: number, props: T_RowProps<T> | null) {
     if (!AIs.isActive(index)) {
       AIs.set(index);
     }
@@ -271,13 +258,11 @@ export function MyTable<T>(props: T_TableProps<T>) {
   const renderArr = useMemo(() => arr, [arr]);
   const renderCol = useMemo(() => columns, [columns]);
 
-  const headers = renderCol.map(
-    ({ header, render: _, style, width, className, ...rest }) => ({
-      ...getWidthAndMergeWithDefaults(width, { style, className }),
-      children: header,
-      ...rest,
-    })
-  );
+  const headers = renderCol.map(({ header, render: _, style, width, className, ...rest }) => ({
+    ...getWidthAndMergeWithDefaults(width, { style, className }),
+    children: header,
+    ...rest,
+  }));
 
   return (
     <TableContext.Provider value={{ activeIndexes: AIs }}>

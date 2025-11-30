@@ -71,11 +71,7 @@ export default function EditUserForm(props: { info: T_UserDetails }) {
 
   return (
     <div className="w-full h-full flex coll *:not-first:py-12">
-      <SlidePanelHeader
-        icon="person"
-        title="Edit user"
-        description="Edit user in the system"
-      />
+      <SlidePanelHeader icon="person" title="Edit user" description="Edit user in the system" />
 
       <div className="grid grid-cols-2 gap-x-8 gap-y-4 **:[.field]:h-13 px-8">
         <Input
@@ -89,8 +85,8 @@ export default function EditUserForm(props: { info: T_UserDetails }) {
           {...form.register("gender")}
           label="Gender"
           options={[
-            { value: "MALE", name: "Male" },
-            { value: "FEMALE", name: "Female" },
+            { value: "MALE", sub: "Male" },
+            { value: "FEMALE", sub: "Female" },
           ]}
           disableSearch
         />
@@ -117,11 +113,7 @@ export default function EditUserForm(props: { info: T_UserDetails }) {
           icon="id_card"
         />
 
-        <Input
-          {...form.register("dateOfBirth")}
-          label="Date of Birth (mm/dd/yyyy)"
-          type="date"
-        />
+        <Input {...form.register("dateOfBirth")} label="Date of Birth (mm/dd/yyyy)" type="date" />
 
         <Input
           {...form.register("email")}
@@ -132,7 +124,7 @@ export default function EditUserForm(props: { info: T_UserDetails }) {
 
         <AsyncSelect
           label="User Role"
-          mapItem={(r) => ({ value: r.id, name: r.name })}
+          mapItem={(r) => ({ value: r.id, sub: r.name })}
           fetcher={roleFetcher}
           {...form.register("roleId")}
         />
