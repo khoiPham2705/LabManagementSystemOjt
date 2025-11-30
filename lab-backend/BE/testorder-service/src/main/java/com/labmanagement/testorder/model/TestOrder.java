@@ -187,7 +187,12 @@ public class TestOrder {
     //              GETTERS AND SETTERS
     // ===============================================
 
+    
     public String getId() { return id; }
+
+    public void setId(String id) {
+        this.id = id;
+    }
 
     public String getPatientCode() { return patientCode; }
     public void setPatientCode(String patientCode) { this.patientCode = patientCode; }

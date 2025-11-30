@@ -70,12 +70,12 @@ public class AuthController {
         cookie.setHttpOnly(true);
         cookie.setPath("/");
         cookie.setMaxAge((int) (tokenExpiration / 1000));
-        cookie.setSecure(false); // Set to false for local development (http)
+        cookie.setSecure(true); // Must be true for SameSite=None
         response.addCookie(cookie);
         
-        // Add Set-Cookie header manually with SameSite=Lax for better compatibility
+        // Add Set-Cookie header manually with SameSite=None for cross-origin support
         response.setHeader("Set-Cookie", 
-            String.format("%s=%s; Path=/; Max-Age=%d; HttpOnly; SameSite=Lax",
+            String.format("%s=%s; Path=/; Max-Age=%d; HttpOnly; Secure; SameSite=None",
                 cookieName, loginResponse.getToken(), (int) (tokenExpiration / 1000)));
         
         return ResponseEntity.ok(ApiResponse.success(200, "Login successful", loginResponse));
@@ -334,7 +334,12 @@ public class AuthController {
         cookie.setHttpOnly(true);
         cookie.setPath("/");
         cookie.setMaxAge(0);
+        cookie.setSecure(true); // Must match login cookie settings
         response.addCookie(cookie);
+        
+        // Also set via header with SameSite=None
+        response.setHeader("Set-Cookie", 
+            String.format("%s=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None", cookieName));
         
         return ResponseEntity.ok(ApiResponse.success(200, "Logged out"));
     }

@@ -97,12 +97,18 @@ pipeline {
                     }
                     steps {
                         dir('lab-backend/BE/eureka-server') {
-                            sh 'mvn test || true'
+                            sh 'mvn test jacoco:report || true'
                         }
                     }
                     post {
                         always {
                             junit allowEmptyResults: true, testResults: 'lab-backend/BE/eureka-server/target/surefire-reports/*.xml'
+                            jacoco(
+                                execPattern: 'lab-backend/BE/eureka-server/target/jacoco.exec',
+                                classPattern: 'lab-backend/BE/eureka-server/target/classes',
+                                sourcePattern: 'lab-backend/BE/eureka-server/src/main/java',
+                                exclusionPattern: '**/test/**'
+                            )
                         }
                     }
                 }
@@ -112,12 +118,18 @@ pipeline {
                     }
                     steps {
                         dir('lab-backend/BE/api-gateway') {
-                            sh 'mvn test || true'
+                            sh 'mvn test jacoco:report || true'
                         }
                     }
                     post {
                         always {
                             junit allowEmptyResults: true, testResults: 'lab-backend/BE/api-gateway/target/surefire-reports/*.xml'
+                            jacoco(
+                                execPattern: 'lab-backend/BE/api-gateway/target/jacoco.exec',
+                                classPattern: 'lab-backend/BE/api-gateway/target/classes',
+                                sourcePattern: 'lab-backend/BE/api-gateway/src/main/java',
+                                exclusionPattern: '**/test/**'
+                            )
                         }
                     }
                 }
@@ -127,12 +139,18 @@ pipeline {
                     }
                     steps {
                         dir('lab-backend/BE/iam-service') {
-                            sh 'mvn test || true'
+                            sh 'mvn test jacoco:report || true'
                         }
                     }
                     post {
                         always {
                             junit allowEmptyResults: true, testResults: 'lab-backend/BE/iam-service/target/surefire-reports/*.xml'
+                            jacoco(
+                                execPattern: 'lab-backend/BE/iam-service/target/jacoco.exec',
+                                classPattern: 'lab-backend/BE/iam-service/target/classes',
+                                sourcePattern: 'lab-backend/BE/iam-service/src/main/java',
+                                exclusionPattern: '**/test/**'
+                            )
                         }
                     }
                 }
@@ -142,12 +160,18 @@ pipeline {
                     }
                     steps {
                         dir('lab-backend/BE/warehouse-service') {
-                            sh 'mvn test || true'
+                            sh 'mvn test jacoco:report || true'
                         }
                     }
                     post {
                         always {
                             junit allowEmptyResults: true, testResults: 'lab-backend/BE/warehouse-service/target/surefire-reports/*.xml'
+                            jacoco(
+                                execPattern: 'lab-backend/BE/warehouse-service/target/jacoco.exec',
+                                classPattern: 'lab-backend/BE/warehouse-service/target/classes',
+                                sourcePattern: 'lab-backend/BE/warehouse-service/src/main/java',
+                                exclusionPattern: '**/test/**'
+                            )
                         }
                     }
                 }
@@ -157,12 +181,18 @@ pipeline {
                     }
                     steps {
                         dir('lab-backend/BE/instrument-service') {
-                            sh 'mvn test || true'
+                            sh 'mvn test jacoco:report || true'
                         }
                     }
                     post {
                         always {
                             junit allowEmptyResults: true, testResults: 'lab-backend/BE/instrument-service/target/surefire-reports/*.xml'
+                            jacoco(
+                                execPattern: 'lab-backend/BE/instrument-service/target/jacoco.exec',
+                                classPattern: 'lab-backend/BE/instrument-service/target/classes',
+                                sourcePattern: 'lab-backend/BE/instrument-service/src/main/java',
+                                exclusionPattern: '**/test/**'
+                            )
                         }
                     }
                 }
@@ -172,12 +202,18 @@ pipeline {
                     }
                     steps {
                         dir('lab-backend/BE/monitoring-service') {
-                            sh 'mvn test || true'
+                            sh 'mvn test jacoco:report || true'
                         }
                     }
                     post {
                         always {
                             junit allowEmptyResults: true, testResults: 'lab-backend/BE/monitoring-service/target/surefire-reports/*.xml'
+                            jacoco(
+                                execPattern: 'lab-backend/BE/monitoring-service/target/jacoco.exec',
+                                classPattern: 'lab-backend/BE/monitoring-service/target/classes',
+                                sourcePattern: 'lab-backend/BE/monitoring-service/src/main/java',
+                                exclusionPattern: '**/test/**'
+                            )
                         }
                     }
                 }
@@ -187,12 +223,18 @@ pipeline {
                     }
                     steps {
                         dir('lab-backend/BE/patient-service') {
-                            sh 'mvn test || true'
+                            sh 'mvn test jacoco:report || true'
                         }
                     }
                     post {
                         always {
                             junit allowEmptyResults: true, testResults: 'lab-backend/BE/patient-service/target/surefire-reports/*.xml'
+                            jacoco(
+                                execPattern: 'lab-backend/BE/patient-service/target/jacoco.exec',
+                                classPattern: 'lab-backend/BE/patient-service/target/classes',
+                                sourcePattern: 'lab-backend/BE/patient-service/src/main/java',
+                                exclusionPattern: '**/test/**'
+                            )
                         }
                     }
                 }
@@ -202,12 +244,18 @@ pipeline {
                     }
                     steps {
                         dir('lab-backend/BE/testorder-service') {
-                            sh 'mvn test || true'
+                            sh 'mvn test jacoco:report || true'
                         }
                     }
                     post {
                         always {
                             junit allowEmptyResults: true, testResults: 'lab-backend/BE/testorder-service/target/surefire-reports/*.xml'
+                            jacoco(
+                                execPattern: 'lab-backend/BE/testorder-service/target/jacoco.exec',
+                                classPattern: 'lab-backend/BE/testorder-service/target/classes',
+                                sourcePattern: 'lab-backend/BE/testorder-service/src/main/java',
+                                exclusionPattern: '**/test/**'
+                            )
                         }
                     }
                 }

@@ -34,6 +34,7 @@ public class SecurityConfig {
     // Public endpoints that don't require authentication
     private static final String[] PUBLIC_ENDPOINTS = {
         "/api/auth/login",
+        "/api/auth/logout",
         "/api/auth/register",
         "/api/auth/verify",           // Email verification by token (click link)
         "/api/auth/verify-otp",       // Email verification by OTP code
@@ -46,8 +47,20 @@ public class SecurityConfig {
         "/swagger-ui/**",
         "/swagger-ui.html",
         "/v3/api-docs/**",
-        "/api-docs/**"
+        "/api-docs/**",
+        "/actuator/**"                // Actuator endpoints for Eureka health checks
     };
+
+    // CORS configuration constants
+    private static final List<String> ALLOWED_METHODS = Arrays.asList(
+        "GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"
+    );
+    
+    private static final List<String> EXPOSED_HEADERS = Arrays.asList(
+        "Authorization", "Content-Type"
+    );
+    
+    private static final Long CORS_MAX_AGE = 3600L;
     
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
