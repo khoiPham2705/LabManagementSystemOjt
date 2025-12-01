@@ -69,8 +69,6 @@ private ConfigRepository configRepository;
         private ConfigOutputDTO mapToDTO(Config config) {
     // UserOutputDTO createdByDetails = fetchUserDetails(config.getCreatedBy());
     // UserOutputDTO updatedByDetails = fetchUserDetails(config.getUpdatedBy());
-    String createdByDetails = null;
-    String updatedByDetails = null;
         return ConfigOutputDTO.builder()
                 .id(config.getId())
                 .configCode(config.getConfigCode())
@@ -79,8 +77,8 @@ private ConfigRepository configRepository;
                 .value(config.getValue())
                 .createdAt(config.getCreatedAt())
                 .updatedAt(config.getUpdatedAt())
-                .createdBy(createdByDetails)
-                .updatedBy(updatedByDetails)
+                .createdBy(config.getCreatedBy())
+                .updatedBy(config.getUpdatedBy())
                 .build();
     }
 
