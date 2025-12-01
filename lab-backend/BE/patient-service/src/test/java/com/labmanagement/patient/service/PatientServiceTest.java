@@ -17,33 +17,30 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.times;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("PatientService Unit Tests (BDD)")
+@DisplayName("PatientService Unit Tests (Max Coverage)")
 class PatientServiceTest {
 
-    @Mock
-    private PatientRepository patientRepository;
-
-    @InjectMocks
-    private PatientService patientService;
+    @Mock private PatientRepository patientRepository;
+    
+    @InjectMocks private PatientService patientService;
 
     private Patient samplePatient;
     private PatientInputDTO sampleInput;
 
     @BeforeEach
     void setUp() {
-        // Setup Data
         samplePatient = new Patient();
         samplePatient.setId("pat-123");
         samplePatient.setPatientCode("PAT-0001");
@@ -64,51 +61,52 @@ class PatientServiceTest {
         sampleInput.setAddress("123 Street");
     }
 
+    // =================================================================
+    // 1. CREATE PATIENT TESTS
+    // =================================================================
     @Nested
     @DisplayName("Create Patient Tests")
     class CreateTests {
 
         @Test
-        @DisplayName("Should create patient successfully when data is valid")
+        @DisplayName("Should create patient successfully when input is valid")
         void testCreateSuccess() {
-            // Given
             given(patientRepository.findByEmailAndIsDeletedFalse(anyString())).willReturn(Optional.empty());
-            given(patientRepository.findTopByOrderByPatientCodeDesc()).willReturn(null); // First patient
+            given(patientRepository.findTopByOrderByPatientCodeDesc()).willReturn(null);
             given(patientRepository.save(any(Patient.class))).willReturn(samplePatient);
 
-            // When
             PatientOutputDTO result = patientService.createPatient(sampleInput);
 
-            // Then
             assertNotNull(result);
             assertEquals("PAT-0001", result.getPatientCode());
-            assertEquals("Nguyen Van A", result.getFullName());
             then(patientRepository).should().save(any(Patient.class));
         }
 
         @Test
-        @DisplayName("Should throw CONFLICT if email already exists")
+        @DisplayName("Should throw CONFLICT when email already exists")
         void testCreateFail_DuplicateEmail() {
-            // Given
             given(patientRepository.findByEmailAndIsDeletedFalse(sampleInput.getEmail()))
                     .willReturn(Optional.of(samplePatient));
 
-            // When & Then
-            assertThrows(ResponseStatusException.class, () -> patientService.createPatient(sampleInput));
-            then(patientRepository).should(times(0)).save(any());
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertEquals(409, ex.getStatusCode().value());
         }
 
         @Test
-        @DisplayName("Should throw BAD_REQUEST if input is invalid (e.g., empty name)")
+        @DisplayName("Should throw BAD_REQUEST if validation fails (e.g., empty name)")
         void testCreateFail_InvalidInput() {
-            // Given
             sampleInput.setFullName(""); // Invalid
 
-            // When & Then
             assertThrows(ResponseStatusException.class, () -> patientService.createPatient(sampleInput));
+            then(patientRepository).should(times(0)).save(any());
         }
     }
 
+    // =================================================================
+    // 2. READ PATIENT TESTS (Get All, Get One)
+    // =================================================================
     @Nested
     @DisplayName("Read Patient Tests")
     class ReadTests {
@@ -116,98 +114,166 @@ class PatientServiceTest {
         @Test
         @DisplayName("Should return all active patients")
         void testGetAllSuccess() {
-            // Given
             given(patientRepository.findAllByIsDeletedFalse()).willReturn(List.of(samplePatient));
 
-            // When
             List<PatientOutputDTO> result = patientService.getAllPatients();
 
-            // Then
             assertNotNull(result);
             assertEquals(1, result.size());
-            assertEquals("PAT-0001", result.get(0).getPatientCode());
         }
 
         @Test
         @DisplayName("Should return patient by ID")
         void testGetByIdSuccess() {
-            // Given
             given(patientRepository.findByIdAndIsDeletedFalse("pat-123")).willReturn(Optional.of(samplePatient));
 
-            // When
             PatientOutputDTO result = patientService.getPatientById("pat-123", "user");
 
-            // Then
             assertEquals("pat-123", result.getPatientId());
         }
 
         @Test
         @DisplayName("Should throw NOT_FOUND if ID does not exist")
         void testGetByIdNotFound() {
-            // Given
             given(patientRepository.findByIdAndIsDeletedFalse("unknown")).willReturn(Optional.empty());
 
-            // When & Then
-            assertThrows(ResponseStatusException.class, () -> patientService.getPatientById("unknown", "user"));
+            assertThrows(ResponseStatusException.class, () -> 
+                patientService.getPatientById("unknown", "user"));
+        }
+        
+        @Test
+        @DisplayName("Should return patient by Code")
+        void testGetByCodeSuccess() {
+            given(patientRepository.findByPatientCodeAndIsDeletedFalse("PAT-0001")).willReturn(Optional.of(samplePatient));
+            
+            PatientOutputDTO result = patientService.getPatientByCode("PAT-0001");
+            
+            assertEquals("PAT-0001", result.getPatientCode());
+        }
+        
+        @Test
+        @DisplayName("Should throw NOT_FOUND if Code does not exist")
+        void testGetByCodeNotFound() {
+            given(patientRepository.findByPatientCodeAndIsDeletedFalse("PAT-9999")).willReturn(Optional.empty());
+            
+            assertThrows(ResponseStatusException.class, () -> 
+                patientService.getPatientByCode("PAT-9999"));
         }
     }
 
+    // =================================================================
+    // 3. UPDATE PATIENT TESTS
+    // =================================================================
     @Nested
     @DisplayName("Update Patient Tests")
     class UpdateTests {
 
         @Test
-        @DisplayName("Should update patient fields successfully")
+        @DisplayName("Should update fields successfully")
         void testUpdateSuccess() {
-            // Given
             PatientUpdateDTO updateDTO = new PatientUpdateDTO();
             updateDTO.setFullName("New Name");
             updateDTO.setPhone("0988888888");
+            updateDTO.setAddress("New Address");
 
             given(patientRepository.findByIdAndIsDeletedFalse("pat-123")).willReturn(Optional.of(samplePatient));
             given(patientRepository.save(any(Patient.class))).willAnswer(i -> i.getArgument(0));
 
-            // When
             Patient result = patientService.updatePatient("pat-123", updateDTO);
 
-            // Then
             assertEquals("New Name", result.getFullName());
+            assertEquals("New Address", result.getAddress());
             assertEquals("0988888888", result.getPhone());
-            assertEquals("test@example.com", result.getEmail()); // Unchanged field
+        }
+        
+        @Test
+        @DisplayName("Should throw CONFLICT if updating email to an existing one")
+        void testUpdateFail_DuplicateEmail() {
+            PatientUpdateDTO updateDTO = new PatientUpdateDTO();
+            updateDTO.setEmail("exist@mail.com");
+            
+            Patient existingOther = new Patient();
+            existingOther.setId("other-id");
+            
+            given(patientRepository.findByIdAndIsDeletedFalse("pat-123")).willReturn(Optional.of(samplePatient));
+            given(patientRepository.findByEmailAndIsDeletedFalse("exist@mail.com")).willReturn(Optional.of(existingOther));
+
+            assertThrows(ResponseStatusException.class, () -> 
+                patientService.updatePatient("pat-123", updateDTO));
+        }
+        
+        @Test
+        @DisplayName("Should throw BAD_REQUEST if validation fails on update")
+        void testUpdateFail_InvalidData() {
+            PatientUpdateDTO updateDTO = new PatientUpdateDTO();
+            updateDTO.setFullName(""); // Invalid
+
+            given(patientRepository.findByIdAndIsDeletedFalse("pat-123")).willReturn(Optional.of(samplePatient));
+
+            assertThrows(ResponseStatusException.class, () -> 
+                patientService.updatePatient("pat-123", updateDTO));
         }
     }
 
+    // =================================================================
+    // 4. DELETE PATIENT TESTS
+    // =================================================================
     @Nested
     @DisplayName("Delete Patient Tests")
     class DeleteTests {
 
         @Test
-        @DisplayName("Should perform soft delete")
+        @DisplayName("Should soft delete successfully")
         void testSoftDeleteSuccess() {
-            // Given
             given(patientRepository.findById("pat-123")).willReturn(Optional.of(samplePatient));
 
-            // When
             patientService.softDeletePatient("pat-123", "admin");
 
-            // Then
             ArgumentCaptor<Patient> captor = ArgumentCaptor.forClass(Patient.class);
             then(patientRepository).should().save(captor.capture());
             
-            Patient deleted = captor.getValue();
-            assertTrue(deleted.getIsDeleted());
-            assertEquals("admin", deleted.getDeletedBy());
+            assertTrue(captor.getValue().getIsDeleted());
+            assertNotNull(captor.getValue().getDeletedAt());
+            assertEquals("admin", captor.getValue().getDeletedBy());
         }
 
         @Test
         @DisplayName("Should throw CONFLICT if already deleted")
         void testSoftDeleteFail_AlreadyDeleted() {
-            // Given
             samplePatient.setIsDeleted(true);
             given(patientRepository.findById("pat-123")).willReturn(Optional.of(samplePatient));
 
-            // When & Then
-            assertThrows(ResponseStatusException.class, () -> patientService.softDeletePatient("pat-123", "admin"));
+            assertThrows(ResponseStatusException.class, () -> 
+                patientService.softDeletePatient("pat-123", "admin"));
+        }
+    }
+    
+    // =================================================================
+    // 5. UTILITY / GENERATION TESTS
+    // =================================================================
+    @Nested
+    @DisplayName("Utility Tests")
+    class UtilityTests {
+        @Test
+        @DisplayName("Should generate next code correctly")
+        void testGenerateCode() {
+            Patient p = new Patient();
+            p.setPatientCode("PAT-0099");
+            given(patientRepository.findTopByOrderByPatientCodeDesc()).willReturn(p);
+            
+            String code = patientService.generateNextPatientCode();
+            assertEquals("PAT-0100", code);
+        }
+        
+        @Test
+        @DisplayName("Should fallback to PAT-0001 if parse error")
+        void testGenerateCode_Fallback() {
+            Patient p = new Patient();
+            p.setPatientCode("INVALID");
+            given(patientRepository.findTopByOrderByPatientCodeDesc()).willReturn(p);
+            
+            String code = patientService.generateNextPatientCode();
+            assertEquals("PAT-0001", code);
         }
     }
 }

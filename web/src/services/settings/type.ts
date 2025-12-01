@@ -16,8 +16,12 @@ export interface I_Configuration<T> extends I_ConfigEventEmitter<T> {
   getValue(): T;
   setValue(value: T): void;
 
+  getCurrent(): T_OptionProps<T> | null;
+
   getDefault(): T;
   setDefault(value: T): void;
+
+  normalize(v: string): string;
 
   reset(): void;
 

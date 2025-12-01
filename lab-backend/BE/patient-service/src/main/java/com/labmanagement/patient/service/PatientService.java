@@ -177,10 +177,16 @@ public class PatientService {
         String prefix = "PAT-";
         int nextNumber = 1;
 
-        if (latest != null) {
+        if (latest != null && latest.getPatientCode() != null) {
             String latestCode = latest.getPatientCode();
-            String numberPart = latestCode.replace(prefix, "");
-            nextNumber = Integer.parseInt(numberPart) + 1;
+            if (latestCode.startsWith(prefix)) {
+                try {
+                    String numberPart = latestCode.replace(prefix, "");
+                    nextNumber = Integer.parseInt(numberPart) + 1;
+                } catch (NumberFormatException e) {
+                    System.err.println("Warning: Invalid patient code format found in DB: " + latestCode + ". Resetting sequence.");
+                }
+            }
         }
 
         return String.format("%s%04d", prefix, nextNumber);

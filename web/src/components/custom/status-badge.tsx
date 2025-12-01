@@ -4,11 +4,17 @@ import { useToaster } from "@components/toaster";
 import { useAppData } from "@services/data/context";
 import type { T_Instrument } from "@services/data/warehouse/type";
 import { parseErrorMessage } from "@utils/parsers";
+import { useRouteData } from "@utils/routes";
 import { useEffect, useState } from "react";
 
 export function InstrumentStatusBadge({ item }: { item: T_Instrument }) {
   const { warehouse } = useAppData();
   const toaster = useToaster();
+
+  let route: ReturnType<typeof useRouteData>;
+  try {
+    route = useRouteData();
+  } catch {}
 
   const [loading, setLoading] = useState(false);
 
@@ -30,13 +36,13 @@ export function InstrumentStatusBadge({ item }: { item: T_Instrument }) {
       break;
 
     case "down":
-    case "maintenance":
-      className += " btn-error! text-error-content";
+    case "maintainance":
+      className += " btn-warning! text-warning-content!";
       break;
 
     case "in-use":
     case "inactive":
-      className += " btn-accen!t text-accent-content";
+      className += " btn-neutral! text-neutral-content";
       break;
 
     default:
@@ -65,7 +71,10 @@ export function InstrumentStatusBadge({ item }: { item: T_Instrument }) {
 
       item.status = data.status;
       setStatus(data.status);
+
+      route?.loadData(true);
       toaster.success("Instrument mode updated!");
+
       close();
     } catch (err) {
       const msgErr = parseErrorMessage(err);
@@ -77,7 +86,7 @@ export function InstrumentStatusBadge({ item }: { item: T_Instrument }) {
 
   return (
     <>
-      <button className={className} onClick={toggle}>
+      <button className={className + " status-badge"} onClick={toggle}>
         {label}
       </button>
       <dialog id={modalId} className="modal">
@@ -95,22 +104,23 @@ export function InstrumentStatusBadge({ item }: { item: T_Instrument }) {
             </div>
           </div>
 
-          <div className="w-full border-l-3">
+          <div className="w-full p-4 bg-base-200 rounded-box">
             <Select
               className="w-64!"
+              label="New status: "
               disableSearch
               options={[
                 { value: "Ready", name: "Ready" },
                 { value: "Inactive", name: "Inactive" },
                 { value: "Maintainance", name: "Maintainance" },
                 { value: "In-use", name: "In-use" },
-              ]}
+              ].filter((c) => c.value !== label)}
               value={status}
               onValue={(v) => setStatus(v)}
             />
 
             <textarea
-              className="textarea w-full h-32 ml-2"
+              className="textarea w-full max-h-[50vh] bg-transparent"
               placeholder="Mode change reason"
               onChange={(e) => setReason(e.target.value)}
             >
@@ -121,7 +131,7 @@ export function InstrumentStatusBadge({ item }: { item: T_Instrument }) {
           {!error || <div className="alert alert-error my-4">{error}</div>}
 
           <div className="modal-action">
-            <Button className="btn btn-success" onClick={save} disabled={loading}>
+            <Button className="btn btn-success" onClick={save} loading={loading}>
               Save
             </Button>
             <form method="dialog">

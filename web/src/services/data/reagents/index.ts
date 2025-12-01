@@ -1,5 +1,6 @@
 import type {
   I_InstrumentService,
+  T_AnalysisProps,
   T_CatalogNumber,
   T_LotNumber,
   T_Manufacturer,
@@ -10,10 +11,7 @@ import type {
 
 import { StatusableService } from "@services/utils";
 
-export default class InstrumentProvider
-  extends StatusableService
-  implements I_InstrumentService
-{
+export default class InstrumentProvider extends StatusableService implements I_InstrumentService {
   constructor(serverOrigin: string) {
     super(serverOrigin);
   }
@@ -39,12 +37,9 @@ export default class InstrumentProvider
   }
 
   async getAllAgents(query?: string) {
-    const res = await this.requester.get<{ content: T_ReagentInfo[] }>(
-      "/reagents?size=100",
-      {
-        params: { searchTerm: query ?? "" },
-      }
-    );
+    const res = await this.requester.get<{ content: T_ReagentInfo[] }>("/reagents?size=100", {
+      params: { searchTerm: query ?? "" },
+    });
 
     return res.data.content;
   }
@@ -56,6 +51,11 @@ export default class InstrumentProvider
 
   async editReagent(id: string, props: T_ReagentProps): Promise<{ message: string }> {
     const { data } = await this.requester.patch("/reagents/" + id, props);
+    return data;
+  }
+
+  async submitAnalysis(props: T_AnalysisProps) {
+    const { data } = await this.requester.post("/blood-analyses", props);
     return data;
   }
 }

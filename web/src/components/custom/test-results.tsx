@@ -1,13 +1,18 @@
 import { useAppData } from "@services/data/context";
 import type { T_TestResultDetails } from "@services/data/test-orders/type";
 import { format } from "@utils/date";
+import UserDisplay from "./user-info";
 
 const sub = "text-sm opacity-65";
 
 function getRefRange(str: string): [number, number] {
-  const [_min, _max] = str.split("-");
+  try {
+    const [_min, _max] = str.split("-");
 
-  return [parseFloat(_min) ?? -Infinity, parseFloat(_max) ?? Infinity];
+    return [parseFloat(_min) ?? -Infinity, parseFloat(_max) ?? Infinity];
+  } catch {
+    return [-Infinity, Infinity];
+  }
 }
 
 function Interpretation({ results }: { results: T_TestResultDetails }) {
@@ -34,11 +39,7 @@ export default function TestResultsDisplay(props: {
   name?: string;
   description?: string;
 }) {
-  const {
-    results,
-    name = "Unnamed test",
-    description = "No description provided",
-  } = props;
+  const { results, name = "Unnamed test", description = "No description provided" } = props;
 
   return (
     <div className="p-6 shadow-sm rounded-box my-2 *:gap-1 *:flex *:coll flex aictr gap-4 hover:bg-base-200 transition-all *:border-r-1 *:border-base-300">
@@ -57,7 +58,7 @@ export default function TestResultsDisplay(props: {
 
         <div className="flex gap-4 aictr">
           <div>{results.value}</div>
-          <div className="w-22 *:badge *:badge-lg *:rounded-md">
+          <div className="w-22 *:badge *:badge-lg *:rounded-md *:badge-soft">
             <Interpretation results={results} />
           </div>
         </div>
@@ -65,11 +66,13 @@ export default function TestResultsDisplay(props: {
 
       <div className="max-w-60 w-1/6">
         <div className={sub}>Reference Range</div>
-        <div>{results.referenceRange}</div>
+        <div>{results.referenceRange ?? "-"}</div>
       </div>
 
       <div className="max-w-70 w-1/5">
-        <div className={sub}>by {results.createdBy}</div>
+        <div className={sub}>
+          by <UserDisplay id={results.createdBy} />
+        </div>
         <div>{format(results.createdAt)}</div>
       </div>
 

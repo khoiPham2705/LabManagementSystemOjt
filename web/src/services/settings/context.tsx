@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import type { I_SettingsProvider } from "./type";
+import type { SettingsProvider } from ".";
 
-type T_AppSettingContext = I_SettingsProvider<string, string>;
+type T_AppSettingContext = SettingsProvider;
 
 export const AppSettingsContext = createContext<T_AppSettingContext | null>(null);
 

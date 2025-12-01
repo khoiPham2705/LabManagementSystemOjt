@@ -17,9 +17,10 @@ import { AppHeader } from "@utils/header";
 import TestResultsDisplay from "@components/custom/test-results";
 import { SearchInput } from "@components/custom";
 import { Button } from "@components/shared/buttons";
+import UserDisplay from "@components/custom/user-info";
 
 export function DetailsRender() {
-  const { test_orders } = useAppData();
+  const { test_orders, auth } = useAppData();
 
   const data = useRouteData<T_TestOrderDetails>();
   const info = data.data;
@@ -75,7 +76,9 @@ export function DetailsRender() {
             <div className="text-sm opacity-65">Created at</div>
             <div>
               <div>{createdDate}</div>
-              <div>by {info.createdBy}</div>
+              <div>
+                by <UserDisplay id={info.createdBy} />
+              </div>
             </div>
 
             <div className="h-4"></div>

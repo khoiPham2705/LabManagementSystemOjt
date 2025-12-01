@@ -107,8 +107,16 @@ public class TestResultService {
             List<TestResultInputDTO> dtos = hl7ParserService.parseRawHl7Message(rawMessage);
 
             for (TestResultInputDTO resultDto : dtos) {
-                processAndSaveResult(resultDto, userId);
+            // 💡 FIX Ở ĐÂY: Lớp try-catch nội bộ để xử lý lỗi từng item
+            try {
+                processAndSaveResult(resultDto, userId); 
+            } catch (IllegalArgumentException e) {
+                // Bắt lỗi khi test thừa (unsolicited) hoặc test type không khớp
+                System.err.println("WARN: Skipped result for " + resultDto.getTestType() + ". Reason: " + e.getMessage());
+                // Tiếp tục vòng lặp sang item tiếp theo
+                continue; 
             }
+        }
 
             rawMessage.setStatus("PROCESSED");
             rawMessage.setProcessedAttemptAt(new Date());

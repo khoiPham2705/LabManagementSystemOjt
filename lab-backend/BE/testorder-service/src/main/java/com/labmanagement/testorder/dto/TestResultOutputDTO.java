@@ -1,14 +1,20 @@
 package com.labmanagement.testorder.dto;
 
 import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import java.util.Date;
 import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Data
 @Builder
+@NoArgsConstructor 
+@AllArgsConstructor
 public class TestResultOutputDTO {
     private String id;
     private String resultCode; 

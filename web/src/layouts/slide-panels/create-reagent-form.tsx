@@ -71,7 +71,7 @@ export default function CreateReagents() {
           fetcher={catalogFetch}
           mapItem={(item) => {
             return {
-              name: item.catalogNumber,
+              sub: item.catalogNumber,
               value: item.id,
             };
           }}
@@ -83,7 +83,7 @@ export default function CreateReagents() {
           fetcher={manusFetch}
           mapItem={(item) => {
             return {
-              name: item.manufacturer,
+              sub: item.manufacturer,
               value: item.id,
             };
           }}
@@ -95,7 +95,7 @@ export default function CreateReagents() {
           fetcher={lotNumFetch}
           mapItem={(item) => {
             return {
-              name: item.lotNumber,
+              sub: item.lotNumber,
               value: item.id,
             };
           }}
@@ -107,7 +107,7 @@ export default function CreateReagents() {
           fetcher={vendorFetch}
           mapItem={(item) => {
             return {
-              name: item.vendorName,
+              sub: item.vendorName,
               value: item.id,
             };
           }}

@@ -1,6 +1,7 @@
 import type { StatusableService } from "@services/utils";
+import type { T_ReagentInfo } from "../reagents/type";
 
-type T_Reagent = Record<string, unknown>;
+type T_Reagent = T_ReagentInfo;
 
 export type T_LastModeChange = {
   previous: string | null;

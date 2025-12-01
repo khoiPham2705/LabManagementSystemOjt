@@ -1,7 +1,7 @@
 import { Icon } from "@components/icons/google";
 import { Input } from "@components/shared/inputs";
 
-import type { T_RoleBasic  } from "@services/data/iam/type";
+import type { T_RoleBasic } from "@services/data/iam/type";
 
 type T_RoleProps = {
   data?: T_RoleBasic;
@@ -43,8 +43,8 @@ export default function RoleDetails(props: T_RoleProps) {
         {data.privileges.map((priv) => (
           <div className="p-4 rounded-field mb-2">
             <sub>Role</sub>
-            <div className="text-lg">{priv.name}</div>
-            <div className="text-sm">{priv.description}</div>
+            <div className="text-lg">{priv.description}</div>
+            <div className="text-sm">{priv.name}</div>
           </div>
         ))}
       </div>

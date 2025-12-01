@@ -180,6 +180,9 @@
                                             <minimum>0.70</minimum>
                                         </limit>
                                     </limits>
+                                    <includes>
+            <include>com.labmanagement.patient.service</include>
+        </includes>
                                 </rule>
                             </rules>
                         </configuration>

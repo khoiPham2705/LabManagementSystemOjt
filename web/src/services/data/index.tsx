@@ -31,14 +31,15 @@ export class DataProvider implements I_DataProvider {
 
   constructor() {
     // API Gateway - Single entry point for all services
-    const API_GATEWAY = "http://localhost:8762";
+    const API_GATEWAY =
+      "" + // URL
+      "https://api-gateway-1043192611700.asia-southeast1.run.app"; // Cloud
+    // "http://localhost:8762";
 
     this.auth = new IAMService(`${API_GATEWAY}/api`);
     this.instrument = new InstrumentsService(`${API_GATEWAY}/api/instruments`);
     this.patients = new PatientsService(`${API_GATEWAY}/api/patients`);
-    this.medical_records = new MedicalRecordsService(
-      `${API_GATEWAY}/api/medical-records`
-    );
+    this.medical_records = new MedicalRecordsService(`${API_GATEWAY}/api/medical-records`);
     this.warehouse = new WarehouseService(`${API_GATEWAY}/api/warehouses`);
     this.test_orders = new TestOrderService(`${API_GATEWAY}/api/test-orders`);
 

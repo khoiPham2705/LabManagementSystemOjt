@@ -31,26 +31,48 @@ export function AppWrapper() {
     document.documentElement.style.fontSize = value;
   }
 
+  function handleZoomChange(value: string) {
+    document.body.style.zoom = value;
+  }
+
   useEffect(() => {
     const theme = settings.get("app_theme");
     const font = settings.get("font_family");
     const size = settings.get("font_size");
+    const zoom = settings.get("app_scaling");
 
     theme?.on("value", handleThemeChange);
     font?.on("value", handleFontChange);
     size?.on("value", handleFontSize);
+    zoom?.on("value", handleZoomChange);
+
+    const configs = settings.getAll();
+
+    for (const config of configs) {
+      const oldVal = localStorage.getItem(config.name);
+      if (!oldVal) continue;
+
+      settings.configs[config.name].setValue(oldVal);
+    }
+
+    settings.emitter.addListener("change", (name) => {
+      const config = settings.configs[name];
+      localStorage.setItem(name, config.getValue());
+    });
 
     return () => {
       theme?.off("value", handleThemeChange);
       font?.off("value", handleFontChange);
       size?.off("value", handleFontSize);
+
+      settings.emitter.removeAllListeners();
     };
   }, [settings]);
 
   return (
     <div className="flex h-full coll">
-      <AlertBannersDisplay />
       <App />
+      <AlertBannersDisplay />
     </div>
   );
 }

@@ -31,7 +31,7 @@ export default function NavigationOptions({
   return (
     <div className="content flex coll">
       {items.map(({ path, icon, name, exact, subroutes }) => {
-        const clss = ["btn-primary btn-ghost text-md font-bold"];
+        const clss = ["btn-primary btn-ghost btn-block text-md font-bold"];
 
         const cur = isCurrent(path, exact);
         if (cur) clss.push("btn-active");
@@ -51,7 +51,7 @@ export default function NavigationOptions({
                 {level ? "└ " : ""}
                 {name}
               </div>
-              <Icon name={icon} />
+              <Icon name={icon} size="1.75em" />
             </Button>
 
             <NavigationOptions options={subroutes} level={level + 1} />

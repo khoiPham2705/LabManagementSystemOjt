@@ -1,4 +1,5 @@
 import { DynamicTextLogo } from "@components/shared/logos";
+import { AppHeader } from "@utils/header";
 
 type T_LoaderStyle = React.ReactNode;
 
@@ -8,7 +9,10 @@ type T_Props = React.PropsWithChildren<{
 }>;
 
 export default function LoadingPanel(props: T_Props) {
-  const loadingClss = "loading loading-spinner loading-xl scale-150";
+  const loadingClss =
+    "" + // Line
+    // "loading loading-spinner loading-xl scale-150";
+    "special-loading w-84 h-64";
 
   return (
     <div className="h-full p-4 bg-base-100">

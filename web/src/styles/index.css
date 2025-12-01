@@ -22,7 +22,7 @@ html {
 
   text-rendering: geometricPrecision;
 
-  background-color: #181818;
+  background-color: var(--bg-base-200);
   overflow: hidden;
 
   user-select: none;
@@ -45,7 +45,9 @@ input:-webkit-autofill:active {
 
 .side-panel {
   @apply overflow-hidden;
-  width: 330px;
+  --w: 360px;
+
+  width: var(--w);
 
   .text {
     @apply text-left opacity-100 flex-1;
@@ -64,19 +66,34 @@ input:-webkit-autofill:active {
     font-size: 1.6rem;
   }
 
-  transition: all 0.31s;
+  transition: margin 0.31s, transform 0s;
 }
 
 .side-panel.mini {
-  margin-left: -270px;
+  @apply pr-2;
 
-  .text,
-  .creds {
-    opacity: 0;
-  }
+  margin-left: calc(-1 * var(--w) + 80px);
+  z-index: 10;
 
-  button {
-    @apply py-4! outline-none m-0!;
+  transition: transform 0.2s 0.1s, margin 0.31s;
+}
+
+.side-panel.mini:hover {
+  @apply rounded-box;
+  transform: translateX(calc(var(--w) - 80px));
+
+  transition: transform 0.2s 0.3s, margin 0.31s;
+}
+
+.main-panel {
+  transition: filter 0.3s;
+}
+
+#root:has(.side-panel.mini:hover) {
+  .main-panel {
+    @apply brightness-50;
+
+    transition: filter 0.3s 0.3s;
   }
 }
 
@@ -112,4 +129,24 @@ select {
   > .btn {
     @apply btn-primary;
   }
+}
+
+/* Miscellaneous */
+
+.special-loading {
+  display: inline-block;
+  background-color: currentColor; /* Inherits text color! */
+
+  mask-repeat: no-repeat;
+  mask-position: center;
+
+  mask-image: url("https://krazete.github.io/sgm/image/huh.gif");
+  -webkit-mask-image: url("https://krazete.github.io/sgm/image/huh.gif");
+  mask-size: contain;
+  -webkit-mask-size: contain;
+}
+
+.tooltip-fixed::before,
+.tooltip-fixed::after {
+  position: fixed !important;
 }

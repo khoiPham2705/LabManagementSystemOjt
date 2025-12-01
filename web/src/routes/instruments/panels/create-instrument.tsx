@@ -64,10 +64,10 @@ export default function CreateInstrumentsPanel() {
             className="w-64!"
             disableSearch
             options={[
-              { value: "Ready", name: "Ready" },
-              { value: "Inactive", name: "Inactive" },
-              { value: "Maintainance", name: "Maintainance" },
-              { value: "In-use", name: "In-use" },
+              { value: "Ready", sub: "Ready" },
+              { value: "Inactive", sub: "Inactive" },
+              { value: "Maintainance", sub: "Maintainance" },
+              { value: "In-use", sub: "In-use" },
             ]}
             {...form.register("status")}
           />
@@ -76,14 +76,14 @@ export default function CreateInstrumentsPanel() {
         <AsyncSelect
           label="Reagent"
           fetcher={fetchReagents}
-          mapItem={(i) => ({ name: i.name, value: i.id, sub: i.description })}
+          mapItem={(i) => ({ sub: i.name, value: i.id, sub: i.description })}
           {...form.register("reagentIds")}
         />
 
         <AsyncSelect
           label="Configuration"
           fetcher={fetchConfigs}
-          mapItem={(i) => ({ name: i.name, value: i.id, sub: i.description })}
+          mapItem={(i) => ({ sub: i.name, value: i.id, sub: i.description })}
           {...form.register("configurations")}
         />
 

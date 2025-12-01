@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { useLocation, useParams } from "react-router";
 
@@ -25,11 +18,9 @@ function normalizeTime(time: string) {
   return time;
 }
 
-const stamp = (reloading?: boolean) =>
-  new Date().toISOString() + (reloading ? RELOAD_PREFIX : "");
+const stamp = (reloading?: boolean) => new Date().toISOString() + (reloading ? RELOAD_PREFIX : "");
 
-const getState = (dateStr: string) =>
-  dateStr.endsWith(RELOAD_PREFIX) ? "reloading" : "loading";
+const getState = (dateStr: string) => (dateStr.endsWith(RELOAD_PREFIX) ? "reloading" : "loading");
 
 const CustomRouteContext = createContext<T_Context | null>(null);
 
@@ -51,8 +42,7 @@ export function useRouteError() {
   }
 
   const error =
-    ctx.data?.error ??
-    new Error("useRouteError must be used within it's provided context");
+    ctx.data?.error ?? new Error("useRouteError must be used within it's provided context");
 
   return useMemo(() => ({ ...ctx, error }), [ctx]);
 }
@@ -131,7 +121,7 @@ export function CustomRouteElement(props: T_ElementProps) {
           return ErrorElement ?? <RouteErrorPanel />;
         }
 
-        return MainElement;
+        return <>{MainElement}</>;
       })()}
     </CustomRouteContext.Provider>
   );

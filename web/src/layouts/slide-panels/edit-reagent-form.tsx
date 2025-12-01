@@ -78,11 +78,7 @@ export default function EditReagents({
 
   return (
     <div className="w-full h-full **:[.field]:h-13">
-      <SlidePanelHeader
-        title="Edit reagents"
-        description="Edit a reagent"
-        icon="lab_panel"
-      />
+      <SlidePanelHeader title="Edit reagents" description="Edit a reagent" icon="lab_panel" />
 
       <div className="p-8 flex coll gap-6">
         <Input label="Name" {...form.register("name")} />
