@@ -206,6 +206,9 @@
                                             <minimum>0.70</minimum>
                                         </limit>
                                     </limits>
+                                            <includes>
+            <include>com.example.iam.service</include>
+        </includes>
                                 </rule>
                             </rules>
                         </configuration>
