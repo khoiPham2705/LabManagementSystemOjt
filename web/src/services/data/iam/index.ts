@@ -65,7 +65,7 @@ export default class IAMService extends StatusableService implements I_IAMServic
     //? Manual login should not trigger states changes
     // this.authState = "SIGNING_IN";
 
-    const res = await this.requester.post<{ data: { user: T_UserBasic } }>(
+    const res = await this.requester.post<{ data: { user: T_UserBasic; token: string } }>(
       this.getFullUrl("/auth/login"),
       body
     );
@@ -74,12 +74,20 @@ export default class IAMService extends StatusableService implements I_IAMServic
 
     this.user = res.data.data.user;
 
+    // Note: Backend sets HttpOnly cookie automatically via Set-Cookie header
+    // No need to manually set cookie in JavaScript
+    console.log("[Auth] Login successful, token set by backend");
+
     return res.data.data.user;
   }
 
   async logout(): Promise<void> {
     const res = await this.requester.post("/auth/logout");
     this.authState = "NO_AUTH";
+    
+    // Note: Backend clears HttpOnly cookie automatically
+    console.log("[Auth] Logout successful");
+    
     return res.data;
   }
 
