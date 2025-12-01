@@ -31,8 +31,7 @@ export class DataProvider implements I_DataProvider {
 
   constructor() {
     // API Gateway - Single entry point for all services
-    // Use environment variable if available, otherwise default to deployed URL
-    const API_GATEWAY = import.meta.env.VITE_API_GATEWAY_URL || "https://api-gateway-1043192611700.asia-southeast1.run.app";
+    const API_GATEWAY = "http://localhost:8762";
 
     this.auth = new IAMService(`${API_GATEWAY}/api`);
     this.instrument = new InstrumentsService(`${API_GATEWAY}/api/instruments`);
@@ -42,6 +41,7 @@ export class DataProvider implements I_DataProvider {
     );
     this.warehouse = new WarehouseService(`${API_GATEWAY}/api/warehouses`);
     this.test_orders = new TestOrderService(`${API_GATEWAY}/api/test-orders`);
+
     this.auth.getAllUsers();
   }
 }
