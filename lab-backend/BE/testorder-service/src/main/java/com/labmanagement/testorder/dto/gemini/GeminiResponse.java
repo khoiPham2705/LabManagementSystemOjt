@@ -36,4 +36,29 @@ public class GeminiResponse {
         }
         return "No response from AI";
     }
+
+    // Thêm vào class GeminiResponse
+public void setResponseText(String text) {
+    if (candidates == null) {
+        candidates = new java.util.ArrayList<>();
+        Candidate candidate = new Candidate();
+        candidate.setContent(new Content());
+        candidate.getContent().setParts(new java.util.ArrayList<>());
+        candidates.add(candidate);
+    }
+
+    Candidate firstCandidate = candidates.get(0);
+    if (firstCandidate.getContent() == null) {
+        firstCandidate.setContent(new Content());
+    }
+    if (firstCandidate.getContent().getParts() == null) {
+        firstCandidate.getContent().setParts(new java.util.ArrayList<>());
+    }
+    if (firstCandidate.getContent().getParts().isEmpty()) {
+        firstCandidate.getContent().getParts().add(new Part());
+    }
+
+    firstCandidate.getContent().getParts().get(0).setText(text);
+}
+
 }
