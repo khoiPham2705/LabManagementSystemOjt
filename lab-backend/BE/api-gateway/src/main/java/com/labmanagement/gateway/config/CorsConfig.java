@@ -20,10 +20,12 @@ public class CorsConfig {
     public CorsWebFilter corsWebFilter() {
         CorsConfiguration corsConfig = new CorsConfiguration();
         
-        // Allow requests from frontend origins (all localhost ports)
+        // Allow requests from frontend origins (localhost + production)
         corsConfig.setAllowedOriginPatterns(List.of(
             "http://localhost:*",  
-            "http://127.0.0.1:*"   
+            "http://127.0.0.1:*",
+            "https://fsa-labm.vercel.app",
+            "https://*.vercel.app"  // Allow all Vercel preview deployments
         ));
         
         // Allow all HTTP methods
