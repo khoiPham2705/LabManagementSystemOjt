@@ -205,10 +205,20 @@ spring:
 eureka:
   client:
     serviceUrl:
-      defaultZone: http://localhost:8761/eureka/ # Points to your Eureka Server
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/} # Points to your Eureka Server
     should-unregister-on-shutdown: false
   instance:
-    instance-id: ${spring.application.name}:${server.port} # Unique instance ID
+    instance-id: ${EUREKA_INSTANCE_INSTANCE_ID:${spring.application.name}:${server.port}} # Unique instance ID
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+    prefer-ip-address: ${EUREKA_INSTANCE_PREFER_IP_ADDRESS:true}
+    
+    # Cloud Run specific (HTTPS)
+    secure-port-enabled: ${EUREKA_INSTANCE_SECURE_PORT_ENABLED:false}
+    secure-port: ${EUREKA_INSTANCE_SECURE_PORT:443}
+    non-secure-port-enabled: ${EUREKA_INSTANCE_NON_SECURE_PORT_ENABLED:true}
+    home-page-url: ${EUREKA_INSTANCE_HOME_PAGE_URL:http://localhost:${server.port}/}
+    status-page-url: ${EUREKA_INSTANCE_STATUS_PAGE_URL:http://localhost:${server.port}/actuator/info}
+    health-check-url: ${EUREKA_INSTANCE_HEALTH_CHECK_URL:http://localhost:${server.port}/actuator/health}
 
 # Spring Boot Actuator Configuration
 management:
