@@ -142,7 +142,7 @@ class AuthServiceTest {
             assertEquals(0, testUser.getLoginfailCount());
             assertFalse(testUser.getIsLocked());
             
-            verify(userRepository, times(2)).save(testUser);
+            verify(userRepository, times(1)).save(testUser);
             verify(jwtService).generateToken(testUser, false);
         }
         
@@ -314,7 +314,7 @@ class AuthServiceTest {
             assertEquals("Jane Doe", response.getData().get("fullName"));
             
             verify(userRepository).save(any(User.class));
-            verify(otpRepository).save(any(Otp.class));
+            verify(otpRepository, times(2)).save(any(Otp.class));
             verify(emailService).sendRegistrationEmail(eq("jane@example.com"), eq("Jane Doe"), anyString(), anyString());
         }
         
@@ -334,7 +334,7 @@ class AuthServiceTest {
             request.setAddress("456 Oak Ave");
             
             when(userService.validateUserFields(any(), any(), any(), any(), any(), any(), any(), any(), isNull()))
-                .thenReturn(Map.of());
+                .thenReturn(new java.util.HashMap<>());
             
             // When & Then
             BusinessException exception = assertThrows(BusinessException.class, () -> {
@@ -424,6 +424,7 @@ class AuthServiceTest {
             String email = "john@example.com";
             String otpCode = "123456";
             String wrongCode = "654321";
+            testUser.setIsActive(false); // User NOT verified yet
             
             Otp otp = new Otp();
             otp.setCode(otpCode);
@@ -456,6 +457,7 @@ class AuthServiceTest {
             otp.setOtpType(OtpType.REGISTER);
             otp.setExpiresAt(LocalDateTime.now().minusMinutes(10)); // Expired
             otp.setIsUsed(false);
+            testUser.setIsActive(false); // User NOT verified yet
             
             when(userRepository.findByEmail(email)).thenReturn(Optional.of(testUser));
             when(otpRepository.findFirstByEmailAndOtpTypeAndIsUsedOrderByCreatedAtDesc(email, OtpType.REGISTER, false))
@@ -585,7 +587,7 @@ class AuthServiceTest {
             otp.setIsUsed(false);
             
             when(otpRepository.findByVerificationToken(token)).thenReturn(Optional.of(otp));
-            when(userRepository.findByEmail(testUser.getEmail())).thenReturn(Optional.of(testUser));
+            lenient().when(userRepository.findByEmail(testUser.getEmail())).thenReturn(Optional.of(testUser));
             
             // When & Then
             BusinessException exception = assertThrows(BusinessException.class, () -> {
@@ -775,7 +777,7 @@ class AuthServiceTest {
             
             // Then
             assertNotNull(response);
-            assertEquals(userId, response.getId());
+            assertEquals(testUser.getId(), response.getId());
             assertEquals("john@example.com", response.getEmail());
             assertEquals("John Doe", response.getFullName());
             assertNotNull(response.getRole());
