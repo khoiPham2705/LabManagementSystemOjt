@@ -46,7 +46,7 @@ public class BloodAnalysisController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('CREATE_BLOOD-ANALYSIS')")
+    @PreAuthorize("hasAuthority('CREATE_BLOOD_ANALYSIS')")
     public ResponseEntity<?> ingestBloodAnalysis(@Valid @RequestBody BloodAnalysisInputDTO input) {
         try {
             BloodAnalysisOutputDTO saved = bloodAnalysisService.recordBloodAnalysis(input);
