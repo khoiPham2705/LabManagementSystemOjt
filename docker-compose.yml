@@ -14,6 +14,7 @@ services:
       dockerfile: Dockerfile
       args:
         JAR_FILE: eureka-server-0.0.1-SNAPSHOT.jar # Verify JAR name
+        BUILDKIT_INLINE_CACHE: 1
     container_name: eureka-server
     restart: always
     ports:
@@ -34,6 +35,7 @@ services:
       dockerfile: Dockerfile
       args:
         JAR_FILE: api-gateway-0.0.1-SNAPSHOT.jar # Verify JAR name
+        BUILDKIT_INLINE_CACHE: 1
     container_name: api-gateway
     restart: always
     ports:
@@ -53,6 +55,7 @@ services:
       dockerfile: Dockerfile
       args:
         JAR_FILE: iam-service-0.0.1-SNAPSHOT.jar
+        BUILDKIT_INLINE_CACHE: 1
     container_name: iam-service
     restart: on-failure
     ports:
@@ -75,6 +78,7 @@ services:
       dockerfile: Dockerfile
       args:
         JAR_FILE: instrument-service-0.0.1-SNAPSHOT.jar # Verify JAR name
+        BUILDKIT_INLINE_CACHE: 1
     container_name: instrument-service
     restart: on-failure
     ports:
@@ -97,6 +101,7 @@ services:
       dockerfile: Dockerfile
       args:
         JAR_FILE: warehouse-service-0.0.1-SNAPSHOT.jar # Verify JAR name
+        BUILDKIT_INLINE_CACHE: 1
     container_name: warehouse-service
     restart: on-failure
     ports:
@@ -121,6 +126,7 @@ services:
       dockerfile: Dockerfile
       args:
         JAR_FILE: patient-service-0.0.1-SNAPSHOT.jar
+        BUILDKIT_INLINE_CACHE: 1
     container_name: patient-service
     restart: on-failure
     ports:
@@ -146,6 +152,7 @@ services:
       dockerfile: Dockerfile
       args:
         JAR_FILE: testorder-service-0.0.1-SNAPSHOT.jar
+        BUILDKIT_INLINE_CACHE: 1
     container_name: testorder-service
     restart: on-failure
     ports:
@@ -240,6 +247,7 @@ services:
       dockerfile: Dockerfile
       args:
         JAR_FILE: monitoring-0.0.1-SNAPSHOT.jar
+        BUILDKIT_INLINE_CACHE: 1
     container_name: monitoring-service
     restart: on-failure
     ports:
