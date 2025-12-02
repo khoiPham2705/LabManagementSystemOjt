@@ -47,6 +47,9 @@ public class TestOrder {
 
     private List<String> testResultIds = new ArrayList<>();
 
+    private Boolean isReportSent = false; 
+    private Date reportSentAt;
+
 
     
     // Audit Fields 
@@ -271,6 +274,24 @@ public class TestOrder {
     public void setComments(List<CommentEntry> comments) {
         this.comments = comments;
     }
+
+    public Boolean getIsReportSent() {
+        return isReportSent;
+    }
+
+    public void setIsReportSent(Boolean isReportSent) {
+        this.isReportSent = isReportSent;
+    }
+
+    public Date getReportSentAt() {
+        return reportSentAt;
+    }
+
+    public void setReportSentAt(Date reportSentAt) {
+        this.reportSentAt = reportSentAt;
+    }
+
+    
 
     
 }
