@@ -14,8 +14,8 @@ spring:
   mail:
     host: ${MAIL_HOST:smtp.mailtrap.io}
     port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:59f53d6428634b}
-    password: ${MAIL_PASSWORD:0253d6c8c375ad}
+    username: ${MAIL_USERNAME:14649e04537f1e}
+    password: ${MAIL_PASSWORD:46711bd0833c70}
     properties:
       mail:
         smtp:

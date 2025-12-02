@@ -249,7 +249,7 @@ public class ReagentController {
         content = @Content(schema = @Schema(implementation = ReagentOutputDTO.class))),
         @ApiResponse(responseCode = "400", description = "Invalid or empty list of IDs or invalid ID format")
     })
-    @PreAuthorize("hasAuthority('VIEW_REAGENT')")
+    // No authorization required - used by internal warehouse-service calls
     @PostMapping("/batch")
     public ResponseEntity<?> getReagentsByIds(@RequestBody IdRequest request) {
         try {

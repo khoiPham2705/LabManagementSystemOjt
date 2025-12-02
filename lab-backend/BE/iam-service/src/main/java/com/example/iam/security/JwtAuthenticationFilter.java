@@ -112,13 +112,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      */
     private boolean isPublicEndpoint(String path) {
         return path.startsWith("/api/auth/login") || 
+               path.startsWith("/api/auth/logout") ||
                path.startsWith("/api/auth/register") ||
-               path.startsWith("/api/auth/create-user") ||
-               path.startsWith("/api/auth/forgot-password") ||
+               path.startsWith("/api/auth/verify") ||           // Added: Email verification
                path.startsWith("/api/auth/verify-otp") ||
                path.startsWith("/api/auth/resend-otp") ||
+               path.startsWith("/api/auth/create-user") ||
+               path.startsWith("/api/auth/forgot-password") ||
+               path.startsWith("/api/auth/reset-password") ||   // Added: Reset password
                path.startsWith("/swagger-ui") ||
                path.startsWith("/v3/api-docs") ||
+               path.startsWith("/actuator") ||                  // Added: Actuator endpoints
                path.startsWith("/api-docs");
     }
     

@@ -601,7 +601,8 @@ public class AuthController {
     @PostMapping("/reset-password")
     @Operation(
         summary = "Reset password with OTP",
-        description = "Reset user password after OTP verification. The OTP will be validated again before resetting the password."
+        description = "Reset user password after OTP verification. The OTP will be validated again before resetting the password.",
+        security = {} // This endpoint does not require authentication
     )
     @ApiResponses(value = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
