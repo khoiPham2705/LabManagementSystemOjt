@@ -275,5 +275,225 @@ class PatientServiceTest {
             String code = patientService.generateNextPatientCode();
             assertEquals("PAT-0001", code);
         }
+        
+        @Test
+        @DisplayName("Should generate PAT-0001 when no existing patient")
+        void testGenerateCode_FirstPatient() {
+            given(patientRepository.findTopByOrderByPatientCodeDesc()).willReturn(null);
+            
+            String code = patientService.generateNextPatientCode();
+            assertEquals("PAT-0001", code);
+        }
+    }
+    
+    // =================================================================
+    // 6. VALIDATION TESTS (Private method coverage via public entry)
+    // =================================================================
+    @Nested
+    @DisplayName("Validation Tests")
+    class ValidationTests {
+        
+        @Test
+        @DisplayName("Should reject patient with empty fullName")
+        void testValidation_EmptyFullName() {
+            sampleInput.setFullName("");
+            
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertTrue(ex.getReason().contains("Full name is required"));
+        }
+        
+        @Test
+        @DisplayName("Should reject patient with invalid fullName (contains numbers)")
+        void testValidation_InvalidFullName() {
+            sampleInput.setFullName("John123");
+            
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertTrue(ex.getReason().contains("only contain letters"));
+        }
+        
+        @Test
+        @DisplayName("Should reject patient with invalid email format")
+        void testValidation_InvalidEmail() {
+            sampleInput.setEmail("not-an-email");
+            
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertTrue(ex.getReason().contains("Invalid email format"));
+        }
+        
+        @Test
+        @DisplayName("Should reject patient with invalid phone format")
+        void testValidation_InvalidPhone() {
+            sampleInput.setPhone("123");
+            
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertTrue(ex.getReason().contains("Invalid phone number format"));
+        }
+        
+        @Test
+        @DisplayName("Should reject patient with future date of birth")
+        void testValidation_FutureDateOfBirth() {
+            sampleInput.setDateOfBirth(LocalDate.now().plusDays(1));
+            
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertTrue(ex.getReason().contains("cannot be in the future"));
+        }
+        
+        @Test
+        @DisplayName("Should reject patient with date of birth before 1900")
+        void testValidation_DateTooOld() {
+            sampleInput.setDateOfBirth(LocalDate.of(1899, 12, 31));
+            
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertTrue(ex.getReason().contains("must be after 1900"));
+        }
+        
+        @Test
+        @DisplayName("Should reject patient with address too long")
+        void testValidation_AddressTooLong() {
+            sampleInput.setAddress("a".repeat(201));
+            
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertTrue(ex.getReason().contains("must not exceed 200 characters"));
+        }
+        
+        @Test
+        @DisplayName("Should reject patient without gender")
+        void testValidation_NoGender() {
+            sampleInput.setGender(null);
+            
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.createPatient(sampleInput));
+            
+            assertTrue(ex.getReason().contains("Gender is required"));
+        }
+    }
+    
+    // =================================================================
+    // 7. UPDATE EDGE CASES
+    // =================================================================
+    @Nested
+    @DisplayName("Update Edge Cases")
+    class UpdateEdgeCases {
+        
+        @Test
+        @DisplayName("Should allow updating email to same email")
+        void testUpdate_SameEmail() {
+            PatientUpdateDTO updateDTO = new PatientUpdateDTO();
+            updateDTO.setEmail("test@example.com"); // Same as current
+            
+            given(patientRepository.findByIdAndIsDeletedFalse("pat-123")).willReturn(Optional.of(samplePatient));
+            given(patientRepository.findByEmailAndIsDeletedFalse("test@example.com"))
+                .willReturn(Optional.of(samplePatient)); // Same patient
+            given(patientRepository.save(any(Patient.class))).willAnswer(i -> i.getArgument(0));
+
+            Patient result = patientService.updatePatient("pat-123", updateDTO);
+
+            assertEquals("test@example.com", result.getEmail());
+        }
+        
+        @Test
+        @DisplayName("Should update dateOfBirth correctly")
+        void testUpdate_DateOfBirth() {
+            PatientUpdateDTO updateDTO = new PatientUpdateDTO();
+            updateDTO.setDateOfBirth(LocalDate.of(1995, 5, 15));
+            
+            given(patientRepository.findByIdAndIsDeletedFalse("pat-123")).willReturn(Optional.of(samplePatient));
+            given(patientRepository.save(any(Patient.class))).willAnswer(i -> i.getArgument(0));
+
+            Patient result = patientService.updatePatient("pat-123", updateDTO);
+
+            assertNotNull(result.getDateOfBirth());
+        }
+        
+        @Test
+        @DisplayName("Should update gender correctly")
+        void testUpdate_Gender() {
+            PatientUpdateDTO updateDTO = new PatientUpdateDTO();
+            updateDTO.setGender("Female");
+            
+            given(patientRepository.findByIdAndIsDeletedFalse("pat-123")).willReturn(Optional.of(samplePatient));
+            given(patientRepository.save(any(Patient.class))).willAnswer(i -> i.getArgument(0));
+
+            Patient result = patientService.updatePatient("pat-123", updateDTO);
+
+            assertEquals("Female", result.getGender());
+        }
+        
+        @Test
+        @DisplayName("Should handle empty email string in update")
+        void testUpdate_EmptyEmail() {
+            PatientUpdateDTO updateDTO = new PatientUpdateDTO();
+            updateDTO.setEmail("");
+            
+            given(patientRepository.findByIdAndIsDeletedFalse("pat-123")).willReturn(Optional.of(samplePatient));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                patientService.updatePatient("pat-123", updateDTO));
+            
+            assertTrue(ex.getReason().contains("Email is required"));
+        }
+    }
+    
+    // =================================================================
+    // 8. DELETE EDGE CASES
+    // =================================================================
+    @Nested
+    @DisplayName("Delete Edge Cases")
+    class DeleteEdgeCases {
+        
+        @Test
+        @DisplayName("Should throw NOT_FOUND when deleting non-existent patient")
+        void testDelete_NotFound() {
+            given(patientRepository.findById("unknown")).willReturn(Optional.empty());
+            
+            assertThrows(ResponseStatusException.class, () -> 
+                patientService.softDeletePatient("unknown", "admin"));
+        }
+        
+        @Test
+        @DisplayName("Should use anonymous as default deletedBy")
+        void testDelete_DefaultUser() {
+            given(patientRepository.findById("pat-123")).willReturn(Optional.of(samplePatient));
+            
+            patientService.softDeletePatient("pat-123", null);
+            
+            ArgumentCaptor<Patient> captor = ArgumentCaptor.forClass(Patient.class);
+            then(patientRepository).should().save(captor.capture());
+            
+            assertEquals("anonymous", captor.getValue().getDeletedBy());
+        }
+    }
+    
+    // =================================================================
+    // 9. GET ALL EDGE CASES
+    // =================================================================
+    @Nested
+    @DisplayName("Get All Edge Cases")
+    class GetAllEdgeCases {
+        
+        @Test
+        @DisplayName("Should return empty list when no patients")
+        void testGetAll_Empty() {
+            given(patientRepository.findAllByIsDeletedFalse()).willReturn(Collections.emptyList());
+            
+            List<PatientOutputDTO> result = patientService.getAllPatients();
+            
+            assertNotNull(result);
+            assertTrue(result.isEmpty());
+        }
     }
 }
