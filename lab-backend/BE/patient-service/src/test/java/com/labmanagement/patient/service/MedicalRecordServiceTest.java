@@ -28,6 +28,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.atLeastOnce;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("MedicalRecordService Unit Tests (Full Coverage)")
@@ -262,6 +263,304 @@ class MedicalRecordServiceTest {
             
             // Verify save NEVER called
             then(recordRepository).should(never()).save(any());
+        }
+        
+        @Test
+        @DisplayName("Should throw NOT_FOUND if record doesn't exist")
+        void testDeleteFail_NotFound() {
+            given(recordRepository.findById("rec-999")).willReturn(Optional.empty());
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                medicalRecordService.deleteRecord("rec-999", "admin"));
+
+            assertEquals(404, ex.getStatusCode().value());
+        }
+        
+        @Test
+        @DisplayName("Should throw CONFLICT if already deleted")
+        void testDeleteFail_AlreadyDeleted() {
+            mockRecord.setIsDeleted(true);
+            given(recordRepository.findById("rec-123")).willReturn(Optional.of(mockRecord));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                medicalRecordService.deleteRecord("rec-123", "admin"));
+
+            assertEquals(409, ex.getStatusCode().value());
+            assertTrue(ex.getReason().contains("already deleted"));
+        }
+    }
+    
+    // ======================================================================
+    // 5. SEARCH & FILTER TESTS
+    // ======================================================================
+    @Nested
+    @DisplayName("Search & Filter Tests")
+    class SearchFilterTests {
+        
+        @Test
+        @DisplayName("Should filter by search keyword in diagnosis")
+        void testSearch_InDiagnosis() {
+            given(recordRepository.findAll()).willReturn(List.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+
+            Page<MedicalRecordOutputDTO> result = medicalRecordService.getAllRecords(
+                "Fever", "visitDate", "desc", null, null, 1, 10, "user");
+
+            assertEquals(1, result.getTotalElements());
+        }
+        
+        @Test
+        @DisplayName("Should filter by date range")
+        void testFilter_DateRange() {
+            Date yesterday = new Date(System.currentTimeMillis() - 86400000);
+            Date tomorrow = new Date(System.currentTimeMillis() + 86400000);
+            
+            given(recordRepository.findAll()).willReturn(List.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+
+            Page<MedicalRecordOutputDTO> result = medicalRecordService.getAllRecords(
+                null, "visitDate", "desc", yesterday, tomorrow, 1, 10, "user");
+
+            assertEquals(1, result.getTotalElements());
+        }
+        
+        @Test
+        @DisplayName("Should sort by diagnosis")
+        void testSort_ByDiagnosis() {
+            given(recordRepository.findAll()).willReturn(List.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+
+            Page<MedicalRecordOutputDTO> result = medicalRecordService.getAllRecords(
+                null, "diagnosis", "asc", null, null, 1, 10, "user");
+
+            assertNotNull(result);
+        }
+        
+        @Test
+        @DisplayName("Should sort by patientCode")
+        void testSort_ByPatientCode() {
+            given(recordRepository.findAll()).willReturn(List.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+
+            Page<MedicalRecordOutputDTO> result = medicalRecordService.getAllRecords(
+                null, "patientCode", "asc", null, null, 1, 10, "user");
+
+            assertNotNull(result);
+        }
+    }
+    
+    // ======================================================================
+    // 6. VALIDATION TESTS
+    // ======================================================================
+    @Nested
+    @DisplayName("Validation Tests")
+    class ValidationTests {
+        
+        @Test
+        @DisplayName("Should reject if diagnosis is too short")
+        void testValidation_DiagnosisTooShort() {
+            mockInput.setDiagnosis("ab");
+            given(patientRepository.findByPatientCodeAndIsDeletedFalse("PAT-0001")).willReturn(Optional.of(mockPatient));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                medicalRecordService.createRecord(mockInput, "user"));
+
+            assertTrue(ex.getReason().contains("at least 3 characters"));
+        }
+        
+        @Test
+        @DisplayName("Should reject if visitDate is in future")
+        void testValidation_FutureVisitDate() {
+            mockInput.setVisitDate(LocalDate.now().plusDays(1));
+            given(patientRepository.findByPatientCodeAndIsDeletedFalse("PAT-0001")).willReturn(Optional.of(mockPatient));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                medicalRecordService.createRecord(mockInput, "user"));
+
+            assertTrue(ex.getReason().contains("cannot be in the future"));
+        }
+        
+        @Test
+        @DisplayName("Should reject empty testResultIds in update")
+        void testValidation_EmptyTestResultIds() {
+            MedicalRecordUpdateDTO updateDTO = new MedicalRecordUpdateDTO();
+            updateDTO.setTestResultIds(List.of("RES-1", ""));
+            
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                medicalRecordService.updateRecord("rec-123", updateDTO, "user"));
+
+            assertTrue(ex.getReason().contains("cannot contain empty values"));
+        }
+    }
+    
+    // ======================================================================
+    // 7. UPDATE EDGE CASES
+    // ======================================================================
+    @Nested
+    @DisplayName("Update Edge Cases")
+    class UpdateEdgeCases {
+        
+        @Test
+        @DisplayName("Should update clinical notes")
+        void testUpdate_ClinicalNotes() {
+            MedicalRecordUpdateDTO updateDTO = new MedicalRecordUpdateDTO();
+            updateDTO.setClinicalNotes("New notes");
+            
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+            given(recordRepository.save(any(MedicalRecord.class))).willAnswer(i -> i.getArgument(0));
+
+            MedicalRecord result = medicalRecordService.updateRecord("rec-123", updateDTO, "user");
+
+            assertEquals("New notes", result.getClinicalNotes());
+        }
+        
+        @Test
+        @DisplayName("Should update visitDate")
+        void testUpdate_VisitDate() {
+            MedicalRecordUpdateDTO updateDTO = new MedicalRecordUpdateDTO();
+            updateDTO.setVisitDate(LocalDate.now().minusDays(1));
+            
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+            given(recordRepository.save(any(MedicalRecord.class))).willAnswer(i -> i.getArgument(0));
+
+            MedicalRecord result = medicalRecordService.updateRecord("rec-123", updateDTO, "user");
+
+            assertNotNull(result.getVisitDate());
+        }
+        
+        @Test
+        @DisplayName("Should reject future visitDate in update")
+        void testUpdate_FutureVisitDate() {
+            MedicalRecordUpdateDTO updateDTO = new MedicalRecordUpdateDTO();
+            updateDTO.setVisitDate(LocalDate.now().plusDays(1));
+            
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                medicalRecordService.updateRecord("rec-123", updateDTO, "user"));
+
+            assertTrue(ex.getReason().contains("cannot be in the future"));
+        }
+        
+        @Test
+        @DisplayName("Should reject empty diagnosis in update")
+        void testUpdate_EmptyDiagnosis() {
+            MedicalRecordUpdateDTO updateDTO = new MedicalRecordUpdateDTO();
+            updateDTO.setDiagnosis("");
+            
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> 
+                medicalRecordService.updateRecord("rec-123", updateDTO, "user"));
+
+            assertTrue(ex.getReason().contains("cannot be empty"));
+        }
+    }
+    
+    // ======================================================================
+    // 8. GET BY CODE TESTS
+    // ======================================================================
+    @Nested
+    @DisplayName("Get By Code Tests")
+    class GetByCodeTests {
+        
+        @Test
+        @DisplayName("Should return medical record by code")
+        void testGetByCode_Success() {
+            given(recordRepository.findByMedicalRecordCodeAndIsDeletedFalse("MR-0001"))
+                .willReturn(Optional.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+
+            MedicalRecordOutputDTO result = medicalRecordService.getMedicalRecordByCode("MR-0001");
+
+            assertNotNull(result);
+            assertEquals("MR-0001", result.getMedicalRecordCode());
+        }
+        
+        @Test
+        @DisplayName("Should throw NOT_FOUND if code doesn't exist")
+        void testGetByCode_NotFound() {
+            given(recordRepository.findByMedicalRecordCodeAndIsDeletedFalse("MR-9999"))
+                .willReturn(Optional.empty());
+
+            assertThrows(ResponseStatusException.class, () -> 
+                medicalRecordService.getMedicalRecordByCode("MR-9999"));
+        }
+    }
+    
+    // ======================================================================
+    // 9. GET BY PATIENT CODE TESTS
+    // ======================================================================
+    @Nested
+    @DisplayName("Get By Patient Code Tests")
+    class GetByPatientCodeTests {
+        
+        @Test
+        @DisplayName("Should return records for patient code")
+        void testGetByPatientCode_Success() {
+            given(recordRepository.findByPatientCodeAndIsDeletedFalse("PAT-0001"))
+                .willReturn(List.of(mockRecord));
+
+            List<MedicalRecordSimpleDTO> result = medicalRecordService.getRecordByPatientCode("PAT-0001");
+
+            assertNotNull(result);
+            assertEquals(1, result.size());
+        }
+        
+        @Test
+        @DisplayName("Should return empty list for null patient code")
+        void testGetByPatientCode_NullCode() {
+            List<MedicalRecordSimpleDTO> result = medicalRecordService.getRecordByPatientCode(null);
+
+            assertNotNull(result);
+            assertTrue(result.isEmpty());
+        }
+        
+        @Test
+        @DisplayName("Should return empty list for blank patient code")
+        void testGetByPatientCode_BlankCode() {
+            List<MedicalRecordSimpleDTO> result = medicalRecordService.getRecordByPatientCode("   ");
+
+            assertNotNull(result);
+            assertTrue(result.isEmpty());
+        }
+    }
+    
+    // ======================================================================
+    // 10. EDGE CASE: Test Results Fetch Failure
+    // ======================================================================
+    @Nested
+    @DisplayName("Test Results Integration Tests")
+    class TestResultsIntegrationTests {
+        
+        @Test
+        @DisplayName("Should handle test results fetch failure gracefully")
+        void testGetDetail_TestResultsFetchFails() {
+            mockRecord.setTestResultIds(List.of("RES-1"));
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+            given(testOrderServiceClient.getTestResultsByIds(anyList()))
+                .willThrow(new RuntimeException("Connection failed"));
+
+            MedicalRecordDetailDTO result = medicalRecordService.getDetailedRecord("rec-123", "user");
+
+            assertNotNull(result);
+            assertTrue(result.getTestResults().isEmpty());
+        }
+        
+        @Test
+        @DisplayName("Should handle empty test result IDs")
+        void testGetDetail_EmptyTestResultIds() {
+            mockRecord.setTestResultIds(Collections.emptyList());
+            given(recordRepository.findByIdAndIsDeletedFalse("rec-123")).willReturn(Optional.of(mockRecord));
+            given(patientRepository.findByPatientCode("PAT-0001")).willReturn(Optional.of(mockPatient));
+
+            MedicalRecordDetailDTO result = medicalRecordService.getDetailedRecord("rec-123", "user");
+
+            assertNotNull(result);
+            assertTrue(result.getTestResults().isEmpty());
         }
     }
 }
