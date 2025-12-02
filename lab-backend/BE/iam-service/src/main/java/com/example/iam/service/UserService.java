@@ -838,4 +838,25 @@ public class UserService {
         
         return dto;
     }
+    
+    /**
+     * Validate password only (for reset password scenario)
+     * @param password The password to validate
+     * @param fieldName The field name to use in error messages (e.g., "password", "newPassword")
+     * @return Map of errors (empty if valid)
+     */
+    public Map<String, String> validatePasswordOnly(String password, String fieldName) {
+        Map<String, String> errors = new HashMap<>();
+        
+        if (password == null || password.isEmpty()) {
+            errors.put(fieldName, PASSWORD_REQUIRED);
+            return errors;
+        }
+        
+        if (!password.matches(PASSWORD_PATTERN)) {
+            errors.put(fieldName, PASSWORD_INVALID);
+        }
+        
+        return errors;
+    }
 }
