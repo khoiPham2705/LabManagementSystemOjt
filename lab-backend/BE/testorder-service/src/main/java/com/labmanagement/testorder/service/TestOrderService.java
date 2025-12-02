@@ -654,7 +654,7 @@ public class TestOrderService {
             order.setStatus(newStatus);
             changedFields.add("status");
         }
-
+        TestOrder savedOrder = order;
         if (!changedFields.isEmpty()) {
             TestOrder.UpdateHistory history = new TestOrder.UpdateHistory();
             history.setUpdatedBy(userId);
@@ -667,11 +667,21 @@ public class TestOrderService {
 
             order.setUpdatedBy(userId);
             order.setUpdatedAt(new Date());
-            testOrderRepository.save(order);
+            savedOrder = testOrderRepository.save(order);
+        }
+
+        if ("Reviewed".equals(savedOrder.getStatus()) && !Boolean.TRUE.equals(savedOrder.getIsReportSent())) {
+            try {
+                emailReportToPatient(savedOrder.getId(), userId);
+                savedOrder = testOrderRepository.findById(savedOrder.getId()).orElse(savedOrder);
+                
+            } catch (Exception e) {
+                System.err.println("⚠️ Failed to auto-send email: " + e.getMessage());
+            }
         }
 
         PatientSummaryDTO patient = patientServiceClient.getPatientByCode(order.getPatientCode()).orElse(null);
-        return mapToOutputDTO(order, patient);
+        return mapToOutputDTO(savedOrder, patient);
     }
 
     public void deleteComment(String orderId, String commentId, String userId) {
@@ -788,6 +798,11 @@ public class TestOrderService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order is not ready to be sent.");
         }
 
+        if (Boolean.TRUE.equals(order.getIsReportSent())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, 
+                "Report for this order has ALREADY been sent to patient on " + order.getReportSentAt());
+        }
+
         // 2. Lấy thông tin Patient
         PatientSummaryDTO patient = patientServiceClient.getPatientByCode(order.getPatientCode())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient data not found."));
@@ -800,7 +815,10 @@ public class TestOrderService {
   
         byte[] pdfBytes = reportService.generatePdfReportBytes(order, patient);
         
-   
+        order.setIsReportSent(true);
+        order.setReportSentAt(new Date());
+        testOrderRepository.save(order);
+
         String patientNameSafe = order.getPatientName().replaceAll("[^a-zA-Z0-9]", "_");
         String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
         String filename = "Detail-" + patientNameSafe + "-" + timestamp + ".pdf";
