@@ -3,6 +3,7 @@ package com.example.iam.service;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -544,14 +545,19 @@ public class AuthService {
             throw new BusinessException(400, "Confirm password is required");
         }
         
-        if (!newPassword.equals(confirmPassword)) {
-            throw new BusinessException(400, "Passwords do not match");
-        }
+        // Validate password strength only (no need to validate other user fields)
+        Map<String, String> errors = new HashMap<>();
         
-        // Validate password strength
-        Map<String, String> errors = userService.validateUserFields(
-            null, null, newPassword, null, null, null, null, null, null
-        );
+        // Validate newPassword field
+        Map<String, String> newPasswordErrors = userService.validatePasswordOnly(newPassword, "newPassword");
+        errors.putAll(newPasswordErrors);
+        
+        // Validate confirmPassword field
+        if (confirmPassword == null || confirmPassword.isEmpty()) {
+            errors.put("confirmPassword", "Confirm password is required");
+        } else if (!newPassword.equals(confirmPassword)) {
+            errors.put("confirmPassword", "Passwords do not match");
+        }
         
         if (!errors.isEmpty()) {
             throw new BusinessException(400, "Password validation failed", errors);
