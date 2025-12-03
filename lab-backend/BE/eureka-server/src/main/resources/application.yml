@@ -11,5 +11,11 @@ eureka:
     register-with-eureka: false
     fetch-registry: false
   server:
-    # Optional: Enable the web dashboard for easy viewing
-    enable-self-preservation: false
+    # Enable self-preservation to avoid premature deregistration in GCP
+    enable-self-preservation: true
+    # How often to check for expired leases (in milliseconds) - default is 60s, we increase for cloud stability
+    eviction-interval-timer-in-ms: 90000
+    # Expected heartbeats per minute threshold - lower for more tolerance
+    renewal-percent-threshold: 0.49
+    # Wait time before eviction on startup
+    wait-time-in-ms-when-sync-empty: 5000

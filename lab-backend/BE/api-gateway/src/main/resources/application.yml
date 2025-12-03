@@ -207,10 +207,17 @@ eureka:
     serviceUrl:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/} # Points to your Eureka Server
     should-unregister-on-shutdown: false
+    # Fetch registry more frequently for faster discovery
+    registry-fetch-interval-seconds: 10
+    disable-delta: true
   instance:
     instance-id: ${EUREKA_INSTANCE_INSTANCE_ID:${spring.application.name}:${server.port}} # Unique instance ID
     hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
     prefer-ip-address: ${EUREKA_INSTANCE_PREFER_IP_ADDRESS:true}
+    
+    # CRITICAL: Heartbeat configuration for Cloud Run stability
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
     
     # Cloud Run specific (HTTPS)
     secure-port-enabled: ${EUREKA_INSTANCE_SECURE_PORT_ENABLED:false}

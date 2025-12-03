@@ -87,7 +87,10 @@ eureka:
     enabled: true
     register-with-eureka: true
     fetch-registry: true
-
+    # Fetch registry more frequently for faster discovery (default 30s)
+    registry-fetch-interval-seconds: 10
+    # Disable delta fetches for more reliable full registry updates
+    disable-delta: true
     service-url:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
   instance:
@@ -95,6 +98,12 @@ eureka:
     instance-id: ${EUREKA_INSTANCE_INSTANCE_ID:${spring.application.name}:${server.port}}
     hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
     prefer-ip-address: ${EUREKA_INSTANCE_PREFER_IP_ADDRESS:true}
+    
+    # CRITICAL: Heartbeat configuration for Cloud Run
+    # Send heartbeat every 10 seconds (default 30s is too slow for cloud)
+    lease-renewal-interval-in-seconds: 10
+    # Eureka waits 30s before removing instance (default 90s)
+    lease-expiration-duration-in-seconds: 30
     
     # Cloud Run specific (HTTPS)
     secure-port-enabled: ${EUREKA_INSTANCE_SECURE_PORT_ENABLED:false}
