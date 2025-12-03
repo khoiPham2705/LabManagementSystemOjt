@@ -727,6 +727,7 @@ class AiReviewTests {
             sampleOrder.setStatus("Completed");
             sampleOrder.setTestResultIds(List.of("RES-1"));
             given(testOrderRepository.findByIdAndIsDeletedFalse("ORDER-123")).willReturn(Optional.of(sampleOrder));
+            given(testOrderRepository.save(any(TestOrder.class))).willAnswer(i -> i.getArgument(0));
             given(testResultRepository.findAllById(sampleOrder.getTestResultIds())).willReturn(List.of(r));
             given(testResultRepository.save(any(TestResult.class))).willAnswer(i -> i.getArgument(0));
             given(patientServiceClient.getPatientByCode("PAT-001")).willReturn(Optional.of(samplePatient));
@@ -754,6 +755,7 @@ class AiReviewTests {
             sampleOrder.setStatus("Completed");
             sampleOrder.setTestResultIds(List.of("RES-2"));
             given(testOrderRepository.findByIdAndIsDeletedFalse("ORDER-123")).willReturn(Optional.of(sampleOrder));
+            given(testOrderRepository.save(any(TestOrder.class))).willAnswer(i -> i.getArgument(0));
             given(testResultRepository.findAllById(sampleOrder.getTestResultIds())).willReturn(List.of(r));
             given(testResultRepository.save(any(TestResult.class))).willAnswer(i -> i.getArgument(0));
             given(patientServiceClient.getPatientByCode("PAT-001")).willReturn(Optional.of(samplePatient));
